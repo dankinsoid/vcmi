@@ -16,7 +16,7 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
 - [x] Engine, Lua and upstream research: `research/endless-game.md`, `research/concept-options.md`, `research/upstream-alignment.md`
 - [x] Options 1 and 2 prepared for play: `research/endless-test-results.md`. The user has not played them; that is no longer a blocker (ADR 0002)
 - [ ] Build environment: tools through mise, dependencies through Conan, `develop` builds, game runs with a temporary `HOME`
-- [ ] ERM parity map: ERM commands a living map needs, matched with what the VCMI engine already has and what Lua exposes
+- [x] ERM parity map: `research/erm-parity.md`. Most gaps are Lua bindings over existing engine calls; mod-level event hooks, terrain change, new players and area regeneration need engine work
 - [ ] Mechanics proposal: from the first playable slice to the full vision, with the engine APIs each needs; the user picks
 - [ ] AI-only runs on `develop`: do the 1.7.5 crashes reproduce
 - [ ] Architecture and Lua API design for the first slice
