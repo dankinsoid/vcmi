@@ -46,6 +46,7 @@ public:
 	std::vector<std::pair<ObjectInstanceID, int>>        movePointsSet;
 	std::vector<std::pair<ObjectInstanceID, BuildingID>> builtStructures;
 	std::vector<std::pair<ObjectInstanceID, ObjectInstanceID>> garrisonDialogs; ///< upper and lower army of each showGarrisonDialog()
+	std::map<std::string, JsonNode> scriptVariables; ///< last value of each setScriptVariable(), by name
 
 	// ---- non-empty overrides (defined in mock_IGameEventCallback.cpp) ----
 
@@ -59,6 +60,7 @@ public:
 	void giveExperience(const CGHeroInstance * hero, TExpType val) override;
 	void showBlockingDialog(BlockingDialog * iw) override;
 	void setVisitState(const CGHeroInstance * hero, const JsonNode & state) override { visitState = state; }
+	void setScriptVariable(const std::string &, const std::string & name, const JsonNode & value) override { scriptVariables[name] = value; }
 	void showScriptDialog(BlockingDialog * iw) override;
 	void giveResource(PlayerColor player, GameResID which, int val) override;
 	void giveResources(PlayerColor player, const ResourceSet & resources) override;
@@ -76,7 +78,6 @@ public:
 
 	// ---- no-op stubs ----------------------------------------------------
 
-	void setScriptVariable(const std::string &, const std::string &, const JsonNode &) override {}
 	void setRewardableObjectConfiguration(ObjectInstanceID, const Rewardable::Configuration &) override {}
 	void setRewardableObjectConfiguration(ObjectInstanceID, BuildingID, const Rewardable::Configuration &) override {}
 	void changeSpells(const CGHeroInstance *, bool, const std::set<SpellID> &) override {}

@@ -707,3 +707,236 @@ TEST_F(MapScriptTest, grantCreaturesToFullGarrisonHeroIsSkipped)
 	EXPECT_EQ(town->stacksCount(), 0) << "a town with a garrison hero has no army of its own";
 	EXPECT_EQ(gold(), baseGold + 777);
 }
+
+namespace
+{
+/// Handlers that read the map and store what they see in map variables, which the mock records.
+constexpr auto READ_MAP_SCRIPT = R"lua(
+local Map = {}
+
+local function ids(objects)
+	local result = {}
+	for i, object in ipairs(objects) do
+		result[i] = object:getId()
+	end
+	return result
+end
+
+function Map:readTiles(game, server, object, hero)
+	local width, height, levels = game:getMapSize()
+	server:setMapVariable("size", {width, height, levels})
+
+	local grass = game:getTile(5, 5, 0)
+	local water = game:getTile(7, 7, 0)
+	server:setMapVariable("grass", {grass:getTerrain(), grass:isWater(), grass:getRoad() == nil, grass:getRiver() == nil})
+	server:setMapVariable("water", {water:getTerrain(), water:isWater()})
+	server:setMapVariable("outside", {game:getTile(-1, 0, 0) == nil, game:getTile(width, 0, 0) == nil, game:getTile(0, 0, levels) == nil})
+
+	local x, y, z = object:getPosition()
+	local tile = game:getTile(x, y, z)
+	server:setMapVariable("objectTile", {tile:isBlocked(), tile:isVisitable()})
+	server:setMapVariable("free", {
+		game:isTileFree(30, 5, 0),
+		game:isTileFree(x, y, z),
+		game:isTileFree(7, 7, 0),
+		game:isTileFree(21, 21, 0),
+		game:isTileFree(-1, 0, 0),
+	})
+end
+
+function Map:readObjects(game, server, object, hero)
+	local x, y, z = object:getPosition()
+	server:setMapVariable("identity", {object:getId(), object:getTypeName(), object:getSubtypeName(), x, y, z})
+	server:setMapVariable("onTile", ids(game:getObjectsOnTile(x, y, z)))
+
+	local hx, hy, hz = hero:getPosition()
+	server:setMapVariable("hero", {hero:getId(), hero:getTypeName(), hx, hy, hz})
+
+	server:setMapVariable("area", ids(game:getObjectsInArea(12, 12, 0, 0, 0)))
+	server:setMapVariable("emptyCounts", {#game:getObjectsInArea(30, 30, 35, 35, 0), #game:getObjectsInArea(0, 0, 35, 35, 1), #game:getObjectsOnTile(-1, -1, 0)})
+end
+
+function Map:readTowns(game, server, object, hero)
+	local towns = game:getTowns()
+	local tx, ty, tz = towns[1]:getPosition()
+	local townsInArea = 0
+	for _, candidate in ipairs(game:getObjectsInArea(0, 0, 35, 35, 0)) do
+		if game:getTownByObject(candidate) ~= nil then
+			townsInArea = townsInArea + 1
+		end
+	end
+	server:setMapVariable("towns", {#towns, towns[1]:getId(), towns[1]:getTypeName(), tx, ty, tz, game:getTownByObject(object):getId(), townsInArea})
+end
+
+function Map:readVisibility(game, server, object, hero)
+	local player = hero:getOwner()
+	server:setMapVariable("visible", {
+		game:isVisibleFor(5, 5, 0, player),
+		game:isVisibleFor(35, 35, 0, player),
+		game:isVisibleFor(-1, 0, 0, player),
+		game:isVisibleFor(5, 5, 0, ENUM.PlayerColor.neutral),
+	})
+	game:isVisibleFor(5, 5, 0, ENUM.PlayerColor.purple)
+	server:setMapVariable("afterInvalidPlayer", true)
+end
+
+return Map
+)lua";
+
+std::vector<si64> integers(const JsonNode & node)
+{
+	std::vector<si64> result;
+	for(const auto & entry : node.Vector())
+		result.push_back(entry.Integer());
+	return result;
+}
+}
+
+TEST_F(MapScriptTest, readsTilesAndFreeTiles)
+{
+	auto builder = baseMap(EMapFormat::SOD, READ_MAP_SCRIPT);
+	builder.terrain({7, 7, 0}, TerrainId::WATER);
+	builder.pandora({10, 10, 0});
+	builder.monster({20, 20, 0}, CreatureID(0), 10);
+
+	startWithMap(builder);
+
+	auto * dispatcher = gameState()->getMapEventDispatcher();
+	CGPandoraBox * pandora = findFirst<CGPandoraBox>();
+	CGHeroInstance * hero = findFirst<CGHeroInstance>();
+	ASSERT_NE(dispatcher, nullptr);
+	ASSERT_NE(pandora, nullptr);
+	ASSERT_NE(hero, nullptr);
+
+	dispatcher->onObjectVisit(*gameEventCallback, "readTiles", pandora, hero);
+	const auto & vars = gameEventCallback->scriptVariables;
+
+	ASSERT_TRUE(vars.count("free")) << "the handler must run to the end";
+	EXPECT_EQ(integers(vars.at("size")), (std::vector<si64>{36, 36, 1}));
+
+	const auto & grass = vars.at("grass").Vector();
+	EXPECT_EQ(grass.at(0).String(), "core:grass");
+	EXPECT_FALSE(grass.at(1).Bool());
+	EXPECT_TRUE(grass.at(2).Bool()) << "a tile without a road returns nil";
+	EXPECT_TRUE(grass.at(3).Bool()) << "a tile without a river returns nil";
+
+	const auto & water = vars.at("water").Vector();
+	EXPECT_EQ(water.at(0).String(), "core:water");
+	EXPECT_TRUE(water.at(1).Bool());
+
+	for(const auto & outside : vars.at("outside").Vector())
+		EXPECT_TRUE(outside.Bool()) << "getTile returns nil outside the map";
+
+	const TerrainTile & pandoraTile = gameState()->getMap().getTile(pandora->visitablePos());
+	const auto & objectTile = vars.at("objectTile").Vector();
+	EXPECT_EQ(objectTile.at(0).Bool(), pandoraTile.blocked());
+	EXPECT_TRUE(objectTile.at(1).Bool());
+
+	const auto & free = vars.at("free").Vector();
+	EXPECT_TRUE(free.at(0).Bool()) << "empty grass is free";
+	EXPECT_FALSE(free.at(1).Bool()) << "a tile with an object is not free";
+	EXPECT_FALSE(free.at(2).Bool()) << "water is not free";
+	EXPECT_FALSE(free.at(3).Bool()) << "a tile guarded by a monster is not free";
+	EXPECT_FALSE(free.at(4).Bool()) << "a tile outside the map is not free";
+}
+
+TEST_F(MapScriptTest, readsObjectsOnTilesAndInAreas)
+{
+	auto builder = baseMap(EMapFormat::SOD, READ_MAP_SCRIPT);
+	builder.pandora({10, 10, 0});
+	builder.monster({20, 20, 0}, CreatureID(0), 10);
+
+	startWithMap(builder);
+
+	auto * dispatcher = gameState()->getMapEventDispatcher();
+	CGPandoraBox * pandora = findFirst<CGPandoraBox>();
+	CGHeroInstance * hero = findFirst<CGHeroInstance>();
+	ASSERT_NE(dispatcher, nullptr);
+	ASSERT_NE(pandora, nullptr);
+	ASSERT_NE(hero, nullptr);
+
+	dispatcher->onObjectVisit(*gameEventCallback, "readObjects", pandora, hero);
+	const auto & vars = gameEventCallback->scriptVariables;
+	ASSERT_TRUE(vars.count("emptyCounts")) << "the handler must run to the end";
+
+	const int3 pandoraPos = pandora->visitablePos();
+	const auto & identity = vars.at("identity").Vector();
+	EXPECT_EQ(identity.at(0).Integer(), pandora->id.getNum());
+	EXPECT_EQ(identity.at(1).String(), "core:pandoraBox");
+	EXPECT_EQ(identity.at(2).String(), "object");
+	EXPECT_EQ(identity.at(3).Integer(), pandoraPos.x);
+	EXPECT_EQ(identity.at(4).Integer(), pandoraPos.y);
+	EXPECT_EQ(identity.at(5).Integer(), pandoraPos.z);
+
+	EXPECT_EQ(integers(vars.at("onTile")), (std::vector<si64>{pandora->id.getNum()}));
+
+	const int3 heroPos = hero->visitablePos();
+	const auto & heroIdentity = vars.at("hero").Vector();
+	EXPECT_EQ(heroIdentity.at(0).Integer(), hero->id.getNum());
+	EXPECT_EQ(heroIdentity.at(1).String(), "core:hero");
+	EXPECT_EQ(heroIdentity.at(2).Integer(), heroPos.x);
+	EXPECT_EQ(heroIdentity.at(3).Integer(), heroPos.y);
+	EXPECT_EQ(heroIdentity.at(4).Integer(), heroPos.z);
+
+	std::vector<si64> expectedArea{hero->id.getNum(), pandora->id.getNum()};
+	std::sort(expectedArea.begin(), expectedArea.end());
+	EXPECT_EQ(integers(vars.at("area")), expectedArea) << "corners in any order, both included; the monster at 20,20 is outside";
+
+	EXPECT_EQ(integers(vars.at("emptyCounts")), (std::vector<si64>{0, 0, 0}));
+}
+
+TEST_F(MapScriptTest, readsTowns)
+{
+	auto builder = baseMap(EMapFormat::SOD, READ_MAP_SCRIPT);
+	builder.randomTown({10, 10, 0}, PLAYER);
+	builder.pandora({15, 15, 0});
+
+	startWithMap(builder);
+
+	auto * dispatcher = gameState()->getMapEventDispatcher();
+	CGTownInstance * town = findFirst<CGTownInstance>();
+	CGHeroInstance * hero = findFirst<CGHeroInstance>();
+	ASSERT_NE(dispatcher, nullptr);
+	ASSERT_NE(town, nullptr);
+	ASSERT_NE(hero, nullptr);
+
+	dispatcher->onObjectVisit(*gameEventCallback, "readTowns", town, hero);
+	const auto & vars = gameEventCallback->scriptVariables;
+	ASSERT_TRUE(vars.count("towns")) << "the handler must run to the end";
+
+	const int3 townPos = town->visitablePos();
+	const auto & towns = vars.at("towns").Vector();
+	EXPECT_EQ(towns.at(0).Integer(), 1);
+	EXPECT_EQ(towns.at(1).Integer(), town->id.getNum());
+	EXPECT_EQ(towns.at(2).String(), "core:town");
+	EXPECT_EQ(towns.at(3).Integer(), townPos.x);
+	EXPECT_EQ(towns.at(4).Integer(), townPos.y);
+	EXPECT_EQ(towns.at(5).Integer(), townPos.z);
+	EXPECT_EQ(towns.at(6).Integer(), town->id.getNum()) << "getTownByObject returns the town of a town object";
+	EXPECT_EQ(towns.at(7).Integer(), 1) << "getTownByObject returns nil for the hero and the pandora";
+}
+
+TEST_F(MapScriptTest, readsVisibilityAndRejectsUnknownPlayer)
+{
+	auto builder = baseMap(EMapFormat::SOD, READ_MAP_SCRIPT);
+
+	startWithMap(builder);
+
+	auto * dispatcher = gameState()->getMapEventDispatcher();
+	CGHeroInstance * hero = findFirst<CGHeroInstance>();
+	ASSERT_NE(dispatcher, nullptr);
+	ASSERT_NE(hero, nullptr);
+	ASSERT_TRUE(gameState()->isVisibleFor(int3(5, 5, 0), PLAYER));
+	ASSERT_FALSE(gameState()->isVisibleFor(int3(35, 35, 0), PLAYER));
+
+	dispatcher->onObjectVisit(*gameEventCallback, "readVisibility", hero, hero);
+	const auto & vars = gameEventCallback->scriptVariables;
+
+	ASSERT_TRUE(vars.count("visible"));
+	const auto & visible = vars.at("visible").Vector();
+	EXPECT_TRUE(visible.at(0).Bool()) << "the tile of the hero is revealed";
+	EXPECT_FALSE(visible.at(1).Bool()) << "a far corner is under fog of war";
+	EXPECT_FALSE(visible.at(2).Bool()) << "outside the map nothing is visible";
+	EXPECT_FALSE(visible.at(3).Bool()) << "the neutral player sees nothing";
+	EXPECT_FALSE(vars.count("afterInvalidPlayer")) << "a player that is not in the game must end the handler with an error";
+}
