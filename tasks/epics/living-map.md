@@ -15,10 +15,10 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
 
 - [x] Engine, Lua and upstream research: `research/endless-game.md`, `research/concept-options.md`, `research/upstream-alignment.md`
 - [x] Options 1 and 2 prepared for play: `research/endless-test-results.md`. The user has not played them; that is no longer a blocker (ADR 0002)
-- [ ] Build environment: tools through mise, dependencies through Conan, `develop` builds, game runs with a temporary `HOME`
+- [x] Build environment: worktree `/Users/danil/Code/vcmi-living-map`, tools pinned in its `mise.local.toml` (cmake from PyPI), Conan prebuilt deps, preset `macos-arm-conan-ninja-release` built as RelWithDebInfo. Rebuild: `mise exec -- cmake --build --preset macos-arm-conan-ninja-release`. Temporary HOME: `/Users/danil/.bb/thread-storage/thr_xkebdyvarj/vcmi-home`
 - [x] ERM parity map: `research/erm-parity.md`. Most gaps are Lua bindings over existing engine calls; mod-level event hooks, terrain change, new players and area regeneration need engine work
 - [x] Mechanics proposal: first slice = unquiet land + ruins (see Decisions)
-- [ ] AI-only runs on `develop`: do the 1.7.5 crashes reproduce
+- [x] AI-only runs on `develop`: 1.7.5 crashes gone. `--headless --testmap` ran 311 days in 77 s; `--onlyAI --spectate --spectate-skip-battle` runs. GUI spectator without skip crashes at the end of the first battle (`BattleStacksController::getHoveredStacksUnitIds`), see Deferred
 - [x] Architecture and Lua API design for the first slice: `design/living-map/`, ADR 0003
 - [ ] Implementation of the first slice on `living-map`, in `design/living-map/prs.md` order, sequential:
   - [ ] 1. Map read API
@@ -53,6 +53,8 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
 ## Deferred
 
 - Discord discussion with IvanSavenko. Trigger: the first slice's API shape is designed.
+- GUI spectator crash at battle end: `StackQueue::StackBox` redrawn after `BattleInterface` is destroyed (hypothesis: `pendingRedraws` from 321fb040d). Upstream bug, not ours. Trigger: we need watched battles in AI-only runs. Crash reports in `thr_xkebdyvarj/vcmi-home/runs/`.
+- Conan cache `~/.conan2` (436 MB) lives outside the worktree. Trigger: removing the worktree; delete it too.
 - Timer API (call a handler in N days, repeat), stored in map variables, like ERM `TM`. Trigger: a script needs scheduling that `onDayStart` cannot express cleanly.
 - JSON filters for hooks (e.g. visits of towns only). Trigger: profiling shows `onObjectVisited` slows AI turns.
 - Raids on towns by real armies. Trigger: the first-slice Lua API is in place.
