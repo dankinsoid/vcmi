@@ -1,6 +1,6 @@
 # AdventureServer
 
-The authoritative adventure-map mutation interface. Available only to scripts running on the server; every call emits a network pack so clients receive the resulting state change. Grants rewards, shows dialogs, removes map objects and stores script variables.
+The authoritative adventure-map mutation interface. Available only to scripts running on the server; every call emits a network pack so clients receive the resulting state change. Grants rewards, shows dialogs, creates and removes map objects, razes town buildings and stores script variables.
 
 ### setMapVariable
 
@@ -220,10 +220,49 @@ Changes the number of creatures available to hire at one tier of a town on the m
 
 ### constructBuilding
 
-Erects a building in a town for free, ignoring the usual cost and prerequisites.
+Erects a building in a town for free, ignoring the usual cost and prerequisites. Erecting a building also erects the automatic buildings whose requirements are now met, such as a village hall that was razed.
 
 - param `town`: [`TownInstance`](TownInstance.md) — Town that gains the building.
-- param `building`: `integer` — Identifier of the building to erect.
+- param `building`: `Building|integer` — Building to erect, from TownInstance:getBuildings or Faction:getBuildingByName, or its number.
+
+### razeBuilding
+
+Removes a building from a town together with its upgrades and every building that requires it, directly or through other buildings. A building that stood without its requirements, as maps may place them, stays. Does not count as the town's daily demolition. Errors when the town's faction has no such building.
+
+- param `town`: [`TownInstance`](TownInstance.md) — Town that loses the building.
+- param `building`: `Building|integer` — Building to remove, from TownInstance:getBuildings or Faction:getBuildingByName, or its number.
+
+- returns [`Building[]`](Building.md) — The removed buildings, ordered by number; empty when the building was not built.
+
+### createObject
+
+Places a new object with its visitable tile at the given position and lets every player know about it. Rewards, guards and other contents are rolled the same way as for an object placed by the map. A monster type places a wandering monster of a random size, as createWanderingMonster. Errors when a tile of the object is outside the map or occupied, when the type has no picture for the terrain, and for types that only maps can place: towns, heroes, prisons, quest guards, random objects, artifacts, teleporters and obelisks.
+
+- param `type`: `string` — Object type, as returned by MapObject:getTypeName, e.g. 'core:creatureBank'; the mod scope may be omitted.
+- param `subtype`: `string` — Object subtype, as returned by MapObject:getSubtypeName, e.g. 'core:cyclopsStockpile'.
+- param `x`: `integer`
+- param `y`: `integer`
+- param `z`: `integer` — Level, 0 for the surface.
+
+- returns [`MapObject`](MapObject.md) — The new object.
+
+### createWanderingMonster
+
+Places an aggressive wandering monster that grows every week and may flee, like the monsters that appear at the start of a week. Errors as createObject does, and on water.
+
+- param `creature`: [`Creature`](Creature.md) — Creature of the monster, as returned by Services:getCreatureByName.
+- param `count`: `integer` — Number of creatures, at least 1.
+- param `x`: `integer`
+- param `y`: `integer`
+- param `z`: `integer` — Level, 0 for the surface.
+
+- returns [`MapObject`](MapObject.md) — The new monster.
+
+### resetObject
+
+Rolls new rewards and guards for an object, as its periodic reset does, and forgets which heroes and players visited it. Errors for objects whose rewards come from the map instead of their type, such as Pandora's Box, events and seer huts, and for objects without rewards.
+
+- param `target`: [`MapObject`](MapObject.md) — Object whose rewards are restored, such as a creature bank or a windmill.
 
 ### showMessage
 

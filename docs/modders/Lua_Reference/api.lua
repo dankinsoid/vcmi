@@ -32,7 +32,7 @@ local ActionOption = {}
 ---@field affectedUnits Unit[] # Units affected besides the one on the hovered hex, which the client highlights.
 local ActionPreview = {}
 
----The authoritative adventure-map mutation interface. Available only to scripts running on the server; every call emits a network pack so clients receive the resulting state change. Grants rewards, shows dialogs, removes map objects and stores script variables.
+---The authoritative adventure-map mutation interface. Available only to scripts running on the server; every call emits a network pack so clients receive the resulting state change. Grants rewards, shows dialogs, creates and removes map objects, razes town buildings and stores script variables.
 ---@class AdventureServer
 local AdventureServer = {}
 
@@ -191,10 +191,38 @@ function AdventureServer:grantMovementPoints(hero, amount, mode) end
 ---@param count integer # How many extra creatures become available to hire at that tier. Use a negative number to reduce the pool; it is clamped at zero.
 function AdventureServer:grantCreaturesToHire(town, level, count) end
 
----Erects a building in a town for free, ignoring the usual cost and prerequisites.
+---Erects a building in a town for free, ignoring the usual cost and prerequisites. Erecting a building also erects the automatic buildings whose requirements are now met, such as a village hall that was razed.
 ---@param town TownInstance # Town that gains the building.
----@param building integer # Identifier of the building to erect.
+---@param building Building|integer # Building to erect, from TownInstance:getBuildings or Faction:getBuildingByName, or its number.
 function AdventureServer:constructBuilding(town, building) end
+
+---Removes a building from a town together with its upgrades and every building that requires it, directly or through other buildings. A building that stood without its requirements, as maps may place them, stays. Does not count as the town's daily demolition. Errors when the town's faction has no such building.
+---@param town TownInstance # Town that loses the building.
+---@param building Building|integer # Building to remove, from TownInstance:getBuildings or Faction:getBuildingByName, or its number.
+---@return Building[] # The removed buildings, ordered by number; empty when the building was not built.
+function AdventureServer:razeBuilding(town, building) end
+
+---Places a new object with its visitable tile at the given position and lets every player know about it. Rewards, guards and other contents are rolled the same way as for an object placed by the map. A monster type places a wandering monster of a random size, as createWanderingMonster. Errors when a tile of the object is outside the map or occupied, when the type has no picture for the terrain, and for types that only maps can place: towns, heroes, prisons, quest guards, random objects, artifacts, teleporters and obelisks.
+---@param type string # Object type, as returned by MapObject:getTypeName, e.g. 'core:creatureBank'; the mod scope may be omitted.
+---@param subtype string # Object subtype, as returned by MapObject:getSubtypeName, e.g. 'core:cyclopsStockpile'.
+---@param x integer
+---@param y integer
+---@param z integer # Level, 0 for the surface.
+---@return MapObject # The new object.
+function AdventureServer:createObject(type, subtype, x, y, z) end
+
+---Places an aggressive wandering monster that grows every week and may flee, like the monsters that appear at the start of a week. Errors as createObject does, and on water.
+---@param creature Creature # Creature of the monster, as returned by Services:getCreatureByName.
+---@param count integer # Number of creatures, at least 1.
+---@param x integer
+---@param y integer
+---@param z integer # Level, 0 for the surface.
+---@return MapObject # The new monster.
+function AdventureServer:createWanderingMonster(creature, count, x, y, z) end
+
+---Rolls new rewards and guards for an object, as its periodic reset does, and forgets which heroes and players visited it. Errors for objects whose rewards come from the map instead of their type, such as Pandora's Box, events and seer huts, and for objects without rewards.
+---@param target MapObject # Object whose rewards are restored, such as a creature bank or a windmill.
+function AdventureServer:resetObject(target) end
 
 ---Pops up a message box for one player. This call does not wait for the player to react - the script continues immediately and the box is shown at the next opportunity. Use it for notifications, not for questions.
 ---@param player integer # Player who should see the message. Other players see nothing.
@@ -1469,6 +1497,11 @@ function Faction:getJsonKey() end
 ---True if this faction has town belonging to it in the game. Usually true for all factions other than neutral
 ---@return boolean
 function Faction:hasTown() end
+
+---Returns a building of this faction's town, including buildings that mods add to it.
+---@param name string # Key of the building in the faction's town, such as 'fort', or a scoped key such as 'core:fort'.
+---@return Building # The building, or nil when the town of this faction has no such building.
+function Faction:getBuildingByName(name) end
 
 ---Adventure-map query interface. Provides world-level lookups: current date, players, towns, heroes, and map objects accessible to the calling script's owner.
 ---@class Game
