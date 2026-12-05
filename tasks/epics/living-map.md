@@ -17,7 +17,7 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
 - [x] Options 1 and 2 prepared for play: `research/endless-test-results.md`. The user has not played them; that is no longer a blocker (ADR 0002)
 - [ ] Build environment: tools through mise, dependencies through Conan, `develop` builds, game runs with a temporary `HOME`
 - [x] ERM parity map: `research/erm-parity.md`. Most gaps are Lua bindings over existing engine calls; mod-level event hooks, terrain change, new players and area regeneration need engine work
-- [ ] Mechanics proposal: from the first playable slice to the full vision, with the engine APIs each needs; the user picks
+- [x] Mechanics proposal: first slice = unquiet land + ruins (see Decisions)
 - [ ] AI-only runs on `develop`: do the 1.7.5 crashes reproduce
 - [ ] Architecture and Lua API design for the first slice
 - [ ] Implementation of the first slice on `living-map`
@@ -30,12 +30,14 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
 - 2026-12-05 The product is the Lua capability; living-map mechanics are a sample mod that exercises it. Mod authors decide how dynamic a map is (for example a magic forest area that changes every day).
 - 2026-12-05 First playable slice: unquiet land (treasure and lairs appear out of sight, looted objects refill, lairs grow) and ruins. Seasons left for later.
 - 2026-12-05 No raids on towns in the first slice: experiment with raids once the Lua API exists.
+- 2026-12-05 Ruins: the API gives the destruction mechanic and its look; when to call it is up to the script: decay of an abandoned town on a timer, or a player action. Both in the sample mod.
+- 2026-12-05 First-slice plan approved: mod-level event script type, map read API, map write API (`createObject`, `createWanderingMonster`, `resetObject`, `razeBuilding`), sample mod with a ruins building from JSON.
 - 2026-12-05 Living-map scripts must work on existing maps (H3 `.h3m`, user maps), not only on newly generated ones.
 
 ## Open questions
 
 - Which mechanics form the first playable slice? — decided 2026-12-05: unquiet land and ruins.
-- Without raids, what turns a town into ruins?
+- Without raids, what turns a town into ruins? — decided 2026-12-05: both decay and a player action; the script chooses.
 - How does a script on an existing map choose areas without RMG zone data?
 - New mod script type for adventure events vs extending map scripts: agree with IvanSavenko before PRs.
 
