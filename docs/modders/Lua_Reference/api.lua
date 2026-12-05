@@ -1771,6 +1771,19 @@ local MetaString = {}
 ---@field lineBreak boolean # Appends a line break.
 local MetaStringStep = {}
 
+---A finished visit of a hero to a map object, passed to the `onObjectVisited` function of a map script.
+---@class ObjectVisit
+---@field object MapObject # Visited object, or nil if the visit removed it, such as a defeated monster.
+---@field hero HeroInstance # Visiting hero, or nil if the hero died during the visit.
+---@field player integer # Owner of the visiting hero when the visit started.
+---@field previousOwner integer # Owner of the object when the visit started. Differs from the current owner after a capture.
+---@field objectType string # Scoped JSON key of the object type, as returned by `MapObject:getTypeName`.
+---@field objectSubtype string # Scoped JSON key of the object subtype, as returned by `MapObject:getSubtypeName`.
+---@field x integer # X coordinate of the tile the object is visited from.
+---@field y integer # Y coordinate of the tile the object is visited from.
+---@field z integer # Level of the tile the object is visited from.
+local ObjectVisit = {}
+
 ---A battlefield obstacle (static map decoration, moat tile, or spell-created hazard). Exposed read-only — to add or remove obstacles use the `server:addObstacle` or `server:removeObstacle` methods.
 ---@class Obstacle
 local Obstacle = {}

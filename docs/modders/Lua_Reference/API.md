@@ -37,6 +37,7 @@ Auto-generated from C++ host bindings via `vcmiserver --export-lua-docs`. Do not
 - [MapSetup](MapSetup.md)
 - [MetaString](MetaString.md)
 - [MetaStringStep](MetaStringStep.md)
+- [ObjectVisit](ObjectVisit.md)
 - [Obstacle](Obstacle.md)
 - [ResourceType](ResourceType.md)
 - [Services](Services.md)

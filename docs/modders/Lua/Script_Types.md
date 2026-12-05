@@ -20,6 +20,8 @@ Every script is declared in the `scripts` section of a mod. `implements` selects
 - [Damage Calculator Script](Damage_Calculator_Script.md) - `"implements" : "damageCalculator"`, attack damage calculation. One instance handles the game, and mods change its rules with patches
 - [Battle Action Scripts](Battle_Action_Scripts.md) - `"implements" : "battleAction"`, the rules of a battle action of a unit, such as the built-in `core:heal`
 
+A script carried by a map is not declared in a mod; see [Map Script Hooks](Map_Script_Hooks.md) for the functions the engine calls in it.
+
 ## Script globals
 
 Three globals are available to every script:
