@@ -112,3 +112,76 @@ Looks up a map object by its instance name.
 - param `objectName`: `string` — Instance name of the object, as resolved through the questObjects table.
 
 - returns [`MapObject`](MapObject.md) — The map object with that instance name, or nil when the name is empty or unknown.
+
+### getMapSize
+
+Returns the dimensions of the map. Valid coordinates are 0 to width - 1, 0 to height - 1 and 0 to levels - 1.
+
+- returns `integer, integer, integer` — Width, height and number of levels (2 for maps with an underground).
+
+### getTile
+
+Returns the tile at the given position.
+
+- param `x`: `integer`
+- param `y`: `integer`
+- param `z`: `integer` — Level, 0 for the surface.
+
+- returns [`Tile`](Tile.md) — The tile, or nil when the position is outside the map.
+
+### isTileFree
+
+True if a new object can be placed on the tile: land of a passable terrain, not blocked by an object and not guarded by a wandering monster.
+
+- param `x`: `integer`
+- param `y`: `integer`
+- param `z`: `integer` — Level, 0 for the surface.
+
+- returns `boolean` — False outside the map.
+
+### isVisibleFor
+
+True if the tile is revealed to the team of the player.
+
+- param `x`: `integer`
+- param `y`: `integer`
+- param `z`: `integer` — Level, 0 for the surface.
+- param `player`: `integer` — Player whose team fog of war is checked.
+
+- returns `boolean` — False outside the map and for the neutral player.
+
+### getObjectsOnTile
+
+Returns the objects that can be visited on the tile or block it.
+
+- param `x`: `integer`
+- param `y`: `integer`
+- param `z`: `integer` — Level, 0 for the surface.
+
+- returns [`MapObject[]`](MapObject.md) — Objects ordered by identifier; empty outside the map.
+
+### getObjectsInArea
+
+Returns the objects whose position, as returned by MapObject:getPosition, lies in the rectangle between the two corners, both included.
+
+- param `x1`: `integer`
+- param `y1`: `integer`
+- param `x2`: `integer`
+- param `y2`: `integer`
+- param `z`: `integer` — Level, 0 for the surface.
+
+- returns [`MapObject[]`](MapObject.md) — Objects ordered by identifier.
+
+### getTowns
+
+Returns every town on the map.
+
+- returns [`TownInstance[]`](TownInstance.md) — Towns ordered by identifier.
+
+### getTownByObject
+
+Returns the town interface of a map object.
+
+- param `target`: [`MapObject`](MapObject.md) — Map object, for example one returned by getObjectsOnTile.
+
+- returns [`TownInstance`](TownInstance.md) — The same object as a town, or nil when it is not a town.

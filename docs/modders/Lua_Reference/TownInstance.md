@@ -4,9 +4,39 @@ A town on the adventure map. Provides its owner and what has been built in it.
 
 ### getOwner
 
-Returns the player color that owns this town, or the neutral player when it is unowned.
+Returns the owner of this map object.
 
-- returns `integer`
+- returns `integer` — Player that owns this object, or the neutral player when unowned.
+
+### getInstanceName
+
+Returns the map-unique instance name identifying this object. Store it in a map variable to refer to the object later and resolve it with Game:getObjectByName.
+
+- returns `string` — The object's unique instance name, as set in the map editor or auto-generated.
+
+### getId
+
+Returns the identifier of this object. Identifiers of removed objects may be reused, so store the instance name to refer to an object across turns.
+
+- returns `integer` — Object identifier, as accepted by Game:getObj.
+
+### getPosition
+
+Returns the tile a hero visits this object from, or the anchor tile of an object that can not be visited.
+
+- returns `integer, integer, integer` — x, y and z (level) of the tile.
+
+### getTypeName
+
+Returns the type of this object as declared in the object configuration.
+
+- returns `string` — Scoped JSON key of the object type, e.g. 'core:creatureBank'.
+
+### getSubtypeName
+
+Returns the subtype of this object as declared in the object configuration.
+
+- returns `string` — JSON key of the object subtype within its type, e.g. 'cyclopsStockpile'.
 
 ### getBuildings
 

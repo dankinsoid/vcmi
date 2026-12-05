@@ -49,6 +49,7 @@ Auto-generated from C++ host bindings via `vcmiserver --export-lua-docs`. Do not
 - [SpellSchool](SpellSchool.md)
 - [StackInstance](StackInstance.md)
 - [TargetStepDescriptor](TargetStepDescriptor.md)
+- [Tile](Tile.md)
 - [TownInstance](TownInstance.md)
 - [Unit](Unit.md)
 - [UnitMoveResult](UnitMoveResult.md)

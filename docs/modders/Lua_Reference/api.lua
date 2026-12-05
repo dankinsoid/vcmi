@@ -1545,6 +1545,57 @@ function Game:playerDestroyedObject(player, target) end
 ---@return MapObject # The map object with that instance name, or nil when the name is empty or unknown.
 function Game:getObjectByName(objectName) end
 
+---Returns the dimensions of the map. Valid coordinates are 0 to width - 1, 0 to height - 1 and 0 to levels - 1.
+---@return integer, integer, integer # Width, height and number of levels (2 for maps with an underground).
+function Game:getMapSize() end
+
+---Returns the tile at the given position.
+---@param x integer
+---@param y integer
+---@param z integer # Level, 0 for the surface.
+---@return Tile # The tile, or nil when the position is outside the map.
+function Game:getTile(x, y, z) end
+
+---True if a new object can be placed on the tile: land of a passable terrain, not blocked by an object and not guarded by a wandering monster.
+---@param x integer
+---@param y integer
+---@param z integer # Level, 0 for the surface.
+---@return boolean # False outside the map.
+function Game:isTileFree(x, y, z) end
+
+---True if the tile is revealed to the team of the player.
+---@param x integer
+---@param y integer
+---@param z integer # Level, 0 for the surface.
+---@param player integer # Player whose team fog of war is checked.
+---@return boolean # False outside the map and for the neutral player.
+function Game:isVisibleFor(x, y, z, player) end
+
+---Returns the objects that can be visited on the tile or block it.
+---@param x integer
+---@param y integer
+---@param z integer # Level, 0 for the surface.
+---@return MapObject[] # Objects ordered by identifier; empty outside the map.
+function Game:getObjectsOnTile(x, y, z) end
+
+---Returns the objects whose position, as returned by MapObject:getPosition, lies in the rectangle between the two corners, both included.
+---@param x1 integer
+---@param y1 integer
+---@param x2 integer
+---@param y2 integer
+---@param z integer # Level, 0 for the surface.
+---@return MapObject[] # Objects ordered by identifier.
+function Game:getObjectsInArea(x1, y1, x2, y2, z) end
+
+---Returns every town on the map.
+---@return TownInstance[] # Towns ordered by identifier.
+function Game:getTowns() end
+
+---Returns the town interface of a map object.
+---@param target MapObject # Map object, for example one returned by getObjectsOnTile.
+---@return TownInstance # The same object as a town, or nil when it is not a town.
+function Game:getTownByObject(target) end
+
 ---Hero class definition (Knight, Cleric, Ranger, …). Static metadata shared by all heroes of that class; for a placed hero use HeroInstance.
 ---@class HeroClass
 local HeroClass = {}
@@ -1572,14 +1623,34 @@ function HeroInstance:getBonusesValue(filter) end
 ---@return boolean # True if the bearer carries at least one matching bonus.
 function HeroInstance:hasBonuses(filter) end
 
+---Returns the owner of this map object.
+---@return integer # Player that owns this object, or the neutral player when unowned.
+function HeroInstance:getOwner() end
+
+---Returns the map-unique instance name identifying this object. Store it in a map variable to refer to the object later and resolve it with Game:getObjectByName.
+---@return string # The object's unique instance name, as set in the map editor or auto-generated.
+function HeroInstance:getInstanceName() end
+
+---Returns the identifier of this object. Identifiers of removed objects may be reused, so store the instance name to refer to an object across turns.
+---@return integer # Object identifier, as accepted by Game:getObj.
+function HeroInstance:getId() end
+
+---Returns the tile a hero visits this object from, or the anchor tile of an object that can not be visited.
+---@return integer, integer, integer # x, y and z (level) of the tile.
+function HeroInstance:getPosition() end
+
+---Returns the type of this object as declared in the object configuration.
+---@return string # Scoped JSON key of the object type, e.g. 'core:creatureBank'.
+function HeroInstance:getTypeName() end
+
+---Returns the subtype of this object as declared in the object configuration.
+---@return string # JSON key of the object subtype within its type, e.g. 'cyclopsStockpile'.
+function HeroInstance:getSubtypeName() end
+
 ---Returns the stack instance in the given army slot, or nil if the slot is empty.
 ---@param slot integer # Army slot to query (1-based).
 ---@return StackInstance
 function HeroInstance:getStack(slot) end
-
----Returns the player color that owns this hero.
----@return integer
-function HeroInstance:getOwner() end
 
 ---Returns the text ID of the hero's name.
 ---@return string
@@ -1642,7 +1713,7 @@ local HeroType = {}
 ---@return string
 function HeroType:getJsonKey() end
 
----A handle to an adventure-map object (event, town, monster, resource, ...). Right now used only to identify the object a trigger fired on, so scripts can act on it (e.g. remove it).
+---A handle to an adventure-map object (event, town, monster, resource, ...): its identity, owner, type and position.
 ---@class MapObject
 local MapObject = {}
 
@@ -1650,9 +1721,25 @@ local MapObject = {}
 ---@return integer # Player that owns this object, or the neutral player when unowned.
 function MapObject:getOwner() end
 
----Returns the map-unique instance name identifying this object.
+---Returns the map-unique instance name identifying this object. Store it in a map variable to refer to the object later and resolve it with Game:getObjectByName.
 ---@return string # The object's unique instance name, as set in the map editor or auto-generated.
 function MapObject:getInstanceName() end
+
+---Returns the identifier of this object. Identifiers of removed objects may be reused, so store the instance name to refer to an object across turns.
+---@return integer # Object identifier, as accepted by Game:getObj.
+function MapObject:getId() end
+
+---Returns the tile a hero visits this object from, or the anchor tile of an object that can not be visited.
+---@return integer, integer, integer # x, y and z (level) of the tile.
+function MapObject:getPosition() end
+
+---Returns the type of this object as declared in the object configuration.
+---@return string # Scoped JSON key of the object type, e.g. 'core:creatureBank'.
+function MapObject:getTypeName() end
+
+---Returns the subtype of this object as declared in the object configuration.
+---@return string # JSON key of the object subtype within its type, e.g. 'cyclopsStockpile'.
+function MapObject:getSubtypeName() end
 
 ---Setup handle given to a map script's init method. Lets the script list the map's objects and bind its handler functions to event objects by their instance name.
 ---@class MapSetup
@@ -2040,13 +2127,61 @@ function StackInstance:getCount() end
 ---@field healthGainTextID string # If set, the health change of the spell at the hovered hex is appended to `text` in brackets. A health gain uses the plural forms of this text ID.
 local TargetStepDescriptor = {}
 
+---A tile of the adventure map: its terrain, road, river and whether objects block or occupy it. Valid only during the call that returned it; do not keep it between calls.
+---@class Tile
+local Tile = {}
+
+---Returns the terrain type of this tile.
+---@return string # JSON key of the terrain, e.g. 'core:grass'.
+function Tile:getTerrain() end
+
+---True if the terrain of this tile is water.
+---@return boolean
+function Tile:isWater() end
+
+---True if an object blocks this tile, so heroes can not stand on it.
+---@return boolean
+function Tile:isBlocked() end
+
+---True if at least one object can be visited on this tile.
+---@return boolean
+function Tile:isVisitable() end
+
+---Returns the road type on this tile.
+---@return string? # JSON key of the road, or nil when the tile has no road.
+function Tile:getRoad() end
+
+---Returns the river type on this tile.
+---@return string? # JSON key of the river, or nil when the tile has no river.
+function Tile:getRiver() end
+
 ---A town on the adventure map. Provides its owner and what has been built in it.
 ---@class TownInstance
 local TownInstance = {}
 
----Returns the player color that owns this town, or the neutral player when it is unowned.
----@return integer
+---Returns the owner of this map object.
+---@return integer # Player that owns this object, or the neutral player when unowned.
 function TownInstance:getOwner() end
+
+---Returns the map-unique instance name identifying this object. Store it in a map variable to refer to the object later and resolve it with Game:getObjectByName.
+---@return string # The object's unique instance name, as set in the map editor or auto-generated.
+function TownInstance:getInstanceName() end
+
+---Returns the identifier of this object. Identifiers of removed objects may be reused, so store the instance name to refer to an object across turns.
+---@return integer # Object identifier, as accepted by Game:getObj.
+function TownInstance:getId() end
+
+---Returns the tile a hero visits this object from, or the anchor tile of an object that can not be visited.
+---@return integer, integer, integer # x, y and z (level) of the tile.
+function TownInstance:getPosition() end
+
+---Returns the type of this object as declared in the object configuration.
+---@return string # Scoped JSON key of the object type, e.g. 'core:creatureBank'.
+function TownInstance:getTypeName() end
+
+---Returns the subtype of this object as declared in the object configuration.
+---@return string # JSON key of the object subtype within its type, e.g. 'cyclopsStockpile'.
+function TownInstance:getSubtypeName() end
 
 ---Returns the buildings that have been built in this town, upgrades of other buildings among them.
 ---@return Building[] # Every building standing in this town.
