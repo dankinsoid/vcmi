@@ -21,8 +21,8 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
 - [x] AI-only runs on `develop`: 1.7.5 crashes gone. `--headless --testmap` ran 311 days in 77 s; `--onlyAI --spectate --spectate-skip-battle` runs. GUI spectator without skip crashes at the end of the first battle (`BattleStacksController::getHoveredStacksUnitIds`), see Deferred
 - [x] Architecture and Lua API design for the first slice: `design/living-map/`, ADR 0003
 - [ ] Implementation of the first slice on `living-map`, in `design/living-map/prs.md` order, sequential:
-  - [~] 1. Map read API: commits 5d73f2c29..51da574ce on `living-map`, `MapScriptTest` 21/21, headless runtime check passed. Left: scoped subtype names (fork B)
-  - [ ] 2. Hooks in the map-script dispatcher
+  - [x] 1. Map read API: commits 5d73f2c29..d5e4850af on `living-map`, `MapScriptTest` 21/21, headless runtime check passed
+  - [ ] 2. Hooks in the map-script dispatcher — agent running
   - [ ] 3. Map write API
   - [ ] 4. `adventureEvent` mod script type
   - [ ] 5. Sample mod: unquiet land and ruins
