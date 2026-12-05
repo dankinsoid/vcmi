@@ -28,6 +28,9 @@
 #include "../../lib/mapObjects/CGTownInstance.h"
 #include "../../lib/mapObjects/Quest.h"
 #include "../../lib/mapObjects/army/CStackInstance.h"
+#include "../../lib/mapObjects/CRewardableObject.h"
+#include "../../lib/networkPacks/PacksForClient.h"
+#include "../../lib/networkPacks/StackLocation.h"
 
 #include <vcmi/scripting/MapEventDispatcher.h>
 #include <vcmi/scripting/Service.h>
@@ -1225,4 +1228,186 @@ TEST_F(MapScriptHookTest, scriptWithoutHooksLeavesVisitsAndDaysAlone)
 	gameHandler->objectVisited(resource, hero);
 
 	EXPECT_EQ(gameHandler->activities->topActivity(PLAYER), nullptr);
+}
+
+namespace
+{
+/// Handlers that change the map through the write API. `object` is the object the handler copies
+/// or resets. Errors raised by the API are caught with pcall and stored in map variables.
+constexpr auto WRITE_MAP_SCRIPT = R"lua(
+local Map = {}
+
+local function try(server, method, ...)
+	local ok, message = pcall(server[method], server, ...)
+	return ok and "ok" or tostring(message)
+end
+
+function Map:createObjects(game, server, object, hero)
+	local bank = server:createObject("creatureBank", "cyclopsStockpile", 15, 15, 0)
+	local copy = server:createObject(object:getTypeName(), object:getSubtypeName(), 20, 10, 0)
+	local monster = server:createWanderingMonster(LIBRARY:getCreatureByName("pikeman"), 7, 25, 25, 0)
+	local rolledMonster = server:createObject("core:monster", "core:pikeman", 25, 30, 0)
+	server:setMapVariable("created", {bank:getId(), copy:getId(), monster:getId(), rolledMonster:getId()})
+end
+
+function Map:rejectObjects(game, server, object, hero)
+	local x, y, z = object:getPosition()
+	local pikeman = LIBRARY:getCreatureByName("pikeman")
+	server:setMapVariable("errors", {
+		try(server, "createObject", "noSuchType", "object", 20, 20, 0),
+		try(server, "createObject", "pandoraBox", "noSuchSubtype", 20, 20, 0),
+		try(server, "createObject", "pandoraBox", "object", -1, 20, 0),
+		try(server, "createObject", "pandoraBox", "object", x, y, z),
+		try(server, "createObject", "creatureBank", "cyclopsStockpile", 35, 35, 0),
+		try(server, "createObject", "pandoraBox", "object", 7, 7, 0),
+		try(server, "createObject", "town", "castle", 20, 20, 0),
+		try(server, "createObject", "randomMonster", "object", 20, 20, 0),
+		try(server, "createObject", "spellScroll", "object", 20, 20, 0),
+		try(server, "createObject", "obelisk", "object", 20, 20, 0),
+		try(server, "createWanderingMonster", pikeman, 0, 20, 20, 0),
+		try(server, "createWanderingMonster", pikeman, 5, 7, 7, 0),
+	})
+	server:setMapVariable("objectsAfter", #game:getObjectsInArea(0, 0, 35, 35, 0))
+end
+
+function Map:resetObject(game, server, object, hero)
+	server:resetObject(object)
+	server:setMapVariable("reset", true)
+end
+
+return Map
+)lua";
+}
+
+class MapScriptWriteTest : public MapScriptHookTest
+{
+protected:
+	void startGame(TinyH3M::TinyH3MBuilder builder)
+	{
+		MapScriptHookTest::startGame(std::move(builder));
+		dispatcher = gameState()->getMapEventDispatcher();
+		hero = findHeroByOwner(PLAYER);
+		ASSERT_NE(dispatcher, nullptr);
+		ASSERT_NE(hero, nullptr);
+	}
+
+	void run(const std::string & handler, const CGObjectInstance * object)
+	{
+		dispatcher->onObjectVisit(*gameHandler, handler, object, hero);
+	}
+
+	scripting::MapEventDispatcher * dispatcher = nullptr;
+	CGHeroInstance * hero = nullptr;
+};
+
+TEST_F(MapScriptWriteTest, createsObjectsFromTheKeysTheReadApiReturns)
+{
+	auto builder = MapScriptTest::baseMap(EMapFormat::SOD, WRITE_MAP_SCRIPT);
+	builder.seerHut({10, 10, 0});
+	startGame(std::move(builder));
+
+	auto * seerHut = findFirst<SeerHut>();
+	ASSERT_NE(seerHut, nullptr);
+	run("createObjects", seerHut);
+
+	const auto & created = variable("created").Vector();
+	ASSERT_EQ(created.size(), 4u) << "the handler must run to the end";
+
+	const auto * bank = gameState()->getObjInstance(ObjectInstanceID(created.at(0).Integer()));
+	ASSERT_NE(bank, nullptr);
+	EXPECT_EQ(bank->ID, Obj::CREATURE_BANK);
+	EXPECT_EQ(bank->visitablePos(), int3(15, 15, 0));
+	EXPECT_GT(dynamic_cast<const CArmedInstance *>(bank)->stacksCount(), 0) << "a bank gets the guards of its configuration";
+	EXPECT_TRUE(gameState()->getMap().getTile(int3(15, 15, 0)).visitable());
+
+	const auto * copy = gameState()->getObjInstance(ObjectInstanceID(created.at(1).Integer()));
+	ASSERT_NE(copy, nullptr);
+	EXPECT_EQ(copy->ID, seerHut->ID);
+	EXPECT_EQ(copy->subID, seerHut->subID);
+	EXPECT_EQ(copy->visitablePos(), int3(20, 10, 0));
+
+	const auto * monster = dynamic_cast<const CGCreature *>(gameState()->getObjInstance(ObjectInstanceID(created.at(2).Integer())));
+	ASSERT_NE(monster, nullptr);
+	EXPECT_EQ(monster->getCreatureID(), CreatureID(0));
+	EXPECT_EQ(monster->getStackCount(SlotID(0)), 7);
+	EXPECT_FALSE(monster->notGrowingTeam);
+	EXPECT_TRUE(gameState()->guardingCreaturePosition(int3(24, 24, 0)).isValid()) << "tiles around the monster are guarded";
+
+	const auto * rolledMonster = dynamic_cast<const CGCreature *>(gameState()->getObjInstance(ObjectInstanceID(created.at(3).Integer())));
+	ASSERT_NE(rolledMonster, nullptr);
+	EXPECT_GT(rolledMonster->getStackCount(SlotID(0)), 0);
+}
+
+TEST_F(MapScriptWriteTest, rejectsObjectsThatCanNotBePlaced)
+{
+	auto builder = MapScriptTest::baseMap(EMapFormat::SOD, WRITE_MAP_SCRIPT);
+	builder.terrain({7, 7, 0}, TerrainId::WATER);
+	builder.pandora({10, 10, 0});
+	startGame(std::move(builder));
+
+	auto * pandora = findFirst<CGPandoraBox>();
+	ASSERT_NE(pandora, nullptr);
+	const size_t objectsBefore = gameState()->getMap().getObjects().size();
+	run("rejectObjects", pandora);
+
+	const auto & errors = variable("errors").Vector();
+	ASSERT_EQ(errors.size(), 12u) << "the handler must run to the end";
+	const std::vector<std::string> expected = {
+		"unknown object type 'noSuchType'",
+		"has no subtype 'noSuchSubtype'",
+		"position is outside the map",
+		"is occupied",
+		"of the object is outside the map",
+		"no template for terrain core:water",
+		"initialized only by map loading",
+		"initialized only by map loading",
+		"initialized only by map loading",
+		"initialized only by map loading",
+		"can not place 0 units",
+		"monsters need land",
+	};
+	for(size_t i = 0; i < expected.size(); ++i)
+		EXPECT_NE(errors.at(i).String().find(expected.at(i)), std::string::npos) << "call " << i << ": " << errors.at(i).String();
+
+	EXPECT_EQ(gameState()->getMap().getObjects().size(), objectsBefore) << "rejected calls place nothing";
+}
+
+TEST_F(MapScriptWriteTest, resetObjectRestoresGuardsAndForgetsVisitors)
+{
+	auto builder = MapScriptTest::baseMap(EMapFormat::SOD, WRITE_MAP_SCRIPT);
+	builder.seerHut({10, 10, 0});
+	startGame(std::move(builder));
+
+	run("createObjects", findFirst<SeerHut>());
+	const auto bankID = ObjectInstanceID(variable("created").Vector().at(0).Integer());
+	const auto * bank = dynamic_cast<const CRewardableObject *>(gameState()->getObjInstance(bankID));
+	ASSERT_NE(bank, nullptr);
+
+	// what a hero leaves behind after looting the bank
+	while(bank->stacksCount() > 0)
+		gameHandler->eraseStack(StackLocation(bankID, bank->Slots().begin()->first), true);
+	gameHandler->setObjPropertyValue(bankID, ObjProperty::REWARD_CLEARED, true);
+	ChangeObjectVisitors visit(ChangeObjectVisitors::VISITOR_ADD_HERO, bankID, hero->id);
+	gameHandler->sendAndApply(visit);
+	ASSERT_TRUE(bank->wasVisited(hero));
+
+	run("resetObject", bank);
+
+	EXPECT_TRUE(variable("reset").Bool());
+	EXPECT_GT(bank->stacksCount(), 0);
+	EXPECT_FALSE(bank->wasVisited(hero));
+	EXPECT_FALSE(bank->wasVisited(PLAYER));
+}
+
+TEST_F(MapScriptWriteTest, resetObjectRejectsObjectsWithoutTypeRewards)
+{
+	auto builder = MapScriptTest::baseMap(EMapFormat::SOD, WRITE_MAP_SCRIPT);
+	builder.pandora({10, 10, 0});
+	startGame(std::move(builder));
+
+	run("resetObject", findFirst<CGPandoraBox>());
+	EXPECT_TRUE(variable("reset").isNull()) << "Pandora's Box takes its rewards from the map";
+
+	run("resetObject", hero);
+	EXPECT_TRUE(variable("reset").isNull()) << "a hero has no rewards";
 }

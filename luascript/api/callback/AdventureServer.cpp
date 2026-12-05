@@ -26,6 +26,9 @@
 
 #include "../../../lib/bonuses/Bonus.h"
 #include "../../../lib/constants/Enumerations.h"
+#include "../../../lib/int3.h"
+#include "../../../lib/mapObjectConstructors/CObjectClassesHandler.h"
+#include "../../../lib/modding/IdentifierStorage.h"
 #include "../../../lib/json/JsonNode.h"
 #include "../../../lib/mapObjects/CGHeroInstance.h"
 #include "../../../lib/mapObjects/CGObjectInstance.h"
@@ -254,6 +257,33 @@ void AdventureServerProxy::registerMethods(MethodRegistrar & R)
 			{"building", "Identifier of the building to erect."}
 		}, {},
 		"Erects a building in a town for free, ignoring the usual cost and prerequisites.");
+	R.function<&AdventureServerProxy::createObject>("createObject",
+		{
+			{"type",    "Object type, as returned by MapObject:getTypeName, e.g. 'core:creatureBank'; the mod scope may be omitted."},
+			{"subtype", "Object subtype, as returned by MapObject:getSubtypeName, e.g. 'core:cyclopsStockpile'."},
+			{"x"}, {"y"}, {"z", "Level, 0 for the surface."}
+		},
+		{"The new object."},
+		"Places a new object with its visitable tile at the given position and lets every player know about it. "
+		"Rewards, guards and other contents are rolled the same way as for an object placed by the map. "
+		"A monster type places a wandering monster of a random size, as createWanderingMonster. Errors when "
+		"a tile of the object is outside the map or occupied, when the type has no picture for the terrain, "
+		"and for types that only maps can place: towns, heroes, prisons, quest guards, random objects, "
+		"artifacts, teleporters and obelisks.");
+	R.function<&AdventureServerProxy::createWanderingMonster>("createWanderingMonster",
+		{
+			{"creature", "Creature of the monster, as returned by Services:getCreatureByName."},
+			{"count",    "Number of creatures, at least 1."},
+			{"x"}, {"y"}, {"z", "Level, 0 for the surface."}
+		},
+		{"The new monster."},
+		"Places an aggressive wandering monster that grows every week and may flee, like the monsters "
+		"that appear at the start of a week. Errors as createObject does, and on water.");
+	R.function<&AdventureServerProxy::resetObject>("resetObject",
+		{{"target", "Object whose rewards are restored, such as a creature bank or a windmill."}}, {},
+		"Rolls new rewards and guards for an object, as its periodic reset does, and forgets which heroes and "
+		"players visited it. Errors for objects whose rewards come from the map instead of their type, such as "
+		"Pandora's Box, events and seer huts, and for objects without rewards.");
 	R.function<&AdventureServerProxy::showMessage>("showMessage",
 		{
 			{"player",     "Player who should see the message. Other players see nothing."},
@@ -588,6 +618,33 @@ void AdventureServerProxy::constructBuilding(IGameEventCallback & object, const 
 	// HotA scripts re-issue construction every turn and expect existing buildings to be skipped
 	if(town.getTown()->buildings.count(building) && !town.hasBuilt(building))
 		object.buildStructureForced(town.id, building);
+}
+
+const CGObjectInstance * AdventureServerProxy::createObject(IGameEventCallback & object, const std::string & type, const std::string & subtype, int32_t x, int32_t y, int32_t z)
+{
+	const auto & identifiers = *LIBRARY->identifiers();
+	const auto typeID = identifiers.getIdentifier(ModScope::scopeGame(), "object", type, true);
+	if(!typeID)
+		throw std::runtime_error("createObject: unknown object type '" + type + "'");
+
+	const auto subtypeID = identifiers.getIdentifier(ModScope::scopeGame(), LIBRARY->objtypeh->getJsonKey(MapObjectID(*typeID)), subtype, true);
+	if(!subtypeID)
+		throw std::runtime_error("createObject: object type '" + type + "' has no subtype '" + subtype + "'");
+
+	return object.createObject(int3(x, y, z), MapObjectID(*typeID), MapObjectSubID(*subtypeID));
+}
+
+const CGObjectInstance * AdventureServerProxy::createWanderingMonster(IGameEventCallback & object, const Creature & creature, int32_t count, int32_t x, int32_t y, int32_t z)
+{
+	if(count < 1)
+		throw std::runtime_error("createWanderingMonster: can not place " + std::to_string(count) + " units of " + creature.getJsonKey());
+
+	return object.createWanderingMonster(int3(x, y, z), creature.getId(), count);
+}
+
+void AdventureServerProxy::resetObject(IGameEventCallback & object, const CGObjectInstance & target)
+{
+	object.resetRewardableObject(target.id);
 }
 
 void AdventureServerProxy::showMessage(IGameEventCallback & object, PlayerColor player, const LuaMetaString & text,

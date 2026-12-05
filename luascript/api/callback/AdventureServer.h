@@ -39,7 +39,7 @@ public:
 	static constexpr std::string_view luaDescription =
 		"The authoritative adventure-map mutation interface. Available only to scripts running on "
 		"the server; every call emits a network pack so clients receive the resulting state change. "
-		"Grants rewards, shows dialogs, removes map objects and stores script variables.";
+		"Grants rewards, shows dialogs, creates and removes map objects and stores script variables.";
 
 	static void registerMethods(MethodRegistrar & R);
 
@@ -75,6 +75,10 @@ public:
 	static void grantMovementPoints(IGameEventCallback & object, const CGHeroInstance & hero, int amount, int mode);
 	static void grantCreaturesToHire(IGameEventCallback & object, const CGTownInstance & town, int level, int count);
 	static void constructBuilding(IGameEventCallback & object, const CGTownInstance & town, BuildingID building);
+
+	static const CGObjectInstance * createObject(IGameEventCallback & object, const std::string & type, const std::string & subtype, int32_t x, int32_t y, int32_t z);
+	static const CGObjectInstance * createWanderingMonster(IGameEventCallback & object, const Creature & creature, int32_t count, int32_t x, int32_t y, int32_t z);
+	static void resetObject(IGameEventCallback & object, const CGObjectInstance & target);
 
 	static void showMessage(IGameEventCallback & object, PlayerColor player, const LuaMetaString & text,
 		const std::optional<std::vector<LuaComponent>> & components, const std::optional<int> & soundID, const std::optional<int> & windowType);
