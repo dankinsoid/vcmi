@@ -841,41 +841,29 @@ bool CGameInfoCallback::isTeleportEntrancePassable(const CGTeleport * obj, Playe
 	return obj && obj->isEntrance() && !isTeleportChannelImpassable(obj->channel, player);
 }
 
+bool CGameInfoCallback::isTileFree(const int3 & pos, bool skipIfNearbyGuarded) const
+{
+	const TerrainTile * tinfo = getTile(pos);
+	if(!tinfo->isLand() || !tinfo->getTerrain()->isPassable() || tinfo->blocked())
+		return false;
+
+	// Ensure that CGameHandler::spawnWanderingMonsters won't set a random monster next to another monster
+	// because Nullkiller AI is not able to go to one monster without falling into the attack range of the nearby one
+	// See GraphPaths::addChainInfo if(node.linkDanger > 0) (no link between random monsters and map monsters)
+	// Ivan: When new monster spawns, AI should receive AIGateway::newObject call for each object visible to AI. Probably you need to invalidate
+	// that data for AI & force recalculation on next turn. New queries to gamestate, like getGuardingCreaturePosition that are done either
+	// from AIGateway::newObject method or at any point later should correctly include newly spawned monsters
+	// TODO: Ensure this linking issue is properly fixed, not just with the workaround below
+	return !skipIfNearbyGuarded || !guardingCreaturePosition(pos).isValid();
+}
+
 void CGameInfoCallback::getFreeTiles(std::vector<int3> & tiles, bool skipIfNearbyGuarded) const
 {
-	std::vector<int> floors;
-	floors.reserve(gameState().getMap().levels());
-	for(int b = 0; b < gameState().getMap().levels(); ++b)
-	{
-		floors.push_back(b);
-	}
-	const TerrainTile * tinfo = nullptr;
-	for (auto zd : floors)
-	{
-		for (int xd = 0; xd < gameState().getMap().width; xd++)
-		{
-			for (int yd = 0; yd < gameState().getMap().height; yd++)
-			{
-				tinfo = getTile(int3 (xd,yd,zd));
-				if (tinfo->isLand() && tinfo->getTerrain()->isPassable() && !tinfo->blocked()) //land and free
-				{
-					// Ensure that CGameHandler::spawnWanderingMonsters won't set a random monster next to another monster
-					// because Nullkiller AI is not able to go to one monster without falling into the attack range of the nearby one
-					// See GraphPaths::addChainInfo if(node.linkDanger > 0) (no link between random monsters and map monsters)
-					// Ivan: When new monster spawns, AI should receive AIGateway::newObject call for each object visible to AI. Probably you need to invalidate
-					// that data for AI & force recalculation on next turn. New queries to gamestate, like getGuardingCreaturePosition that are done either
-					// from AIGateway::newObject method or at any point later should correctly include newly spawned monsters
-					// TODO: Ensure this linking issue is properly fixed, not just with the workaround below
-					if (skipIfNearbyGuarded && guardingCreaturePosition(int3 (xd,yd,zd)).isValid())
-					{
-						continue;
-					}
-
+	for(int zd = 0; zd < gameState().getMap().levels(); ++zd)
+		for(int xd = 0; xd < gameState().getMap().width; xd++)
+			for(int yd = 0; yd < gameState().getMap().height; yd++)
+				if(isTileFree(int3(xd, yd, zd), skipIfNearbyGuarded))
 					tiles.emplace_back(xd, yd, zd);
-				}
-			}
-		}
-	}
 }
 
 void CGameInfoCallback::getTilesInRange(FowTilesType & tiles,

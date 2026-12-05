@@ -118,6 +118,8 @@ public:
 
 	//used for random spawns
 
+	/// Land tile with passable terrain and no blocking object; with skipIfNearbyGuarded, also not guarded by a monster
+	bool isTileFree(const int3 & pos, bool skipIfNearbyGuarded) const;
 	void getFreeTiles(std::vector<int3> &tiles, bool skipIfNearbyGuarded) const;
 	void getTilesInRange(FowTilesType & tiles, const int3 & pos, int radius, ETileVisibility mode, std::optional<PlayerColor> player = std::optional<PlayerColor>(), int3::EDistanceFormula formula = int3::DIST_2D) const override;
 	void getAllTiles(FowTilesType &tiles, std::optional<PlayerColor> player, int level, const std::function<bool(const TerrainTile *)> & filter) const override;
