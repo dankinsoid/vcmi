@@ -364,19 +364,22 @@ void CRewardableObject::newTurn(IGameEventCallback & gameEvents, IGameRandomizer
 	int currentDay = calendar.getCurrentDay();
 	ui32 resetDuration = configuration.getResetDuration(calendar);
 	if (resetDuration != 0 && currentDay > 1 && ((currentDay-1) % resetDuration) == 0)
+		resetRewards(gameEvents, gameRandomizer, configuration.resetParameters.rewards, configuration.resetParameters.visitors);
+}
+
+void CRewardableObject::resetRewards(IGameEventCallback & gameEvents, IGameRandomizer & gameRandomizer, bool rewards, bool visitors) const
+{
+	if (rewards)
 	{
-		if (configuration.resetParameters.rewards)
-		{
-			const auto & handler = dynamic_cast<const CRewardableConstructor &>(getObjectHandler());
-			auto newConfiguration = handler.generateConfiguration(cb, gameRandomizer, ID, configuration.variables.preset);
-			gameEvents.setRewardableObjectConfiguration(id, newConfiguration);
-		}
-		if (configuration.resetParameters.visitors)
-		{
-			gameEvents.setObjPropertyValue(id, ObjProperty::REWARD_CLEARED, false);
-			ChangeObjectVisitors cov(ChangeObjectVisitors::VISITOR_CLEAR, id);
-			gameEvents.sendAndApply(cov);
-		}
+		const auto & handler = dynamic_cast<const CRewardableConstructor &>(getObjectHandler());
+		auto newConfiguration = handler.generateConfiguration(cb, gameRandomizer, ID, configuration.variables.preset);
+		gameEvents.setRewardableObjectConfiguration(id, newConfiguration);
+	}
+	if (visitors)
+	{
+		gameEvents.setObjPropertyValue(id, ObjProperty::REWARD_CLEARED, false);
+		ChangeObjectVisitors cov(ChangeObjectVisitors::VISITOR_CLEAR, id);
+		gameEvents.sendAndApply(cov);
 	}
 }
 

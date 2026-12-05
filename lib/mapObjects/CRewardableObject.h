@@ -66,6 +66,8 @@ public:
 
 	///possibly resets object state
 	void newTurn(IGameEventCallback & gameEvents, IGameRandomizer & gameRandomizer) const override;
+	/// Generates new rewards from the object type and/or forgets the visitors. Rewards need a CRewardableConstructor
+	void resetRewards(IGameEventCallback & gameEvents, IGameRandomizer & gameRandomizer, bool rewards, bool visitors) const;
 
 	/// gives second part of reward after hero level-ups for proper granting of spells/mana
 	void experienceApplied(IGameEventCallback & gameEvents, const CGHeroInstance *hero, const JsonNode & visitState) const override;
