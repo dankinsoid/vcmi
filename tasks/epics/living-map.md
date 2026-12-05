@@ -19,7 +19,7 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
 - [x] ERM parity map: `research/erm-parity.md`. Most gaps are Lua bindings over existing engine calls; mod-level event hooks, terrain change, new players and area regeneration need engine work
 - [x] Mechanics proposal: first slice = unquiet land + ruins (see Decisions)
 - [ ] AI-only runs on `develop`: do the 1.7.5 crashes reproduce
-- [ ] Architecture and Lua API design for the first slice
+- [~] Architecture and Lua API design for the first slice: `design/living-map/`. Left: user choices on forks F1-F8 (`forks.md`)
 - [ ] Implementation of the first slice on `living-map`
 
 ## Decisions
