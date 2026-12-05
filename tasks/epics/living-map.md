@@ -32,6 +32,7 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
 - 2026-12-05 No raids on towns in the first slice: experiment with raids once the Lua API exists.
 - 2026-12-05 Ruins: the API gives the destruction mechanic and its look; when to call it is up to the script: decay of an abandoned town on a timer, or a player action. Both in the sample mod.
 - 2026-12-05 First-slice plan approved: mod-level event script type, map read API, map write API (`createObject`, `createWanderingMonster`, `resetObject`, `razeBuilding`), sample mod with a ruins building from JSON.
+- 2026-12-05 Layered scripting: (1) new hooks in the existing map-script dispatcher, (3) a mod script type on the same hooks; (2) attaching a script to any map in the map editor is optional, for map authors. Order 1 → 3. Rejected a separate mod-only event system: it would bypass IvanSavenko's dispatcher.
 - 2026-12-05 Living-map scripts must work on existing maps (H3 `.h3m`, user maps), not only on newly generated ones.
 
 ## Open questions
@@ -39,7 +40,7 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
 - Which mechanics form the first playable slice? — decided 2026-12-05: unquiet land and ruins.
 - Without raids, what turns a town into ruins? — decided 2026-12-05: both decay and a player action; the script chooses.
 - How does a script on an existing map choose areas without RMG zone data?
-- New mod script type for adventure events vs extending map scripts: agree with IvanSavenko before PRs.
+- New mod script type for adventure events vs extending map scripts — decided 2026-12-05: layered, see Decisions. Agree the shape with IvanSavenko before PRs.
 
 ## Deferred
 
