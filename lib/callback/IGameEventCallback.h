@@ -86,6 +86,8 @@ public:
 	virtual const CGObjectInstance * createWanderingMonster(const int3 & visitablePosition, CreatureID creature, int unitSize) = 0;
 	/// Generates new rewards and guards of an object configured by its type and forgets its visitors
 	virtual void resetRewardableObject(ObjectInstanceID object) = 0;
+	/// Removes built buildings from a town, without counting them as the town's daily demolition
+	virtual void razeBuildings(ObjectInstanceID town, const std::set<BuildingID> & buildings) = 0;
 	virtual void setOwner(const CGObjectInstance * objid, PlayerColor owner)=0;
 	/// Always ends in experienceApplied() on the object whose visit is running, whether or
 	/// not a level was gained.

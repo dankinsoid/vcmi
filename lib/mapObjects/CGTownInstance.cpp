@@ -1029,6 +1029,37 @@ CBuilding::TRequired CGTownInstance::genBuildingRequirements(const BuildingID & 
 	return ret;
 }
 
+std::set<BuildingID> CGTownInstance::getBuildingsToRaze(const BuildingID & building) const
+{
+	std::set<BuildingID> razed;
+	if(!hasBuilt(building))
+		return razed;
+
+	razed.insert(building);
+	const auto standsNow = [this](const BuildingID & id){ return hasBuilt(id); };
+	const auto standsAfter = [this, &razed](const BuildingID & id){ return hasBuilt(id) && !razed.count(id); };
+
+	for(bool changed = true; changed;)
+	{
+		changed = false;
+		for(const auto & id : builtBuildings)
+		{
+			if(razed.count(id))
+				continue;
+
+			const auto & candidate = getTown()->buildings.at(id);
+			// maps and scripts may place a building without its requirements; it stays unless it lost one it had
+			const bool lostRequirement = candidate->requirements.test(standsNow) && !candidate->requirements.test(standsAfter);
+			if(razed.count(candidate->upgrade) || lostRequirement)
+			{
+				razed.insert(id);
+				changed = true;
+			}
+		}
+	}
+	return razed;
+}
+
 void CGTownInstance::addHeroToStructureVisitors(IGameEventCallback & gameEvents, const CGHeroInstance *h, si64 structureInstanceID ) const
 {
 	if(getVisitingHero() == h)

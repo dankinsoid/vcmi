@@ -2609,6 +2609,22 @@ bool CGameHandler::razeStructure (ObjectInstanceID tid, BuildingID bid)
 	return true;
 }
 
+void CGameHandler::razeBuildings(ObjectInstanceID town, const std::set<BuildingID> & buildings)
+{
+	const CGTownInstance * t = gameInfo().getTown(town);
+	if(!t)
+		throw std::runtime_error("razeBuildings: object " + std::to_string(town.getNum()) + " is not a town");
+	for(const auto & building : buildings)
+		if(!t->hasBuilt(building))
+			throw std::runtime_error("razeBuildings: town " + t->getNameTextID() + " has no building " + std::to_string(building.getNum()));
+
+	RazeStructures rs;
+	rs.tid = town;
+	rs.bid = buildings;
+	rs.destroyed = t->destroyed;
+	sendAndApply(rs);
+}
+
 void CGameHandler::resetRewardableObject(ObjectInstanceID object)
 {
 	const auto * target = gameInfo().getObjInstance(object);

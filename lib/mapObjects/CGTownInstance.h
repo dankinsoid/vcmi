@@ -198,6 +198,8 @@ public:
 	int getTownLevel() const;
 
 	LogicalExpression<BuildingID> genBuildingRequirements(const BuildingID & build, bool deep = false) const;
+	/// The building and every built building that upgrades it or requires it, transitively; empty if it is not built
+	std::set<BuildingID> getBuildingsToRaze(const BuildingID & building) const;
 
 	void mergeGarrisonOnSiege(IGameEventCallback & gameEvents) const; // merge garrison into army of visiting hero
 	void removeCapitols(IGameEventCallback & gameEvents, const PlayerColor & owner) const;

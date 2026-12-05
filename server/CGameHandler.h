@@ -257,6 +257,7 @@ public:
 	bool buildStructure(ObjectInstanceID tid, BuildingID bid, bool force=false);//force - for events: no cost, no checkings
 	bool visitTownBuilding(ObjectInstanceID tid, BuildingID bid, PlayerColor player);
 	bool razeStructure(ObjectInstanceID tid, BuildingID bid);
+	void razeBuildings(ObjectInstanceID town, const std::set<BuildingID> & buildings) override;
 	void resetRewardableObject(ObjectInstanceID object) override;
 	bool spellResearch(ObjectInstanceID tid, SpellID spellAtSlot, bool accepted);
 	bool disbandCreature( ObjectInstanceID id, SlotID pos );
