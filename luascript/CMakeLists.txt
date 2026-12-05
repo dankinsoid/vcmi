@@ -103,6 +103,7 @@ set(lualib_HDRS
 		api/library/Faction.h
 		api/library/HeroClass.h
 		api/library/HeroType.h
+		api/library/MapObjectBindings.h
 		api/library/Services.h
 		api/library/ResourceType.h
 		api/library/Skill.h

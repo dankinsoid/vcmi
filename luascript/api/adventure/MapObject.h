@@ -23,12 +23,10 @@ class MapObjectProxy : public RawPointerWrapper<const CGObjectInstance, MapObjec
 public:
 	static constexpr std::string_view luaName = "MapObject";
 	static constexpr std::string_view luaDescription =
-		"A handle to an adventure-map object (event, town, monster, resource, ...). Right now used only to "
-		"identify the object a trigger fired on, so scripts can act on it (e.g. remove it).";
+		"A handle to an adventure-map object (event, town, monster, resource, ...): its identity, owner, "
+		"type and position.";
 
 	static void registerMethods(MethodRegistrar & R);
-
-	static std::string getInstanceName(const CGObjectInstance & object);
 };
 
 }

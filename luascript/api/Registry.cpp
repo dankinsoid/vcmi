@@ -17,6 +17,7 @@
 #include "../../lib/battle/Destination.h"
 #include "../../lib/battle/IBattleState.h"
 #include "../../lib/json/JsonNode.h"
+#include "../../lib/int3.h"
 #include "../../lib/mapObjects/CGObjectInstance.h"
 
 #include <boost/core/demangle.hpp>
@@ -126,6 +127,8 @@ Registry::Registry()
 	// JsonNode fields accept any Lua value (string / number / table / …) and are funneled
 	// through JsonUtils::parseBonus — surface that openness rather than `userdata`.
 	registerLuaName<JsonNode>("any");
+	// LuaStack pushes a position as three values
+	registerLuaName<int3>("integer, integer, integer");
 
 	// Named enum aliases — the proxy registrations above don't cover these because they have no proxy of their own
 	registerLuaName<EHealLevel>("HealLevel");

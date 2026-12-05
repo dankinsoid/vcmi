@@ -11,6 +11,8 @@
 
 #include "TownInstance.h"
 
+#include "../library/MapObjectBindings.h"
+
 #include <vcmi/Faction.h>
 
 #include "../../../lib/GameLibrary.h"
@@ -24,8 +26,8 @@ namespace scripting::api
 
 void TownInstanceProxy::registerMethods(MethodRegistrar & R)
 {
-	R.method<&CGObjectInstance::getOwner, CGTownInstance>("getOwner", {},
-		"Returns the player color that owns this town, or the neutral player when it is unowned.");
+	MapObjectBindings<CGTownInstance>::registerMethods(R);
+
 	R.function<&TownInstanceProxy::getBuildings>("getBuildings",
 		{"Every building standing in this town."},
 		"Returns the buildings that have been built in this town, upgrades of other buildings among them.");

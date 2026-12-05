@@ -15,6 +15,7 @@
 
 #include "../Registry.h"
 #include "../library/BonusBearerBindings.h"
+#include "../library/MapObjectBindings.h"
 
 #include "StackInstance.h"
 
@@ -28,12 +29,11 @@ namespace scripting::api
 void HeroInstanceProxy::registerMethods(MethodRegistrar & R)
 {
 	BonusBearerBindings<CGHeroInstance>::registerMethods(R);
+	MapObjectBindings<CGHeroInstance>::registerMethods(R);
 
 	R.method<&CCreatureSet::getStackPtr, CGHeroInstance>("getStack",
 		{{"slot", "Army slot to query (1-based)."}}, {},
 		"Returns the stack instance in the given army slot, or nil if the slot is empty.");
-	R.method<&CGObjectInstance::getOwner, CGHeroInstance>("getOwner", {},
-		"Returns the player color that owns this hero.");
 	R.method<&CGHeroInstance::getNameTextID>("getNameTextID", {},
 		"Returns the text ID of the hero's name.");
 	R.function<&HeroInstanceProxy::isMale>("isMale", {},
