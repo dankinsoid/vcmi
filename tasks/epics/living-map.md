@@ -21,7 +21,7 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
 - [x] AI-only runs on `develop`: 1.7.5 crashes gone. `--headless --testmap` ran 311 days in 77 s; `--onlyAI --spectate --spectate-skip-battle` runs. GUI spectator without skip crashes at the end of the first battle (`BattleStacksController::getHoveredStacksUnitIds`), see Deferred
 - [x] Architecture and Lua API design for the first slice: `design/living-map/`, ADR 0003
 - [ ] Implementation of the first slice on `living-map`, in `design/living-map/prs.md` order, sequential:
-  - [ ] 1. Map read API
+  - [~] 1. Map read API: commits 5d73f2c29..51da574ce on `living-map`, `MapScriptTest` 21/21, headless runtime check passed. Left: scoped subtype names (fork B)
   - [ ] 2. Hooks in the map-script dispatcher
   - [ ] 3. Map write API
   - [ ] 4. `adventureEvent` mod script type
@@ -41,6 +41,7 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
 - 2026-12-05 Layered scripting: (1) new hooks in the existing map-script dispatcher, (3) a mod script type on the same hooks; (2) attaching a script to any map in the map editor is optional, for map authors. Order 1 → 3. Rejected a separate mod-only event system: it would bypass IvanSavenko's dispatcher.
 - 2026-12-05 API forks: F1 fixed hook function names (ADR 0003), F2-F8 as recommended in `design/living-map/forks.md`.
 - 2026-12-05 Implementation plan approved; steps run sequentially. PRs only after the user has played the slice for several days.
+- 2026-12-06 `MapObject:getTypeName`/`getSubtypeName` return scoped json keys (`core:creatureBank`, `core:cyclopsStockpile`), the form `createObject` accepts.
 - 2026-12-05 Living-map scripts must work on existing maps (H3 `.h3m`, user maps), not only on newly generated ones.
 
 ## Open questions
@@ -52,6 +53,7 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
 
 ## Deferred
 
+- `Game` read API exposes the whole map regardless of the caller's player. Fine for server-side adventure scripts; check before the upstream PR whether client-side scripts (combat) can reach it. Trigger: preparing PR 1.
 - Discord discussion with IvanSavenko. Trigger: the first slice's API shape is designed.
 - GUI spectator crash at battle end: `StackQueue::StackBox` redrawn after `BattleInterface` is destroyed (hypothesis: `pendingRedraws` from 321fb040d). Upstream bug, not ours. Trigger: we need watched battles in AI-only runs. Crash reports in `thr_xkebdyvarj/vcmi-home/runs/`.
 - Conan cache `~/.conan2` (436 MB) lives outside the worktree. Trigger: removing the worktree; delete it too.
