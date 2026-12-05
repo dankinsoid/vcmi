@@ -20,6 +20,7 @@
 
 struct SideInBattle;
 class IMarket;
+class AObjectTypeHandler;
 class SpellCastEnvironment;
 class CCommanderInstance;
 class EVictoryLossCheckResult;
@@ -104,7 +105,11 @@ public:
 	// Helpers to create new object of specified type
 
 	std::shared_ptr<CGObjectInstance> createNewObject(const int3 & visitablePosition, MapObjectID objectID, MapObjectSubID subID);
-	void createWanderingMonster(const int3 & visitablePosition, CreatureID creature, int unitSize);
+	std::shared_ptr<CGObjectInstance> placeWanderingMonster(const int3 & visitablePosition, CreatureID creature, int unitSize);
+	/// Throws std::runtime_error, prefixed with the description, if the object would not fit at the position
+	void checkNewObjectPlacement(const std::string & description, const AObjectTypeHandler & handler, const int3 & visitablePosition) const;
+	const CGObjectInstance * createObject(const int3 & visitablePosition, MapObjectID type, MapObjectSubID subtype) override;
+	const CGObjectInstance * createWanderingMonster(const int3 & visitablePosition, CreatureID creature, int unitSize) override;
 	void createBoat(const int3 & visitablePosition, BoatId type, PlayerColor initiator) override;
 	void createHole(const int3 & visitablePosition, PlayerColor initiator);
 	void newObject(std::shared_ptr<CGObjectInstance> object, PlayerColor initiator);
@@ -252,6 +257,7 @@ public:
 	bool buildStructure(ObjectInstanceID tid, BuildingID bid, bool force=false);//force - for events: no cost, no checkings
 	bool visitTownBuilding(ObjectInstanceID tid, BuildingID bid, PlayerColor player);
 	bool razeStructure(ObjectInstanceID tid, BuildingID bid);
+	void resetRewardableObject(ObjectInstanceID object) override;
 	bool spellResearch(ObjectInstanceID tid, SpellID spellAtSlot, bool accepted);
 	bool disbandCreature( ObjectInstanceID id, SlotID pos );
 	bool arrangeStacks( ObjectInstanceID id1, ObjectInstanceID id2, ui8 what, SlotID p1, SlotID p2, si32 val, PlayerColor player);

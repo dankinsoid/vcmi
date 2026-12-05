@@ -84,6 +84,9 @@ public:
 	void setResearchedSpells(const CGTownInstance *, int, const std::vector<SpellID> &, bool) override {}
 	void buildStructureForced(ObjectInstanceID townID, BuildingID building) override { builtStructures.emplace_back(townID, building); }
 	void createBoat(const int3 &, BoatId, PlayerColor) override {}
+	const CGObjectInstance * createObject(const int3 &, MapObjectID, MapObjectSubID) override { return nullptr; }
+	const CGObjectInstance * createWanderingMonster(const int3 &, CreatureID, int) override { return nullptr; }
+	void resetRewardableObject(ObjectInstanceID) override {}
 	void setOwner(const CGObjectInstance *, PlayerColor) override {}
 	void changePrimSkill(const CGHeroInstance *, PrimarySkill, si64, ChangeValueMode) override {}
 	void changeSecSkill(const CGHeroInstance *, SecondarySkill, int, ChangeValueMode) override {}

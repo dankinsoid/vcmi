@@ -14,7 +14,7 @@
 
 struct Bonus;
 
-class CRewardableConstructor : public AObjectTypeHandler
+class DLL_LINKAGE CRewardableConstructor : public AObjectTypeHandler
 {
 	Rewardable::Info objectInfo;
 

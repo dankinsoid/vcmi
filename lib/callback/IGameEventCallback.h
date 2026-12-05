@@ -79,6 +79,13 @@ public:
 	/// Turns off scripted timed event of specified town, or player event of the map if town is NONE
 	virtual void disableMapEvent(ObjectInstanceID town, const std::string & scriptHandler) = 0;
 	virtual void createBoat(const int3 & visitablePosition, BoatId type, PlayerColor initiator) = 0;
+	/// Places a new object of the given type with its visitable tile at the position. Throws std::runtime_error
+	/// if the type can not be created at runtime or the object does not fit there
+	virtual const CGObjectInstance * createObject(const int3 & visitablePosition, MapObjectID type, MapObjectSubID subtype) = 0;
+	/// Places an aggressive wandering monster that grows weekly, with the checks of createObject
+	virtual const CGObjectInstance * createWanderingMonster(const int3 & visitablePosition, CreatureID creature, int unitSize) = 0;
+	/// Generates new rewards and guards of an object configured by its type and forgets its visitors
+	virtual void resetRewardableObject(ObjectInstanceID object) = 0;
 	virtual void setOwner(const CGObjectInstance * objid, PlayerColor owner)=0;
 	/// Always ends in experienceApplied() on the object whose visit is running, whether or
 	/// not a level was gained.

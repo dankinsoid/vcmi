@@ -76,8 +76,10 @@
 #include "../lib/mapObjects/CGHeroInstance.h"
 #include "../lib/mapObjects/CGTownInstance.h"
 #include "../lib/mapObjects/MiscObjects.h"
+#include "../lib/mapObjects/CRewardableObject.h"
 #include "../lib/mapObjectConstructors/AObjectTypeHandler.h"
 #include "../lib/mapObjectConstructors/CObjectClassesHandler.h"
+#include "../lib/mapObjectConstructors/CRewardableConstructor.h"
 
 #include "../lib/modding/IdentifierResolver.h"
 #include "../lib/modding/ModIncompatibility.h"
@@ -2607,6 +2609,19 @@ bool CGameHandler::razeStructure (ObjectInstanceID tid, BuildingID bid)
 	return true;
 }
 
+void CGameHandler::resetRewardableObject(ObjectInstanceID object)
+{
+	const auto * target = gameInfo().getObjInstance(object);
+	if(!target)
+		throw std::runtime_error("resetObject: object " + std::to_string(object.getNum()) + " does not exist");
+	const auto * rewardable = dynamic_cast<const CRewardableObject *>(target);
+	// objects such as Pandora's Box or a seer hut take their rewards from the map, not from their type
+	if(!rewardable || !dynamic_cast<const CRewardableConstructor *>(&target->getObjectHandler()))
+		throw std::runtime_error("resetObject: " + target->getObjectNameTextID() + " at " + target->visitablePos().toString() + " does not take its rewards from its object type");
+
+	rewardable->resetRewards(*this, *randomizer, true, true);
+}
+
 bool CGameHandler::spellResearch(ObjectInstanceID tid, SpellID spellAtSlot, bool accepted)
 {
 	const CGTownInstance * t = gameState().getTown(tid);
@@ -4497,7 +4512,7 @@ void CGameHandler::spawnWanderingMonsters(CreatureID creatureID)
 		tile = tiles.begin();
 		logGlobal->trace("\tSpawning monster at %s", tile->toString());
 		auto count = cre->getRandomAmount(getRandomGenerator());
-		createWanderingMonster(*tile, creatureID, count);
+		placeWanderingMonster(*tile, creatureID, count);
 		tiles.erase(tile); //not use it again
 	}
 }
@@ -4670,7 +4685,7 @@ std::shared_ptr<CGObjectInstance> CGameHandler::createNewObject(const int3 & vis
 	return o;
 }
 
-void CGameHandler::createWanderingMonster(const int3 & visitablePosition, CreatureID creature, int unitSize)
+std::shared_ptr<CGObjectInstance> CGameHandler::placeWanderingMonster(const int3 & visitablePosition, CreatureID creature, int unitSize)
 {
 	auto createdObject = createNewObject(visitablePosition, Obj::MONSTER, creature);
 
@@ -4683,6 +4698,84 @@ void CGameHandler::createWanderingMonster(const int3 & visitablePosition, Creatu
 	cre->addToSlot(SlotID(0), std::make_unique<CStackInstance>(&gameInfo(), creature, unitSize));
 
 	newObject(createdObject, PlayerColor::NEUTRAL);
+	return createdObject;
+}
+
+void CGameHandler::checkNewObjectPlacement(const std::string & description, const AObjectTypeHandler & handler, const int3 & visitablePosition) const
+{
+	if(!gameState().isInTheMap(visitablePosition))
+		throw std::runtime_error(description + ": position is outside the map");
+
+	const TerrainTile & visitableTile = gameState().getMap().getTile(visitablePosition);
+	if(!visitableTile.getTerrain()->isPassable())
+		throw std::runtime_error(description + ": terrain " + visitableTile.getTerrain()->getJsonKey() + " is impassable");
+	// getTemplates does not filter monster templates by terrain
+	if(handler.getIndex() == Obj::MONSTER && !visitableTile.isLand())
+		throw std::runtime_error(description + ": monsters need land");
+
+	const auto templates = handler.getTemplates(visitableTile.getTerrainID());
+	if(templates.empty())
+		throw std::runtime_error(description + ": no template for terrain " + visitableTile.getTerrain()->getJsonKey());
+
+	// the same template and anchor as createNewObject picks
+	const auto & appearance = *templates.front();
+	const int3 anchor = appearance.isVisitable() ? visitablePosition + appearance.getVisitableOffset() : visitablePosition;
+
+	std::set<int3> occupied{visitablePosition};
+	for(int w = 0; w < appearance.getWidth(); ++w)
+		for(int h = 0; h < appearance.getHeight(); ++h)
+			if(appearance.isBlockedAt(w, h))
+				occupied.insert(anchor - int3(w, h, 0));
+
+	for(const auto & tile : occupied)
+	{
+		if(!gameState().isInTheMap(tile))
+			throw std::runtime_error(description + ": tile " + tile.toString() + " of the object is outside the map");
+
+		const TerrainTile & terrainTile = gameState().getMap().getTile(tile);
+		if(terrainTile.blocked() || terrainTile.visitable())
+			throw std::runtime_error(description + ": tile " + tile.toString() + " is occupied");
+	}
+}
+
+const CGObjectInstance * CGameHandler::createObject(const int3 & visitablePosition, MapObjectID type, MapObjectSubID subtype)
+{
+	const auto & handler = LIBRARY->objtypeh->getHandlerFor(type, subtype);
+	const std::string description = "createObject: " + LIBRARY->objtypeh->getJsonKey(type) + " " + handler.getJsonKey() + " at " + visitablePosition.toString();
+
+	static const std::set<MapObjectID> mapOnlyTypes = {
+		Obj::TOWN, Obj::HERO, Obj::PRISON, Obj::HERO_PLACEHOLDER, Obj::QUEST_GUARD,
+		Obj::RANDOM_ART, Obj::RANDOM_TREASURE_ART, Obj::RANDOM_MINOR_ART, Obj::RANDOM_MAJOR_ART, Obj::RANDOM_RELIC_ART,
+		Obj::RANDOM_HERO, Obj::RANDOM_MONSTER, Obj::RANDOM_MONSTER_L1, Obj::RANDOM_MONSTER_L2, Obj::RANDOM_MONSTER_L3,
+		Obj::RANDOM_MONSTER_L4, Obj::RANDOM_MONSTER_L5, Obj::RANDOM_MONSTER_L6, Obj::RANDOM_MONSTER_L7,
+		Obj::RANDOM_RESOURCE, Obj::RANDOM_TOWN, Obj::RANDOM_DWELLING, Obj::RANDOM_DWELLING_LVL, Obj::RANDOM_DWELLING_FACTION,
+	};
+	if(mapOnlyTypes.count(type))
+		throw std::runtime_error(description + ": objects of this type are initialized only by map loading");
+
+	checkNewObjectPlacement(description, handler, visitablePosition);
+
+	if(type == Obj::MONSTER)
+	{
+		const CreatureID creature(subtype.getNum());
+		return placeWanderingMonster(visitablePosition, creature, creature.toCreature()->getRandomAmount(getRandomGenerator())).get();
+	}
+
+	auto createdObject = createNewObject(visitablePosition, type, subtype);
+
+	// initObj of these changes game state of the server only: teleport channels, obelisk count, artifact instances
+	if(dynamic_cast<const CGTeleport *>(createdObject.get()) || dynamic_cast<const CGObelisk *>(createdObject.get()) || dynamic_cast<const CGArtifact *>(createdObject.get()))
+		throw std::runtime_error(description + ": objects of this type are initialized only by map loading");
+
+	newObject(createdObject, PlayerColor::NEUTRAL);
+	return createdObject.get();
+}
+
+const CGObjectInstance * CGameHandler::createWanderingMonster(const int3 & visitablePosition, CreatureID creature, int unitSize)
+{
+	const auto & handler = LIBRARY->objtypeh->getHandlerFor(Obj::MONSTER, creature);
+	checkNewObjectPlacement("createWanderingMonster: " + creature.toCreature()->getJsonKey() + " at " + visitablePosition.toString(), handler, visitablePosition);
+	return placeWanderingMonster(visitablePosition, creature, unitSize).get();
 }
 
 void CGameHandler::createBoat(const int3 & visitablePosition, BoatId type, PlayerColor initiator)
