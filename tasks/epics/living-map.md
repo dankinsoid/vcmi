@@ -19,7 +19,7 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
 - [x] ERM parity map: `research/erm-parity.md`. Most gaps are Lua bindings over existing engine calls; mod-level event hooks, terrain change, new players and area regeneration need engine work
 - [x] Mechanics proposal: first slice = unquiet land + ruins (see Decisions)
 - [ ] AI-only runs on `develop`: do the 1.7.5 crashes reproduce
-- [~] Architecture and Lua API design for the first slice: `design/living-map/`. Left: user choices on forks F1-F8 (`forks.md`)
+- [x] Architecture and Lua API design for the first slice: `design/living-map/`, ADR 0003
 - [ ] Implementation of the first slice on `living-map`
 
 ## Decisions
@@ -33,6 +33,7 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
 - 2026-12-05 Ruins: the API gives the destruction mechanic and its look; when to call it is up to the script: decay of an abandoned town on a timer, or a player action. Both in the sample mod.
 - 2026-12-05 First-slice plan approved: mod-level event script type, map read API, map write API (`createObject`, `createWanderingMonster`, `resetObject`, `razeBuilding`), sample mod with a ruins building from JSON.
 - 2026-12-05 Layered scripting: (1) new hooks in the existing map-script dispatcher, (3) a mod script type on the same hooks; (2) attaching a script to any map in the map editor is optional, for map authors. Order 1 → 3. Rejected a separate mod-only event system: it would bypass IvanSavenko's dispatcher.
+- 2026-12-05 API forks: F1 fixed hook function names (ADR 0003), F2-F8 as recommended in `design/living-map/forks.md`.
 - 2026-12-05 Living-map scripts must work on existing maps (H3 `.h3m`, user maps), not only on newly generated ones.
 
 ## Open questions
@@ -45,6 +46,8 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
 ## Deferred
 
 - Discord discussion with IvanSavenko. Trigger: the first slice's API shape is designed.
+- Timer API (call a handler in N days, repeat), stored in map variables, like ERM `TM`. Trigger: a script needs scheduling that `onDayStart` cannot express cleanly.
+- JSON filters for hooks (e.g. visits of towns only). Trigger: profiling shows `onObjectVisited` slows AI turns.
 - Raids on towns by real armies. Trigger: the first-slice Lua API is in place.
 - Seasons: player bonuses and a week-type hook. Trigger: first slice playable.
 - Area regeneration for any area, not only cleared ones, at a frequency the script sets. Trigger: first slice playable; needs zone or area data on existing maps.

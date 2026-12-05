@@ -49,3 +49,7 @@ Choices that change the API shape. Each lists options and a recommendation; the 
 - A. Per-faction `ruins` building, template and filters patched by the mod (content only).
 - B. Engine field for a replacement appearance on razed towns.
 - Recommend A: works on `develop` without engine change; B is an engine feature for one mod.
+
+## Decided 2026-12-05
+
+All recommendations accepted: F1 A (fixed function names), F2-F8 as recommended. Dynamic subscription is replaced by a later timer API (`scheduleIn`-style, stored in map variables), see the epic's Deferred.
