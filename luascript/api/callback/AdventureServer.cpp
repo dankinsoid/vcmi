@@ -26,6 +26,8 @@
 
 #include "../../../lib/bonuses/Bonus.h"
 #include "../../../lib/constants/Enumerations.h"
+#include "../../../lib/entities/building/CBuilding.h"
+#include "../../../lib/entities/faction/CTown.h"
 #include "../../../lib/int3.h"
 #include "../../../lib/mapObjectConstructors/CObjectClassesHandler.h"
 #include "../../../lib/modding/IdentifierStorage.h"
@@ -254,9 +256,20 @@ void AdventureServerProxy::registerMethods(MethodRegistrar & R)
 	R.function<&AdventureServerProxy::constructBuilding>("constructBuilding",
 		{
 			{"town",     "Town that gains the building."},
-			{"building", "Identifier of the building to erect."}
+			{"building", "Building to erect, from TownInstance:getBuildings or Faction:getBuildingByName, or its number."}
 		}, {},
-		"Erects a building in a town for free, ignoring the usual cost and prerequisites.");
+		"Erects a building in a town for free, ignoring the usual cost and prerequisites. Erecting a building "
+		"also erects the automatic buildings whose requirements are now met, such as a village hall that was razed.");
+	R.function<&AdventureServerProxy::razeBuilding>("razeBuilding",
+		{
+			{"town",     "Town that loses the building."},
+			{"building", "Building to remove, from TownInstance:getBuildings or Faction:getBuildingByName, or its number."}
+		},
+		{"The removed buildings, ordered by number; empty when the building was not built."},
+		"Removes a building from a town together with its upgrades and every building that requires it, "
+		"directly or through other buildings. A building that stood without its requirements, as maps may "
+		"place them, stays. Does not count as the town's daily demolition. Errors when the town's faction "
+		"has no such building.");
 	R.function<&AdventureServerProxy::createObject>("createObject",
 		{
 			{"type",    "Object type, as returned by MapObject:getTypeName, e.g. 'core:creatureBank'; the mod scope may be omitted."},
@@ -618,6 +631,24 @@ void AdventureServerProxy::constructBuilding(IGameEventCallback & object, const 
 	// HotA scripts re-issue construction every turn and expect existing buildings to be skipped
 	if(town.getTown()->buildings.count(building) && !town.hasBuilt(building))
 		object.buildStructureForced(town.id, building);
+}
+
+std::vector<const CBuilding *> AdventureServerProxy::razeBuilding(IGameEventCallback & object, const CGTownInstance & town, BuildingID building)
+{
+	const auto & buildings = town.getTown()->buildings;
+	if(!buildings.count(building))
+		throw std::runtime_error("razeBuilding: town '" + town.getNameTextID() + "' at " + town.visitablePos().toString() + " has no building " + std::to_string(building.getNum()));
+
+	const auto razed = town.getBuildingsToRaze(building);
+	if(razed.empty())
+		return {};
+
+	std::vector<const CBuilding *> result;
+	for(const auto & id : razed)
+		result.push_back(buildings.at(id).get());
+
+	object.razeBuildings(town.id, razed);
+	return result;
 }
 
 const CGObjectInstance * AdventureServerProxy::createObject(IGameEventCallback & object, const std::string & type, const std::string & subtype, int32_t x, int32_t y, int32_t z)

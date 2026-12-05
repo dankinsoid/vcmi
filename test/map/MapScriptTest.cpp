@@ -1232,14 +1232,22 @@ TEST_F(MapScriptHookTest, scriptWithoutHooksLeavesVisitsAndDaysAlone)
 
 namespace
 {
-/// Handlers that change the map through the write API. `object` is the object the handler copies
-/// or resets. Errors raised by the API are caught with pcall and stored in map variables.
+/// Handlers that change the map through the write API. `object` is the object the handler copies,
+/// resets or razes. Errors raised by the API are caught with pcall and stored in map variables.
 constexpr auto WRITE_MAP_SCRIPT = R"lua(
 local Map = {}
 
 local function try(server, method, ...)
 	local ok, message = pcall(server[method], server, ...)
 	return ok and "ok" or tostring(message)
+end
+
+local function keys(buildings)
+	local result = {}
+	for i, building in ipairs(buildings) do
+		result[i] = building:getJsonKey()
+	end
+	return result
 end
 
 function Map:createObjects(game, server, object, hero)
@@ -1273,6 +1281,18 @@ end
 function Map:resetObject(game, server, object, hero)
 	server:resetObject(object)
 	server:setMapVariable("reset", true)
+end
+
+function Map:razeFort(game, server, object, hero)
+	local town = game:getTownByObject(object)
+	local fort = town:getFaction():getBuildingByName("fort")
+	server:setMapVariable("razed", keys(server:razeBuilding(town, fort)))
+	server:setMapVariable("razedAgain", keys(server:razeBuilding(town, fort)))
+	server:setMapVariable("unknownBuilding", town:getFaction():getBuildingByName("noSuchBuilding") == nil)
+	server:setMapVariable("razeErrors", {
+		try(server, "razeBuilding", town, 150),
+		try(server, "razeBuilding", town, -50),
+	})
 end
 
 return Map
@@ -1410,4 +1430,39 @@ TEST_F(MapScriptWriteTest, resetObjectRejectsObjectsWithoutTypeRewards)
 
 	run("resetObject", hero);
 	EXPECT_TRUE(variable("reset").isNull()) << "a hero has no rewards";
+}
+
+TEST_F(MapScriptWriteTest, razeBuildingRemovesUpgradesAndDependants)
+{
+	auto builder = MapScriptTest::baseMap(EMapFormat::SOD, WRITE_MAP_SCRIPT);
+	builder.town({10, 10, 0}, FactionID::CASTLE, PLAYER);
+	startGame(std::move(builder));
+
+	auto * town = findFirst<CGTownInstance>();
+	ASSERT_NE(town, nullptr);
+	for(BuildingID building : {BuildingID::FORT, BuildingID::CITADEL, BuildingID::TAVERN, BuildingID::BLACKSMITH,
+			BuildingID::DWELL_LVL_1, BuildingID::DWELL_LVL_1_UP, BuildingID::DWELL_LVL_2, BuildingID::DWELL_LVL_4, BuildingID::DWELL_LVL_6})
+		gameHandler->buildStructureForced(town->id, building);
+	ASSERT_FALSE(town->hasBuilt(BuildingID::SPECIAL_2)) << "the level 6 dwelling stands without its requirement";
+	const auto destroyedBefore = town->destroyed;
+
+	run("razeFort", town);
+
+	std::vector<std::string> razed;
+	for(const auto & key : variable("razed").Vector())
+		razed.push_back(key.String());
+	EXPECT_EQ(razed, (std::vector<std::string>{"core:fort", "core:citadel", "core:dwellingLvl1", "core:dwellingLvl2", "core:dwellingLvl4", "core:dwellingUpLvl1"}));
+	for(BuildingID building : {BuildingID::FORT, BuildingID::CITADEL, BuildingID::DWELL_LVL_1, BuildingID::DWELL_LVL_1_UP, BuildingID::DWELL_LVL_2, BuildingID::DWELL_LVL_4})
+		EXPECT_FALSE(town->hasBuilt(building)) << building.getNum();
+	for(BuildingID building : {BuildingID::TAVERN, BuildingID::BLACKSMITH, BuildingID::DWELL_LVL_6})
+		EXPECT_TRUE(town->hasBuilt(building)) << building.getNum();
+	EXPECT_EQ(town->destroyed, destroyedBefore);
+	EXPECT_EQ(town->fortLevel(), CGTownInstance::NONE);
+
+	EXPECT_TRUE(variable("razedAgain").Vector().empty()) << "razing a building that is not built does nothing";
+	EXPECT_TRUE(variable("unknownBuilding").Bool());
+	const auto & errors = variable("razeErrors").Vector();
+	ASSERT_EQ(errors.size(), 2u);
+	for(const auto & error : errors)
+		EXPECT_NE(error.String().find("has no building"), std::string::npos) << error.String();
 }

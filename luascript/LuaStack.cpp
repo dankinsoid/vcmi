@@ -16,6 +16,7 @@
 #include "../lib/battle/BattleHex.h"
 #include "../lib/constants/EntityIdentifiers.h"
 #include "../lib/GameLibrary.h"
+#include "../lib/entities/building/CBuilding.h"
 
 #include <vcmi/Creature.h>
 
@@ -235,6 +236,22 @@ void LuaStack::get(int position, CreatureID & value)
 	const Creature * creature = nullptr;
 	get(position, creature);
 	value = creature ? creature->getId() : CreatureID(CreatureID::NONE);
+}
+
+void LuaStack::get(int position, BuildingID & value)
+{
+	if(lua_isuserdata(L, position))
+	{
+		const CBuilding * building = nullptr;
+		get(position, building);
+		value = building->bid;
+	}
+	else
+	{
+		lua_Integer temp;
+		getInteger(position, temp);
+		value = BuildingID(temp);
+	}
 }
 
 void LuaStack::get(int position, JsonNode & value)

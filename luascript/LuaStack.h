@@ -23,6 +23,7 @@ class JsonNode;
 class int3;
 class CreatureID;
 class Creature;
+class BuildingID;
 
 namespace scripting
 {
@@ -268,6 +269,8 @@ public:
 	void get(int position, int3 & value);
 	void get(int position, BattleHex & value);
 	void get(int position, CreatureID & value);
+	/// Accepts a Building or its number
+	void get(int position, BuildingID & value);
 
 	void get(int position, double & value);
 	void get(int position, std::string & value);

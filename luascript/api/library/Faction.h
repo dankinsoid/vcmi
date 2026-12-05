@@ -12,6 +12,8 @@
 
 #include <vcmi/Faction.h>
 
+class CBuilding;
+
 #include "../../LuaWrapper.h"
 #include "../MethodRegistrar.h"
 
@@ -27,6 +29,8 @@ public:
 		"not a placed town; use Game lookups for the latter.";
 
 	static void registerMethods(MethodRegistrar & R);
+
+	static const CBuilding * getBuildingByName(const Faction & faction, const std::string & name);
 };
 
 }

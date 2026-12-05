@@ -46,6 +46,8 @@ inline std::string luaTypeName()
 		return "number";
 	else if constexpr (std::is_integral_v<U>)
 		return "integer";
+	else if constexpr (std::is_same_v<U, BuildingID>)
+		return "Building|integer";
 	else if constexpr (std::is_base_of_v<IdentifierBase, U>)
 		return "integer";
 	else if constexpr (detail::IsVector<U>::value)
