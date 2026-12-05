@@ -20,7 +20,13 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
 - [x] Mechanics proposal: first slice = unquiet land + ruins (see Decisions)
 - [ ] AI-only runs on `develop`: do the 1.7.5 crashes reproduce
 - [x] Architecture and Lua API design for the first slice: `design/living-map/`, ADR 0003
-- [ ] Implementation of the first slice on `living-map`
+- [ ] Implementation of the first slice on `living-map`, in `design/living-map/prs.md` order, sequential:
+  - [ ] 1. Map read API
+  - [ ] 2. Hooks in the map-script dispatcher
+  - [ ] 3. Map write API
+  - [ ] 4. `adventureEvent` mod script type
+  - [ ] 5. Sample mod: unquiet land and ruins
+- [ ] Play-test for several days, fix what comes up; then decide on PRs
 
 ## Decisions
 
@@ -34,6 +40,7 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
 - 2026-12-05 First-slice plan approved: mod-level event script type, map read API, map write API (`createObject`, `createWanderingMonster`, `resetObject`, `razeBuilding`), sample mod with a ruins building from JSON.
 - 2026-12-05 Layered scripting: (1) new hooks in the existing map-script dispatcher, (3) a mod script type on the same hooks; (2) attaching a script to any map in the map editor is optional, for map authors. Order 1 → 3. Rejected a separate mod-only event system: it would bypass IvanSavenko's dispatcher.
 - 2026-12-05 API forks: F1 fixed hook function names (ADR 0003), F2-F8 as recommended in `design/living-map/forks.md`.
+- 2026-12-05 Implementation plan approved; steps run sequentially. PRs only after the user has played the slice for several days.
 - 2026-12-05 Living-map scripts must work on existing maps (H3 `.h3m`, user maps), not only on newly generated ones.
 
 ## Open questions
