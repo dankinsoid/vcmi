@@ -60,7 +60,7 @@ Returns the type of this object as declared in the object configuration.
 
 Returns the subtype of this object as declared in the object configuration.
 
-- returns `string` — JSON key of the object subtype within its type, e.g. 'cyclopsStockpile'.
+- returns `string` — Scoped JSON key of the object subtype, e.g. 'core:cyclopsStockpile'.
 
 ### getStack
 

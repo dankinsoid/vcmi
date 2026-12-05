@@ -53,7 +53,7 @@ public:
 			{"Scoped JSON key of the object type, e.g. 'core:creatureBank'."},
 			"Returns the type of this object as declared in the object configuration.");
 		R.template function<&getSubtypeName>("getSubtypeName",
-			{"JSON key of the object subtype within its type, e.g. 'cyclopsStockpile'."},
+			{"Scoped JSON key of the object subtype, e.g. 'core:cyclopsStockpile'."},
 			"Returns the subtype of this object as declared in the object configuration.");
 	}
 
@@ -80,7 +80,7 @@ private:
 
 	static std::string getSubtypeName(const Leaf & object)
 	{
-		return object.getObjectHandler().getSubTypeName();
+		return object.getObjectHandler().getJsonKey();
 	}
 };
 

@@ -863,7 +863,7 @@ TEST_F(MapScriptTest, readsObjectsOnTilesAndInAreas)
 	const auto & identity = vars.at("identity").Vector();
 	EXPECT_EQ(identity.at(0).Integer(), pandora->id.getNum());
 	EXPECT_EQ(identity.at(1).String(), "core:pandoraBox");
-	EXPECT_EQ(identity.at(2).String(), "object");
+	EXPECT_EQ(identity.at(2).String(), "core:object");
 	EXPECT_EQ(identity.at(3).Integer(), pandoraPos.x);
 	EXPECT_EQ(identity.at(4).Integer(), pandoraPos.y);
 	EXPECT_EQ(identity.at(5).Integer(), pandoraPos.z);

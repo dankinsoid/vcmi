@@ -1644,7 +1644,7 @@ function HeroInstance:getPosition() end
 function HeroInstance:getTypeName() end
 
 ---Returns the subtype of this object as declared in the object configuration.
----@return string # JSON key of the object subtype within its type, e.g. 'cyclopsStockpile'.
+---@return string # Scoped JSON key of the object subtype, e.g. 'core:cyclopsStockpile'.
 function HeroInstance:getSubtypeName() end
 
 ---Returns the stack instance in the given army slot, or nil if the slot is empty.
@@ -1738,7 +1738,7 @@ function MapObject:getPosition() end
 function MapObject:getTypeName() end
 
 ---Returns the subtype of this object as declared in the object configuration.
----@return string # JSON key of the object subtype within its type, e.g. 'cyclopsStockpile'.
+---@return string # Scoped JSON key of the object subtype, e.g. 'core:cyclopsStockpile'.
 function MapObject:getSubtypeName() end
 
 ---Setup handle given to a map script's init method. Lets the script list the map's objects and bind its handler functions to event objects by their instance name.
@@ -2180,7 +2180,7 @@ function TownInstance:getPosition() end
 function TownInstance:getTypeName() end
 
 ---Returns the subtype of this object as declared in the object configuration.
----@return string # JSON key of the object subtype within its type, e.g. 'cyclopsStockpile'.
+---@return string # Scoped JSON key of the object subtype, e.g. 'core:cyclopsStockpile'.
 function TownInstance:getSubtypeName() end
 
 ---Returns the buildings that have been built in this town, upgrades of other buildings among them.
