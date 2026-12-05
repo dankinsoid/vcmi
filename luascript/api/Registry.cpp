@@ -49,6 +49,7 @@
 #include "adventure/HeroInstance.h"
 #include "adventure/MapObject.h"
 #include "adventure/MapScriptInit.h"
+#include "adventure/Tile.h"
 #include "adventure/TownInstance.h"
 #include "library/HeroType.h"
 #include "library/ResourceType.h"
@@ -99,6 +100,7 @@ Registry::Registry()
 
 	registerPrivate<MapObjectProxy>();
 	registerPrivate<MapScriptInitProxy>();
+	registerPrivate<TileProxy>();
 	registerPrivate<TownInstanceProxy>();
 
 	registerSerializable<Enums>();

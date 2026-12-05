@@ -19,6 +19,7 @@ set(lualib_SRCS
 		api/adventure/HeroInstance.cpp
 		api/adventure/MapObject.cpp
 		api/adventure/MapScriptInit.cpp
+		api/adventure/Tile.cpp
 		api/adventure/TownInstance.cpp
 		api/adventure/StackInstance.cpp
 
@@ -81,6 +82,7 @@ set(lualib_HDRS
 		api/adventure/HeroInstance.h
 		api/adventure/MapObject.h
 		api/adventure/MapScriptInit.h
+		api/adventure/Tile.h
 		api/adventure/TownInstance.h
 		api/adventure/StackInstance.h
 

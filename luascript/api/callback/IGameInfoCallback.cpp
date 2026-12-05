@@ -19,6 +19,7 @@
 #include "../../LuaCallWrapper.h"
 
 #include "../adventure/HeroInstance.h"
+#include "../library/MapObjectBindings.h"
 
 #include "../../../lib/GameLibrary.h"
 #include "../../../lib/CPlayerState.h"
@@ -31,6 +32,7 @@
 #include "../../../lib/mapObjects/CGTownInstance.h"
 #include "../../../lib/mapObjects/Quest.h"
 #include "../../../lib/mapping/CMap.h"
+#include "../../../lib/mapping/TerrainTile.h"
 #include "../../../lib/mapping/MapDifficulty.h"
 #include "../../../lib/modding/ModScope.h"
 
@@ -106,6 +108,38 @@ void IGameInfoCallbackProxy::registerMethods(MethodRegistrar & R)
 		{{"objectName", "Instance name of the object, as resolved through the questObjects table."}},
 		{"The map object with that instance name, or nil when the name is empty or unknown."},
 		"Looks up a map object by its instance name.");
+	R.method<&GameCb::getMapSize>("getMapSize",
+		{"Width, height and number of levels (2 for maps with an underground)."},
+		"Returns the dimensions of the map. Valid coordinates are 0 to width - 1, 0 to height - 1 and 0 to levels - 1.");
+	R.function<&IGameInfoCallbackProxy::getTile>("getTile",
+		{{"x"}, {"y"}, {"z", "Level, 0 for the surface."}},
+		{"The tile, or nil when the position is outside the map."},
+		"Returns the tile at the given position.");
+	R.function<&IGameInfoCallbackProxy::isTileFree>("isTileFree",
+		{{"x"}, {"y"}, {"z", "Level, 0 for the surface."}},
+		{"False outside the map."},
+		"True if a new object can be placed on the tile: land of a passable terrain, not blocked by an object "
+		"and not guarded by a wandering monster.");
+	R.function<&IGameInfoCallbackProxy::isVisibleFor>("isVisibleFor",
+		{{"x"}, {"y"}, {"z", "Level, 0 for the surface."}, {"player", "Player whose team fog of war is checked."}},
+		{"False outside the map and for the neutral player."},
+		"True if the tile is revealed to the team of the player.");
+	R.function<&IGameInfoCallbackProxy::getObjectsOnTile>("getObjectsOnTile",
+		{{"x"}, {"y"}, {"z", "Level, 0 for the surface."}},
+		{"Objects ordered by identifier; empty outside the map."},
+		"Returns the objects that can be visited on the tile or block it.");
+	R.function<&IGameInfoCallbackProxy::getObjectsInArea>("getObjectsInArea",
+		{{"x1"}, {"y1"}, {"x2"}, {"y2"}, {"z", "Level, 0 for the surface."}},
+		{"Objects ordered by identifier."},
+		"Returns the objects whose position, as returned by MapObject:getPosition, lies in the rectangle between "
+		"the two corners, both included.");
+	R.function<&IGameInfoCallbackProxy::getTowns>("getTowns",
+		{"Towns ordered by identifier."},
+		"Returns every town on the map.");
+	R.function<&IGameInfoCallbackProxy::getTownByObject>("getTownByObject",
+		{{"target", "Map object, for example one returned by getObjectsOnTile."}},
+		{"The same object as a town, or nil when it is not a town."},
+		"Returns the town interface of a map object.");
 }
 
 JsonNode IGameInfoCallbackProxy::getMapVariable(const GameCb & object, const std::string & name)
@@ -186,6 +220,89 @@ const CGObjectInstance * IGameInfoCallbackProxy::getObjectByName(const GameCb & 
 	const auto & names = object.gameState().getMap().instanceNames;
 	auto it = names.find(objectName);
 	return it != names.end() ? it->second.get() : nullptr;
+}
+
+const TerrainTile * IGameInfoCallbackProxy::getTile(const GameCb & object, int32_t x, int32_t y, int32_t z)
+{
+	const int3 pos(x, y, z);
+	if(!object.isInTheMap(pos))
+		return nullptr;
+	return object.getTile(pos);
+}
+
+bool IGameInfoCallbackProxy::isTileFree(const GameCb & object, int32_t x, int32_t y, int32_t z)
+{
+	const int3 pos(x, y, z);
+	return object.isInTheMap(pos) && object.gameState().isTileFree(pos, true);
+}
+
+bool IGameInfoCallbackProxy::isVisibleFor(const GameCb & object, int32_t x, int32_t y, int32_t z, PlayerColor player)
+{
+	// CGameState::isVisibleFor dereferences the team of any other player without a check
+	if(player != PlayerColor::NEUTRAL && !player.isSpectator() && object.getPlayerTeam(player) == nullptr)
+		throw std::runtime_error("Game:isVisibleFor: player " + std::to_string(player.getNum()) + " is not in the game");
+
+	return object.isVisibleFor(int3(x, y, z), player);
+}
+
+std::vector<const CGObjectInstance *> IGameInfoCallbackProxy::getObjectsOnTile(const GameCb & object, int32_t x, int32_t y, int32_t z)
+{
+	const int3 pos(x, y, z);
+	if(!object.isInTheMap(pos))
+		return {};
+
+	const TerrainTile * tile = object.getTile(pos);
+	std::vector<ObjectInstanceID> ids = tile->visitableObjects;
+	ids.insert(ids.end(), tile->blockingObjects.begin(), tile->blockingObjects.end());
+	std::sort(ids.begin(), ids.end());
+	ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
+
+	std::vector<const CGObjectInstance *> result;
+	result.reserve(ids.size());
+	for(const auto & id : ids)
+		result.push_back(object.getObj(id));
+	return result;
+}
+
+std::vector<const CGObjectInstance *> IGameInfoCallbackProxy::getObjectsInArea(const GameCb & object, int32_t x1, int32_t y1, int32_t x2, int32_t y2, int32_t z)
+{
+	const auto [minX, maxX] = std::minmax(x1, x2);
+	const auto [minY, maxY] = std::minmax(y1, y2);
+
+	std::vector<const CGObjectInstance *> result;
+	// CMap::objects is indexed by object identifier, so the result is ordered by it
+	for(const auto & mapObject : object.gameState().getMap().objects)
+	{
+		if(!mapObject)
+			continue;
+
+		const int3 pos = scriptPositionOf(*mapObject);
+		if(pos.z == z && pos.x >= minX && pos.x <= maxX && pos.y >= minY && pos.y <= maxY)
+			result.push_back(mapObject.get());
+	}
+	return result;
+}
+
+std::vector<const CGTownInstance *> IGameInfoCallbackProxy::getTowns(const GameCb & object)
+{
+	std::vector<ObjectInstanceID> ids = object.gameState().getMap().getAllTowns();
+	std::sort(ids.begin(), ids.end());
+
+	std::vector<const CGTownInstance *> result;
+	result.reserve(ids.size());
+	for(const auto & id : ids)
+	{
+		const CGTownInstance * town = object.getTown(id);
+		if(!town)
+			throw std::runtime_error("Game:getTowns: town list holds object " + std::to_string(id.getNum()) + ", which is not a town");
+		result.push_back(town);
+	}
+	return result;
+}
+
+const CGTownInstance * IGameInfoCallbackProxy::getTownByObject(const GameCb & object, const CGObjectInstance & target)
+{
+	return object.getTown(target.id);
 }
 
 }

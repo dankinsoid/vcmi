@@ -19,6 +19,8 @@
 
 class CGObjectInstance;
 class CGHeroInstance;
+class CGTownInstance;
+struct TerrainTile;
 class Faction;
 class HeroType;
 class ResourceType;
@@ -52,6 +54,13 @@ public:
 	static bool playerDestroyedObject(const GameCb & object, PlayerColor player, const CGObjectInstance & target);
 	/// Resolves a map object by its instance name, or nullptr when the name is empty or unknown.
 	static const CGObjectInstance * getObjectByName(const GameCb & object, const std::string & objectName);
+	static const TerrainTile * getTile(const GameCb & object, int32_t x, int32_t y, int32_t z);
+	static bool isTileFree(const GameCb & object, int32_t x, int32_t y, int32_t z);
+	static bool isVisibleFor(const GameCb & object, int32_t x, int32_t y, int32_t z, PlayerColor player);
+	static std::vector<const CGObjectInstance *> getObjectsOnTile(const GameCb & object, int32_t x, int32_t y, int32_t z);
+	static std::vector<const CGObjectInstance *> getObjectsInArea(const GameCb & object, int32_t x1, int32_t y1, int32_t x2, int32_t y2, int32_t z);
+	static std::vector<const CGTownInstance *> getTowns(const GameCb & object);
+	static const CGTownInstance * getTownByObject(const GameCb & object, const CGObjectInstance & target);
 };
 
 }

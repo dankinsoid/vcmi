@@ -14,6 +14,8 @@
 #include "../TerrainHandler.h"
 #include "../mapObjects/CGObjectInstance.h"
 
+#include <vcmi/scripting/ApiTags.h>
+
 class TerrainType;
 class RiverType;
 class RoadType;
@@ -21,7 +23,7 @@ class CGObjectInstance;
 
 /// The terrain tile describes the terrain type and the visual representation of the terrain.
 /// Furthermore the struct defines whether the tile is visitable or/and blocked and which objects reside in it.
-struct DLL_LINKAGE TerrainTile
+struct DLL_LINKAGE TerrainTile : public scripting::ApiRawPointer<TerrainTile>
 {
 	TerrainTile();
 
