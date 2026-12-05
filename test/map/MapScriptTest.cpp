@@ -9,14 +9,22 @@
  */
 #include "StdInc.h"
 
+#include "CGameHandler.h"
+
+#include "../mock/GameHandlerTestServer.h"
 #include "../mock/TinyMapGameTest.h"
 #include "../mock/mock_IGameEventCallback.h"
+
+#include "../../server/activities/ActivityProcessor.h"
 
 #include "../../lib/CPlayerState.h"
 #include "../../lib/GameLibrary.h"
 #include "../../lib/mapObjects/CGCreature.h"
 #include "../../lib/mapObjects/CGHeroInstance.h"
 #include "../../lib/mapObjects/CGPandoraBox.h"
+#include "../../lib/mapObjects/CGResource.h"
+#include "../../lib/mapObjects/CGDwelling.h"
+#include "../../lib/modding/ModScope.h"
 #include "../../lib/mapObjects/CGTownInstance.h"
 #include "../../lib/mapObjects/Quest.h"
 #include "../../lib/mapObjects/army/CStackInstance.h"
@@ -939,4 +947,282 @@ TEST_F(MapScriptTest, readsVisibilityAndRejectsUnknownPlayer)
 	EXPECT_FALSE(visible.at(2).Bool()) << "outside the map nothing is visible";
 	EXPECT_FALSE(visible.at(3).Bool()) << "the neutral player sees nothing";
 	EXPECT_FALSE(vars.count("afterInvalidPlayer")) << "a player that is not in the game must end the handler with an error";
+}
+
+namespace
+{
+/// Hooks that record their calls, in order, into the map variable `events`.
+constexpr auto HOOK_LOG_SCRIPT = R"lua(
+local Map = {}
+
+local function record(game, server, event)
+	local events = game:getMapVariable("events") or {}
+	events[#events + 1] = event
+	server:setMapVariable("events", events)
+end
+
+function Map:onGameStart(game, server)
+	record(game, server, "gameStart")
+end
+
+function Map:onDayStart(game, server)
+	record(game, server, "day" .. game:getCalendar():getCurrentDay())
+end
+
+function Map:onWeekStart(game, server)
+	record(game, server, "week" .. game:getCalendar():getCurrentDay())
+end
+
+function Map:onPlayerEliminated(game, server, player)
+	record(game, server, "eliminated" .. player)
+end
+
+return Map
+)lua";
+
+/// Day hook that tries to ask a question, which needs a player to answer.
+constexpr auto BLOCKING_DAY_SCRIPT = R"lua(
+local Map = {}
+
+function Map:onDayStart(game, server)
+	server:setMapVariable("before", true)
+	server:showQuestion{text = {append = {"question"}}, components = {}}
+	server:setMapVariable("after", true)
+end
+
+return Map
+)lua";
+
+/// Records every field of the visit, with -1 for an object or hero that is gone.
+constexpr auto VISIT_LOG_SCRIPT = R"lua(
+local Map = {}
+
+function Map:onObjectVisited(game, server, visit)
+	server:setMapVariable("visit", {
+		visit.object and visit.object:getId() or -1,
+		visit.hero and visit.hero:getId() or -1,
+		visit.player,
+		visit.previousOwner,
+		visit.object and visit.object:getOwner() or -1,
+		visit.objectType,
+		visit.objectSubtype,
+		visit.x, visit.y, visit.z,
+	})
+end
+
+return Map
+)lua";
+
+/// Visit hook that asks the visiting player and grants 100 gold on yes.
+constexpr auto VISIT_QUESTION_SCRIPT = R"lua(
+local Map = {}
+
+function Map:onObjectVisited(game, server, visit)
+	server:showQuestion{
+		text = {append = {"question"}},
+		components = {},
+		onYes = function() server:giveResource(visit.player, LIBRARY:getResourceByName("gold"), 100) end,
+	}
+end
+
+return Map
+)lua";
+}
+
+class MapScriptHookTest : public TinyMapGameTest
+{
+protected:
+	const Services * gameServices() override { return LIBRARY; }
+
+	void startGame(TinyH3M::TinyH3MBuilder builder)
+	{
+		startWithMap(std::move(builder));
+		server = std::make_unique<GameHandlerTestServer>(gameState(), PLAYER);
+		gameHandler = std::make_unique<CGameHandler>(*server, gameState());
+	}
+
+	const JsonNode & variable(const std::string & name) const
+	{
+		return gameState()->getMap().getScriptVariables().get(ModScope::scopeMap(), name);
+	}
+
+	std::vector<std::string> events() const
+	{
+		std::vector<std::string> result;
+		for(const auto & entry : variable("events").Vector())
+			result.push_back(entry.String());
+		return result;
+	}
+
+	int gold() const { return gameState()->players.at(PLAYER).resources[GameResID::GOLD]; }
+
+	std::unique_ptr<GameHandlerTestServer> server;
+	std::unique_ptr<CGameHandler> gameHandler;
+};
+
+TEST_F(MapScriptHookTest, gameStartRunsBeforeTheFirstDay)
+{
+	startGame(MapScriptTest::baseMap(EMapFormat::SOD, HOOK_LOG_SCRIPT));
+
+	gameHandler->start(false);
+
+	EXPECT_EQ(events(), (std::vector<std::string>{"gameStart", "day1"}));
+}
+
+TEST_F(MapScriptHookTest, dayHookRunsEveryDayAndWeekHookFromTheSecondWeek)
+{
+	startGame(MapScriptTest::baseMap(EMapFormat::SOD, HOOK_LOG_SCRIPT));
+
+	for(int day = 1; day <= 15; ++day)
+		gameHandler->onNewTurn();
+
+	std::vector<std::string> expected;
+	for(int day = 1; day <= 15; ++day)
+	{
+		expected.push_back("day" + std::to_string(day));
+		if(day == 8 || day == 15)
+			expected.push_back("week" + std::to_string(day));
+	}
+	EXPECT_EQ(events(), expected);
+}
+
+TEST_F(MapScriptHookTest, eliminationHookReceivesTheLosingPlayerOnly)
+{
+	const PlayerColor enemy(1);
+	auto builder = MapScriptTest::baseMap(EMapFormat::SOD, HOOK_LOG_SCRIPT);
+	builder.playerActive(enemy).hero({20, 20, 0}, HeroTypeID(1), enemy);
+	startGame(std::move(builder));
+
+	auto * enemyHero = findHeroByOwner(enemy);
+	ASSERT_NE(enemyHero, nullptr);
+
+	gameHandler->removeObject(enemyHero, PLAYER);
+
+	ASSERT_EQ(gameState()->getPlayerState(enemy)->status, EPlayerStatus::LOSER);
+	ASSERT_EQ(gameState()->getPlayerState(PLAYER)->status, EPlayerStatus::WINNER);
+	EXPECT_EQ(events(), (std::vector<std::string>{"eliminated1"})) << "the winner is not reported as eliminated";
+}
+
+TEST_F(MapScriptHookTest, hookWithoutPlayerRefusesToAskAQuestion)
+{
+	startGame(MapScriptTest::baseMap(EMapFormat::SOD, BLOCKING_DAY_SCRIPT));
+
+	gameHandler->onNewTurn();
+
+	EXPECT_TRUE(variable("before").Bool());
+	EXPECT_TRUE(variable("after").isNull()) << "showQuestion must end the hook with an error";
+	EXPECT_EQ(gameHandler->activities->topActivity(PLAYER), nullptr) << "no dialog may be left waiting";
+}
+
+TEST_F(MapScriptHookTest, visitHookRunsAfterTheDialogOfTheObject)
+{
+	auto builder = MapScriptTest::baseMap(EMapFormat::SOD, VISIT_LOG_SCRIPT);
+	builder.pandora({6, 5, 0});
+	startGame(std::move(builder));
+
+	auto * hero = findHeroByOwner(PLAYER);
+	auto * pandora = findFirst<CGPandoraBox>();
+	ASSERT_NE(hero, nullptr);
+	ASSERT_NE(pandora, nullptr);
+	const auto pandoraID = pandora->id;
+	const auto pandoraOwner = pandora->getOwner();
+	const int3 pandoraPos = pandora->visitablePos();
+
+	gameHandler->objectVisited(pandora, hero);
+
+	auto dialog = gameHandler->activities->topActivity(PLAYER);
+	ASSERT_NE(dialog, nullptr);
+	ASSERT_EQ(dialog->getType(), ActivityType::BlockingDialog);
+	EXPECT_TRUE(variable("visit").isNull()) << "the hook waits for the object's own dialog";
+
+	ASSERT_EQ(gameHandler->activities->submitReply(dialog->getActiveQuestionID(), PLAYER, 1), ReplyOutcome::Accepted);
+
+	const auto & visit = variable("visit").Vector();
+	ASSERT_EQ(visit.size(), 10u);
+	EXPECT_EQ(visit.at(0).Integer(), pandoraID.getNum()) << "an object removed after its visit is still there";
+	EXPECT_EQ(visit.at(1).Integer(), hero->id.getNum());
+	EXPECT_EQ(visit.at(2).Integer(), PLAYER.getNum());
+	EXPECT_EQ(visit.at(3).Integer(), pandoraOwner.getNum());
+	EXPECT_EQ(visit.at(5).String(), "core:pandoraBox");
+	EXPECT_EQ(visit.at(6).String(), "core:object");
+	EXPECT_EQ(visit.at(7).Integer(), pandoraPos.x);
+	EXPECT_EQ(visit.at(8).Integer(), pandoraPos.y);
+	EXPECT_EQ(visit.at(9).Integer(), pandoraPos.z);
+
+	EXPECT_EQ(gameHandler->activities->topActivity(PLAYER), nullptr);
+	EXPECT_EQ(gameState()->getObjInstance(pandoraID), nullptr);
+}
+
+TEST_F(MapScriptHookTest, visitHookReportsTheOwnerBeforeACapture)
+{
+	auto builder = MapScriptTest::baseMap(EMapFormat::SOD, VISIT_LOG_SCRIPT);
+	builder.dwelling({6, 5, 0}, MapObjectSubID(0), PlayerColor::NEUTRAL);
+	startGame(std::move(builder));
+
+	auto * hero = findHeroByOwner(PLAYER);
+	auto * dwelling = findFirst<CGDwelling>();
+	ASSERT_NE(hero, nullptr);
+	ASSERT_NE(dwelling, nullptr);
+	ASSERT_EQ(dwelling->stacksCount(), 0);
+
+	gameHandler->objectVisited(dwelling, hero);
+
+	// The captured dwelling offers to recruit, the hook waits until the offer is declined
+	auto dialog = gameHandler->activities->topActivity(PLAYER);
+	ASSERT_NE(dialog, nullptr);
+	ASSERT_EQ(dialog->getType(), ActivityType::BlockingDialog);
+	ASSERT_EQ(gameHandler->activities->submitReply(dialog->getActiveQuestionID(), PLAYER, 0), ReplyOutcome::Accepted);
+	ASSERT_EQ(gameHandler->activities->topActivity(PLAYER), nullptr);
+
+	const auto & visit = variable("visit").Vector();
+	ASSERT_EQ(visit.size(), 10u);
+	EXPECT_EQ(visit.at(0).Integer(), dwelling->id.getNum());
+	EXPECT_EQ(visit.at(3).Integer(), PlayerColor::NEUTRAL.getNum());
+	EXPECT_EQ(visit.at(4).Integer(), PLAYER.getNum()) << "the hook sees the dwelling already captured";
+	EXPECT_EQ(visit.at(5).String(), "core:creatureGeneratorCommon");
+}
+
+TEST_F(MapScriptHookTest, visitHookMayAskTheVisitingPlayer)
+{
+	auto builder = MapScriptTest::baseMap(EMapFormat::SOD, VISIT_QUESTION_SCRIPT);
+	builder.resource({6, 5, 0}, GameResID(GameResID::WOOD), 5);
+	startGame(std::move(builder));
+
+	auto * hero = findHeroByOwner(PLAYER);
+	auto * resource = findFirst<CGResource>();
+	ASSERT_NE(hero, nullptr);
+	ASSERT_NE(resource, nullptr);
+	const int baseGold = gold();
+
+	gameHandler->objectVisited(resource, hero);
+
+	auto dialog = gameHandler->activities->topActivity(PLAYER);
+	ASSERT_NE(dialog, nullptr);
+	ASSERT_EQ(dialog->getType(), ActivityType::ScriptDialog);
+	EXPECT_EQ(gold(), baseGold);
+
+	ASSERT_EQ(gameHandler->activities->submitReply(dialog->getActiveQuestionID(), PLAYER, 1), ReplyOutcome::Accepted);
+
+	EXPECT_EQ(gold(), baseGold + 100);
+	EXPECT_EQ(gameHandler->activities->topActivity(PLAYER), nullptr) << "the visit ends once the hook finishes";
+}
+
+TEST_F(MapScriptHookTest, scriptWithoutHooksLeavesVisitsAndDaysAlone)
+{
+	auto builder = MapScriptTest::baseMap(EMapFormat::SOD, ATTACH_SCRIPT);
+	builder.resource({6, 5, 0}, GameResID(GameResID::WOOD), 5);
+	startGame(std::move(builder));
+
+	auto * dispatcher = gameState()->getMapEventDispatcher();
+	auto * hero = findHeroByOwner(PLAYER);
+	auto * resource = findFirst<CGResource>();
+	ASSERT_NE(dispatcher, nullptr);
+	ASSERT_NE(hero, nullptr);
+	ASSERT_NE(resource, nullptr);
+	EXPECT_FALSE(dispatcher->handlesObjectVisited());
+
+	gameHandler->onNewTurn();
+	gameHandler->objectVisited(resource, hero);
+
+	EXPECT_EQ(gameHandler->activities->topActivity(PLAYER), nullptr);
 }
