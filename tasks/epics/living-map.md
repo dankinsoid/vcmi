@@ -27,15 +27,24 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
 - 2026-12-05 Living map first, built in the fork, decomposed into PRs later: ADR 0002 (`adr/0002-living-map-epic-in-fork.md`).
 - 2026-12-05 Tracker in `.notes/tasks` on branch `notes`, research dose, normal mode (mechanics and architecture still go to the user per the user's rules).
 - 2026-12-05 Build tools through mise; dependencies through Conan, the route `docs/developers/Building_macOS.md` recommends, so Homebrew is not needed. Homebrew only if Conan fails, after asking the user.
+- 2026-12-05 The product is the Lua capability; living-map mechanics are a sample mod that exercises it. Mod authors decide how dynamic a map is (for example a magic forest area that changes every day).
+- 2026-12-05 First playable slice: unquiet land (treasure and lairs appear out of sight, looted objects refill, lairs grow) and ruins. Seasons left for later.
+- 2026-12-05 No raids on towns in the first slice: experiment with raids once the Lua API exists.
+- 2026-12-05 Living-map scripts must work on existing maps (H3 `.h3m`, user maps), not only on newly generated ones.
 
 ## Open questions
 
-- Which mechanics form the first playable slice?
+- Which mechanics form the first playable slice? — decided 2026-12-05: unquiet land and ruins.
+- Without raids, what turns a town into ruins?
+- How does a script on an existing map choose areas without RMG zone data?
 - New mod script type for adventure events vs extending map scripts: agree with IvanSavenko before PRs.
 
 ## Deferred
 
 - Discord discussion with IvanSavenko. Trigger: the first slice's API shape is designed.
+- Raids on towns by real armies. Trigger: the first-slice Lua API is in place.
+- Seasons: player bonuses and a week-type hook. Trigger: first slice playable.
+- Area regeneration for any area, not only cleared ones, at a frequency the script sets. Trigger: first slice playable; needs zone or area data on existing maps.
 - Endless game after victory. Trigger: the user plays options 1 and 2 and finds them lacking, or the living map needs it.
 
 ## Design
