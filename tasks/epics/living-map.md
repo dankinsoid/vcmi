@@ -22,7 +22,7 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
 - [x] Architecture and Lua API design for the first slice: `design/living-map/`, ADR 0003
 - [ ] Implementation of the first slice on `living-map`, in `design/living-map/prs.md` order, sequential:
   - [x] 1. Map read API: commits 5d73f2c29..d5e4850af on `living-map`, `MapScriptTest` 21/21, headless runtime check passed
-  - [ ] 2. Hooks in the map-script dispatcher — agent running
+  - [x] 2. Hooks in the map-script dispatcher: commits 63dffc52a..a6889a37c, `MapScriptHookTest` 8 tests, full suite 1555 pass, 141-day headless run
   - [ ] 3. Map write API
   - [ ] 4. `adventureEvent` mod script type
   - [ ] 5. Sample mod: unquiet land and ruins
@@ -42,6 +42,7 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
 - 2026-12-05 API forks: F1 fixed hook function names (ADR 0003), F2-F8 as recommended in `design/living-map/forks.md`.
 - 2026-12-05 Implementation plan approved; steps run sequentially. PRs only after the user has played the slice for several days.
 - 2026-12-06 `MapObject:getTypeName`/`getSubtypeName` return scoped json keys (`core:creatureBank`, `core:cyclopsStockpile`), the form `createObject` accepts.
+- 2026-12-06 Turn-start town visits stay reported as visits; dispatcher interface split deferred to PR 4.
 - 2026-12-05 Living-map scripts must work on existing maps (H3 `.h3m`, user maps), not only on newly generated ones.
 
 ## Open questions
