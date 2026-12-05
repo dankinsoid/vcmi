@@ -871,5 +871,15 @@ void NewTurnProcessor::onNewTurn()
 		gameHandler->spawnWanderingMonsters(n.creatureid);
 	}
 
+	for(auto * dispatcher : gameHandler->gameState().getEventDispatchers())
+		dispatcher->onDayStart(*gameHandler);
+
+	// the first week starts with the game, scripts handle it in onGameStart
+	if (newWeek && !firstTurn)
+	{
+		for(auto * dispatcher : gameHandler->gameState().getEventDispatchers())
+			dispatcher->onWeekStart(*gameHandler);
+	}
+
 	logGlobal->trace("Info about turn %d has been sent!", n.day);
 }

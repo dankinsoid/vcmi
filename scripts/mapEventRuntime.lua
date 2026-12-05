@@ -1,7 +1,7 @@
 -- Runtime layer stacked over a map's event-handler table (available here as the global Base).
 -- Decorates the raw AdventureServer proxy with the blocking actions (showQuestion /
 -- showRewardsMessage / startBattle / grantCreatures) and drives handlers as coroutines so those
--- actions can pause the script until the player replies. Returns a {run, resume} driver; other lookups (e.g. init)
+-- actions can pause the script until the player replies. Returns a {run, resume, runWithoutPlayer} driver; other lookups (e.g. init)
 -- fall through to the handler table via __index.
 
 local threads = {}
@@ -61,6 +61,22 @@ local function wrapServer(raw, player, host, town)
 	end})
 end
 
+-- Hooks without a player have nobody to answer a dialog and nothing to pause, so the actions that
+-- wait for a player raise an error naming the hook
+local function wrapServerWithoutPlayer(raw, hookName)
+	local server = wrapServer(raw, nil, nil, nil)
+	local function refuse(action)
+		return function()
+			error(action .. " waits for a player and can not be used in " .. hookName, 2)
+		end
+	end
+	server.showQuestion = refuse("showQuestion")
+	server.showRewardsMessage = refuse("showRewardsMessage")
+	server.startBattle = refuse("startBattle")
+	server.startCombat = server.startBattle
+	return server
+end
+
 local function step(id, answer)
 	local co = threads[id]
 	if not co then return 0 end
@@ -90,5 +106,8 @@ return setmetatable({
 	end,
 	resume = function(id, answer)
 		return step(id, answer)
+	end,
+	runWithoutPlayer = function(hookName, game, raw, ...)
+		Base[hookName](Base, game, wrapServerWithoutPlayer(raw, hookName), ...)
 	end,
 }, {__index = Base})

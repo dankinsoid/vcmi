@@ -1922,6 +1922,14 @@ void CGameState::loadGame(BinaryDeserializer & h)
 	mapEventDispatcher = LIBRARY->scripts()->createMapScriptDispatcher(*this, false);
 }
 
+std::vector<scripting::MapEventDispatcher *> CGameState::getEventDispatchers() const
+{
+	std::vector<scripting::MapEventDispatcher *> result;
+	if(mapEventDispatcher)
+		result.push_back(mapEventDispatcher.get());
+	return result;
+}
+
 const scripting::Pool & CGameState::getScriptContextPool() const
 {
 	return *scriptingPool;

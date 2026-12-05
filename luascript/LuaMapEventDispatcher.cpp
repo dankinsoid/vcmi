@@ -29,6 +29,10 @@ namespace scripting
 {
 
 static const std::string INIT = "init";
+static const std::string ON_GAME_START = "onGameStart";
+static const std::string ON_DAY_START = "onDayStart";
+static const std::string ON_WEEK_START = "onWeekStart";
+static const std::string ON_PLAYER_ELIMINATED = "onPlayerEliminated";
 
 LuaMapEventDispatcher::LuaMapEventDispatcher(std::shared_ptr<const LuaScriptInstance> script, const Environment * env, CMap & map, bool runInit)
 	: script(std::move(script))
@@ -80,6 +84,35 @@ std::optional<int> LuaMapEventDispatcher::onTownTurnStart(IGameEventCallback & s
 
 	// Town turn events do not host battles. The town garrison holds the creatures that the hero has no room for.
 	return asHandle(context->callFunction<int>("run", handler, town->getOwner(), static_cast<const CGObjectInstance *>(nullptr), town, env->game(), &server, town));
+}
+
+template<typename... Args>
+void LuaMapEventDispatcher::runWithoutPlayer(IGameEventCallback & server, const std::string & hook, Args &&... args)
+{
+	if(!context->hasFunction(hook))
+		return;
+
+	context->callFunction<void>("runWithoutPlayer", hook, env->game(), &server, std::forward<Args>(args)...);
+}
+
+void LuaMapEventDispatcher::onGameStart(IGameEventCallback & server)
+{
+	runWithoutPlayer(server, ON_GAME_START);
+}
+
+void LuaMapEventDispatcher::onDayStart(IGameEventCallback & server)
+{
+	runWithoutPlayer(server, ON_DAY_START);
+}
+
+void LuaMapEventDispatcher::onWeekStart(IGameEventCallback & server)
+{
+	runWithoutPlayer(server, ON_WEEK_START);
+}
+
+void LuaMapEventDispatcher::onPlayerEliminated(IGameEventCallback & server, PlayerColor player)
+{
+	runWithoutPlayer(server, ON_PLAYER_ELIMINATED, player);
 }
 
 bool LuaMapEventDispatcher::resumeCoroutine(IGameEventCallback & server, int coroutineHandle, std::optional<int> answer)

@@ -35,9 +35,17 @@ public:
 	std::optional<int> onPlayerTurnStart(IGameEventCallback & server, const std::string & handler, PlayerColor player) override;
 	std::optional<int> onTownTurnStart(IGameEventCallback & server, const std::string & handler, const CGTownInstance * town) override;
 
+	void onGameStart(IGameEventCallback & server) override;
+	void onDayStart(IGameEventCallback & server) override;
+	void onWeekStart(IGameEventCallback & server) override;
+	void onPlayerEliminated(IGameEventCallback & server, PlayerColor player) override;
+
 	bool resumeCoroutine(IGameEventCallback & server, int coroutineHandle, std::optional<int> answer) override;
 
 private:
+	template<typename... Args>
+	void runWithoutPlayer(IGameEventCallback & server, const std::string & hook, Args &&... args);
+
 	std::shared_ptr<const LuaScriptInstance> script;
 	const Environment * env;
 	std::shared_ptr<LuaContext> context;

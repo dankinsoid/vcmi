@@ -33,6 +33,13 @@ public:
 	virtual std::optional<int> onPlayerTurnStart(IGameEventCallback & server, const std::string & handler, PlayerColor player) = 0;
 	virtual std::optional<int> onTownTurnStart(IGameEventCallback & server, const std::string & handler, const CGTownInstance * town) = 0;
 
+	/// Hooks with fixed names. A script without the function is skipped. Hooks without a player
+	/// run to completion: blocking actions raise a script error there.
+	virtual void onGameStart(IGameEventCallback & server) = 0;
+	virtual void onDayStart(IGameEventCallback & server) = 0;
+	virtual void onWeekStart(IGameEventCallback & server) = 0;
+	virtual void onPlayerEliminated(IGameEventCallback & server, PlayerColor player) = 0;
+
 	/// Resumes a paused coroutine with the player's reply (nullopt for non-dialog children such as combat).
 	/// Returns true if the coroutine finished (its activity may now be removed), false if it paused again.
 	virtual bool resumeCoroutine(IGameEventCallback & server, int coroutineHandle, std::optional<int> answer) = 0;

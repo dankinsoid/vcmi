@@ -693,6 +693,9 @@ void CGameHandler::start(bool resume)
 
 	if (!resume)
 	{
+		for(auto * dispatcher : gameState().getEventDispatchers())
+			dispatcher->onGameStart(*this);
+
 		onNewTurn();
 		for(const auto & player : gameState().players)
 			turnTimerHandler->onGameplayStart(player.first);
@@ -3984,6 +3987,9 @@ void CGameHandler::checkVictoryLossConditionsForPlayer(PlayerColor player)
 				if (obj && obj->tempOwner == player)
 					setOwner(obj, PlayerColor::NEUTRAL);
 			}
+
+			for(auto * dispatcher : gameState().getEventDispatchers())
+				dispatcher->onPlayerEliminated(*this, player);
 
 			//eliminating one player may cause victory of another:
 			std::set<PlayerColor> playerColors;
