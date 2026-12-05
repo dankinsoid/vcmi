@@ -1173,7 +1173,7 @@ void CGameHandler::runScriptedEvent(scripting::MapEventDispatcher & dispatcher, 
 	// The script may pause on a blocking action. LuaScriptActivity keeps its coroutine alive
 	// between resumptions and stays on the stack, blocking the end of the event, until the
 	// script finishes.
-	auto scriptActivity = std::make_shared<LuaScriptActivity>(this, player);
+	auto scriptActivity = std::make_shared<LuaScriptActivity>(this, player, dispatcher);
 	if(visitingHero.hasValue())
 		scriptActivity->setVisitingHero(visitingHero);
 	activities->addActivity(scriptActivity);

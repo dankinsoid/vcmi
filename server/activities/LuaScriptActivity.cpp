@@ -13,12 +13,12 @@
 #include "ActivityProcessor.h"
 #include "../CGameHandler.h"
 #include "../../lib/callback/IGameInfoCallback.h"
-#include "../../lib/gameState/CGameState.h"
 
 #include <vcmi/scripting/MapEventDispatcher.h>
 
-LuaScriptActivity::LuaScriptActivity(CGameHandler * owner, PlayerColor player):
-	Activity(owner, TYPE)
+LuaScriptActivity::LuaScriptActivity(CGameHandler * owner, PlayerColor player, scripting::MapEventDispatcher & dispatcher):
+	Activity(owner, TYPE),
+	dispatcher(dispatcher)
 {
 	addPlayer(player);
 }
@@ -40,13 +40,11 @@ void LuaScriptActivity::setVisitingHero(ObjectInstanceID hero)
 
 void LuaScriptActivity::onChildCompleted(const ActivityPtr & child)
 {
-	auto * dispatcher = gh->gameState().getMapEventDispatcher();
-
 	// A hero that lost a scripted combat no longer exists, so the coroutine is abandoned
 	// instead of resumed with a hero that is gone.
 	bool heroGone = visitingHero.hasValue() && gh->gameInfo().getHero(visitingHero) == nullptr;
 
-	if(!dispatcher || heroGone)
+	if(heroGone)
 	{
 		finish();
 		return;
@@ -54,9 +52,10 @@ void LuaScriptActivity::onChildCompleted(const ActivityPtr & child)
 
 	// Resuming may add a new child activity for another blocking action. The coroutine is
 	// then not finished and this activity stays on the stack below that child.
-	bool finished = dispatcher->resumeCoroutine(*gh, coroutineHandle, pendingAnswer);
+	bool finished = dispatcher.resumeCoroutine(*gh, coroutineHandle, pendingAnswer);
 	pendingAnswer.reset();
 
 	if(finished)
 		finish();
 }
+

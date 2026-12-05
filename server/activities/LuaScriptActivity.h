@@ -11,6 +11,11 @@
 
 #include "Activity.h"
 
+namespace scripting
+{
+class MapEventDispatcher;
+}
+
 /// Keeps a paused map script coroutine alive between blocking actions. Sits on the stack
 /// between the object visit activity and the dialog or battle that the script started. On
 /// removal of that child it is exposed and resumes the coroutine, popping itself at the end.
@@ -19,7 +24,7 @@ class LuaScriptActivity : public Activity
 public:
 	static constexpr ActivityType TYPE = ActivityType::LuaScript;
 
-	LuaScriptActivity(CGameHandler * owner, PlayerColor player);
+	LuaScriptActivity(CGameHandler * owner, PlayerColor player, scripting::MapEventDispatcher & dispatcher);
 
 	void setCoroutine(int handle);
 	void setPendingAnswer(std::optional<int32_t> answer);
@@ -28,7 +33,10 @@ public:
 	void onChildCompleted(const ActivityPtr & child) override;
 
 private:
+	/// Owned by the game state, which rebuilds dispatchers only on load, when activities are discarded
+	scripting::MapEventDispatcher & dispatcher;
 	int coroutineHandle = 0;
 	std::optional<int32_t> pendingAnswer;
 	ObjectInstanceID visitingHero; //if set and the hero is gone (lost a scripted combat), the coroutine is abandoned
 };
+
