@@ -15,6 +15,7 @@ class CGObjectInstance;
 class CGHeroInstance;
 class CGTownInstance;
 class PlayerColor;
+struct ObjectVisitPayload;
 
 namespace scripting
 {
@@ -39,6 +40,11 @@ public:
 	virtual void onDayStart(IGameEventCallback & server) = 0;
 	virtual void onWeekStart(IGameEventCallback & server) = 0;
 	virtual void onPlayerEliminated(IGameEventCallback & server, PlayerColor player) = 0;
+
+	/// Whether the script defines onObjectVisited, so that a visit can skip the hook without starting it.
+	virtual bool handlesObjectVisited() = 0;
+	/// Runs onObjectVisited. Returns a coroutine handle the same way as onObjectVisit.
+	virtual std::optional<int> onObjectVisited(IGameEventCallback & server, const ObjectVisitPayload & visit) = 0;
 
 	/// Resumes a paused coroutine with the player's reply (nullopt for non-dialog children such as combat).
 	/// Returns true if the coroutine finished (its activity may now be removed), false if it paused again.

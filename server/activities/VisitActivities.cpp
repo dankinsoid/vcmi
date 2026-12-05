@@ -11,6 +11,9 @@
 #include "VisitActivities.h"
 
 #include "../../lib/CPlayerState.h"
+#include "../../lib/GameLibrary.h"
+#include "../../lib/mapObjectConstructors/AObjectTypeHandler.h"
+#include "../../lib/mapObjectConstructors/CObjectClassesHandler.h"
 #include "../../lib/gameState/CGameState.h"
 #include "../../lib/mapObjects/CGHeroInstance.h"
 #include "../../lib/mapObjects/CGTownInstance.h"
@@ -19,6 +22,7 @@
 #include "../CGameHandler.h"
 #include "../processors/NewTurnProcessor.h"
 #include "ActivityProcessor.h"
+#include "LuaScriptActivity.h"
 
 #include <vcmi/scripting/MapEventDispatcher.h>
 
@@ -54,12 +58,21 @@ MapObjectVisitActivity::MapObjectVisitActivity(CGameHandler * owner, const CGObj
 
 StepResult MapObjectVisitActivity::advance()
 {
-	if(started)
-		return StepResult::Done;
+	switch(activeStep)
+	{
+		case Step::Start:
+			activeStep = Step::ScriptHook;
+			startVisit();
+			return StepResult::Continue;
 
-	started = true;
-	startVisit();
-	return StepResult::Continue;
+		case Step::ScriptHook:
+			activeStep = Step::Done;
+			runScriptHook();
+			return StepResult::Continue;
+
+		default:
+			return StepResult::Done;
+	}
 }
 
 void MapObjectVisitActivity::startVisit()
@@ -69,6 +82,14 @@ void MapObjectVisitActivity::startVisit()
 
 	if(!object || !hero)
 		throw std::runtime_error("Visit started without its object or hero");
+
+	visitAtStart.player = hero->getOwner();
+	visitAtStart.previousOwner = object->getOwner();
+	visitAtStart.objectType = LIBRARY->objtypeh->getJsonKey(object->ID);
+	visitAtStart.objectSubtype = object->getObjectHandler().getJsonKey();
+	visitAtStart.x = object->visitablePos().x;
+	visitAtStart.y = object->visitablePos().y;
+	visitAtStart.z = object->visitablePos().z;
 
 	HeroVisit hv;
 	hv.objId = visitedObject;
@@ -91,6 +112,27 @@ void MapObjectVisitActivity::startVisit()
 	{
 		object->onHeroVisit(*gh, hero);
 	}
+}
+
+void MapObjectVisitActivity::runScriptHook()
+{
+	std::vector<scripting::MapEventDispatcher *> dispatchers;
+	for(auto * dispatcher : gh->gameState().getEventDispatchers())
+		if(dispatcher->handlesObjectVisited())
+			dispatchers.push_back(dispatcher);
+
+	// Every visit passes here, AI included; most have no script to run
+	if(dispatchers.empty())
+		return;
+
+	auto dispatch = [gh = gh, visit = visitAtStart, object = visitedObject, hero = visitingHero](scripting::MapEventDispatcher & dispatcher) mutable
+	{
+		visit.object = gh->gameInfo().tryGetObj(object);
+		visit.hero = gh->gameInfo().getHero(hero);
+		return dispatcher.onObjectVisited(*gh, visit);
+	};
+
+	owner->addActivity(std::make_shared<ScriptHookActivity>(gh, visitAtStart.player, visitingHero, std::move(dispatchers), std::move(dispatch)));
 }
 
 void MapObjectVisitActivity::onChildCompleted(const ActivityPtr & child)

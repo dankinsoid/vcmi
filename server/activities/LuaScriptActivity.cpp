@@ -59,3 +59,26 @@ void LuaScriptActivity::onChildCompleted(const ActivityPtr & child)
 		finish();
 }
 
+ScriptHookActivity::ScriptHookActivity(CGameHandler * owner, PlayerColor player, ObjectInstanceID visitingHero,
+	std::vector<scripting::MapEventDispatcher *> dispatchers, Dispatch dispatch)
+	: Activity(owner, TYPE)
+	, dispatchers(std::move(dispatchers))
+	, dispatch(std::move(dispatch))
+	, visitingHero(visitingHero)
+{
+	addPlayer(player);
+}
+
+StepResult ScriptHookActivity::advance()
+{
+	if(cursor >= dispatchers.size())
+		return StepResult::Done;
+
+	auto * dispatcher = dispatchers.at(cursor++);
+
+	// A hero that died in an earlier script is not passed on, so that a later script that
+	// waits for a player is not abandoned for a hero that was already gone when it started
+	ObjectInstanceID hero = gh->gameInfo().getHero(visitingHero) ? visitingHero : ObjectInstanceID();
+	gh->runScriptedEvent(*dispatcher, getPlayers().front(), hero, dispatch);
+	return StepResult::Continue;
+}

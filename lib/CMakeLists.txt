@@ -806,6 +806,7 @@ set(lib_MAIN_HEADERS
 	serializer/CTypeList.h
 	serializer/GameConnectionID.h
 	scripting/IScriptVariablesHost.h
+	scripting/ObjectVisitPayload.h
 	scripting/ScriptVariablesStorage.h
 	serializer/JsonDeserializer.h
 	serializer/JsonSerializeFormat.h

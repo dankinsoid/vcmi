@@ -40,3 +40,26 @@ private:
 	ObjectInstanceID visitingHero; //if set and the hero is gone (lost a scripted combat), the coroutine is abandoned
 };
 
+/// Runs a hook that may wait for a player through every event dispatcher in order. A script
+/// that pauses suspends the chain until its LuaScriptActivity finishes, so two scripts never
+/// show their dialogs at once.
+class ScriptHookActivity final : public Activity, public IRoutine
+{
+public:
+	static constexpr ActivityType TYPE = ActivityType::ScriptHook;
+
+	/// Starts the hook in one dispatcher. Reads the game state when called: an earlier script may have changed it.
+	using Dispatch = std::function<std::optional<int>(scripting::MapEventDispatcher &)>;
+
+	ScriptHookActivity(CGameHandler * owner, PlayerColor player, ObjectInstanceID visitingHero,
+		std::vector<scripting::MapEventDispatcher *> dispatchers, Dispatch dispatch);
+
+	IRoutine * asRoutine() final { return this; }
+	StepResult advance() final;
+
+private:
+	std::vector<scripting::MapEventDispatcher *> dispatchers;
+	Dispatch dispatch;
+	ObjectInstanceID visitingHero;
+	size_t cursor = 0;
+};

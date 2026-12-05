@@ -12,6 +12,7 @@
 #include "Activity.h"
 
 #include "../../lib/json/JsonNode.h"
+#include "../../lib/scripting/ObjectVisitPayload.h"
 
 class CGTownInstance;
 
@@ -41,9 +42,20 @@ public:
 /// its object busy, so at most one exists per object and per hero.
 class MapObjectVisitActivity final : public ObjectInteractionActivity, public IRoutine
 {
-	bool started = false;
+	enum class Step : uint8_t
+	{
+		Start,
+		ScriptHook,
+		Done
+	};
+
+	Step activeStep = Step::Start;
+
+	/// Captured at the start, with object and hero left empty: either may be gone once the hook runs
+	ObjectVisitPayload visitAtStart;
 
 	void startVisit();
+	void runScriptHook();
 
 public:
 	static constexpr ActivityType TYPE = ActivityType::MapObjectVisit;

@@ -23,7 +23,9 @@
 #include "../lib/json/JsonNode.h"
 #include "../lib/mapObjects/CGHeroInstance.h"
 #include "../lib/mapObjects/CGObjectInstance.h"
+#include "../lib/mapObjects/CGPandoraBox.h"
 #include "../lib/mapObjects/CGTownInstance.h"
+#include "../lib/scripting/ObjectVisitPayload.h"
 
 namespace scripting
 {
@@ -33,6 +35,7 @@ static const std::string ON_GAME_START = "onGameStart";
 static const std::string ON_DAY_START = "onDayStart";
 static const std::string ON_WEEK_START = "onWeekStart";
 static const std::string ON_PLAYER_ELIMINATED = "onPlayerEliminated";
+static const std::string ON_OBJECT_VISITED = "onObjectVisited";
 
 LuaMapEventDispatcher::LuaMapEventDispatcher(std::shared_ptr<const LuaScriptInstance> script, const Environment * env, CMap & map, bool runInit)
 	: script(std::move(script))
@@ -113,6 +116,22 @@ void LuaMapEventDispatcher::onWeekStart(IGameEventCallback & server)
 void LuaMapEventDispatcher::onPlayerEliminated(IGameEventCallback & server, PlayerColor player)
 {
 	runWithoutPlayer(server, ON_PLAYER_ELIMINATED, player);
+}
+
+bool LuaMapEventDispatcher::handlesObjectVisited()
+{
+	return context->hasFunction(ON_OBJECT_VISITED);
+}
+
+std::optional<int> LuaMapEventDispatcher::onObjectVisited(IGameEventCallback & server, const ObjectVisitPayload & visit)
+{
+	if(!context->hasFunction(ON_OBJECT_VISITED))
+		return std::nullopt;
+
+	// startBattle replaces the garrison of its host, so only an event or a Pandora's Box may host it
+	const auto * host = dynamic_cast<const CGPandoraBox *>(visit.object);
+
+	return asHandle(context->callFunction<int>("run", ON_OBJECT_VISITED, visit.player, static_cast<const CGObjectInstance *>(host), static_cast<const CGTownInstance *>(nullptr), env->game(), &server, visit));
 }
 
 bool LuaMapEventDispatcher::resumeCoroutine(IGameEventCallback & server, int coroutineHandle, std::optional<int> answer)

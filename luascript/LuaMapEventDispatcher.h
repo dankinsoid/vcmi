@@ -40,6 +40,9 @@ public:
 	void onWeekStart(IGameEventCallback & server) override;
 	void onPlayerEliminated(IGameEventCallback & server, PlayerColor player) override;
 
+	bool handlesObjectVisited() override;
+	std::optional<int> onObjectVisited(IGameEventCallback & server, const ObjectVisitPayload & visit) override;
+
 	bool resumeCoroutine(IGameEventCallback & server, int coroutineHandle, std::optional<int> answer) override;
 
 private:

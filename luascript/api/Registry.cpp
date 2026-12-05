@@ -19,6 +19,7 @@
 #include "../../lib/json/JsonNode.h"
 #include "../../lib/int3.h"
 #include "../../lib/mapObjects/CGObjectInstance.h"
+#include "../../lib/scripting/ObjectVisitPayload.h"
 
 #include <boost/core/demangle.hpp>
 
@@ -121,6 +122,7 @@ Registry::Registry()
 	registerSerializable<DamageEstimationPayload>();
 	registerSerializable<AttackEstimationPayload>();
 	registerSerializable<SpellAreaPayload>();
+	registerSerializable<ObjectVisitPayload>();
 
 	// Aliases for C++ types that have no dedicated proxy but appear in binding signatures.
 	registerLuaName<CBattleInfoCallback>("Battle");

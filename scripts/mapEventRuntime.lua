@@ -30,6 +30,9 @@ local function wrapServer(raw, player, host, town)
 	function server:startBattle(hero, slots)
 		-- Reuses the visited event/pandora (an armed instance) as the opposing army: its garrison is
 		-- replaced with the event's creatures and a battle starts. The coroutine pauses until it ends.
+		if not host then
+			error("startBattle needs a visited event or Pandora's Box to host the army", 2)
+		end
 		raw:spawnBattle(host, hero, slots)
 		coroutine.yield()
 	end
