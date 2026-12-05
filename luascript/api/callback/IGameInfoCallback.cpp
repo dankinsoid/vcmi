@@ -118,8 +118,8 @@ void IGameInfoCallbackProxy::registerMethods(MethodRegistrar & R)
 	R.function<&IGameInfoCallbackProxy::isTileFree>("isTileFree",
 		{{"x"}, {"y"}, {"z", "Level, 0 for the surface."}},
 		{"False outside the map."},
-		"True if a new object can be placed on the tile: land of a passable terrain, not blocked by an object "
-		"and not guarded by a wandering monster.");
+		"True if the tile is land of a passable terrain, not blocked by an object and not guarded by a wandering "
+		"monster: the tiles the engine spawns wandering monsters on.");
 	R.function<&IGameInfoCallbackProxy::isVisibleFor>("isVisibleFor",
 		{{"x"}, {"y"}, {"z", "Level, 0 for the surface."}, {"player", "Player whose team fog of war is checked."}},
 		{"False outside the map and for the neutral player."},

@@ -1556,7 +1556,7 @@ function Game:getMapSize() end
 ---@return Tile # The tile, or nil when the position is outside the map.
 function Game:getTile(x, y, z) end
 
----True if a new object can be placed on the tile: land of a passable terrain, not blocked by an object and not guarded by a wandering monster.
+---True if the tile is land of a passable terrain, not blocked by an object and not guarded by a wandering monster: the tiles the engine spawns wandering monsters on.
 ---@param x integer
 ---@param y integer
 ---@param z integer # Level, 0 for the surface.

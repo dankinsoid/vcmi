@@ -131,7 +131,7 @@ Returns the tile at the given position.
 
 ### isTileFree
 
-True if a new object can be placed on the tile: land of a passable terrain, not blocked by an object and not guarded by a wandering monster.
+True if the tile is land of a passable terrain, not blocked by an object and not guarded by a wandering monster: the tiles the engine spawns wandering monsters on.
 
 - param `x`: `integer`
 - param `y`: `integer`
