@@ -1,0 +1,43 @@
+---
+dose: research
+mode:
+---
+
+## Goal
+
+A living adventure map in VCMI: the map keeps changing while the game runs (threat waves, refilled treasure, seasons, ruined towns, regenerated areas, new AI players), so a long or post-victory game stays interesting.
+
+Done: the mechanics agreed in the design run as a mod on the fork branch `living-map` on top of `upstream/develop`, through content APIs (Lua script types, `AdventureServer` methods, JSON). Every engine change is split so it can become a separate upstream PR.
+
+Non-goals: opening upstream PRs or issues (the user does that), engine toggles in core, support for 1.7.x.
+
+## Checklist
+
+- [x] Engine, Lua and upstream research: `research/endless-game.md`, `research/concept-options.md`, `research/upstream-alignment.md`
+- [x] Options 1 and 2 prepared for play: `research/endless-test-results.md`. The user has not played them; that is no longer a blocker (ADR 0002)
+- [ ] Build environment: tools through mise, dependencies through Conan, `develop` builds, game runs with a temporary `HOME`
+- [ ] ERM parity map: ERM commands a living map needs, matched with what the VCMI engine already has and what Lua exposes
+- [ ] Mechanics proposal: from the first playable slice to the full vision, with the engine APIs each needs; the user picks
+- [ ] AI-only runs on `develop`: do the 1.7.5 crashes reproduce
+- [ ] Architecture and Lua API design for the first slice
+- [ ] Implementation of the first slice on `living-map`
+
+## Decisions
+
+- 2026-12-05 Living map first, built in the fork, decomposed into PRs later: ADR 0002 (`adr/0002-living-map-epic-in-fork.md`).
+- 2026-12-05 Tracker in `.notes/tasks` on branch `notes`, research dose, normal mode (mechanics and architecture still go to the user per the user's rules).
+- 2026-12-05 Build tools through mise; dependencies through Conan, the route `docs/developers/Building_macOS.md` recommends, so Homebrew is not needed. Homebrew only if Conan fails, after asking the user.
+
+## Open questions
+
+- Which mechanics form the first playable slice?
+- New mod script type for adventure events vs extending map scripts: agree with IvanSavenko before PRs.
+
+## Deferred
+
+- Discord discussion with IvanSavenko. Trigger: the first slice's API shape is designed.
+- Endless game after victory. Trigger: the user plays options 1 and 2 and finds them lacking, or the living map needs it.
+
+## Design
+
+`.notes/design/living-map/`

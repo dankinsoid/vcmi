@@ -6,6 +6,8 @@ Personal design notes for work in `dankinsoid/vcmi`. Lives on the orphan branch 
 
 - `adr/` - architecture decision records, `NNNN-kebab-title.md`
 - `research/` - findings about the engine that decisions rely on
+- `design/<slug>/` - design of record for research epics
+- `tasks/` - task tracker: `epics/`, `T-NNN-*.md`, protocol in `tasks/AGENTS.md`
 - `CLAUDE.md` - agent entry point, symlinked into the repo root
 
 ## Wiring
