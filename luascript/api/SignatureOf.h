@@ -53,7 +53,11 @@ inline std::string luaTypeName()
 	else if constexpr (std::is_same_v<U, std::vector<int3>>)
 		return "integer[][]";
 	else if constexpr (detail::IsVector<U>::value)
-		return luaTypeName<typename detail::IsVector<U>::value_type>() + "[]";
+	{
+		const std::string element = luaTypeName<typename detail::IsVector<U>::value_type>();
+		// LuaLS reads A|B[] as A or B[]
+		return (element.find('|') == std::string::npos ? element : "(" + element + ")") + "[]";
+	}
 	else if constexpr (detail::IsOptional<U>::value)
 		return luaTypeName<typename detail::IsOptional<U>::value_type>() + "?";
 	else if constexpr (detail::IsSharedPtr<U>::value)
