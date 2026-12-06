@@ -37,6 +37,7 @@
 #include "../lib/TerrainHandler.h"
 #include "../lib/RiverHandler.h"
 #include "../lib/RoadHandler.h"
+#include "../lib/ScopeGuard.h"
 #include "../lib/GameLibrary.h"
 #include "../lib/int3.h"
 
@@ -3954,6 +3955,11 @@ void CGameHandler::checkVictoryLossConditionsForPlayer(PlayerColor player)
 	if(activities->topActivity(player))
 		return;
 
+	// the elimination checks every remaining player once its hooks have run, so a hook may
+	// still keep the game going, e.g. by adding a player
+	if(releasingEliminatedPlayer)
+		return;
+
 	if(gameState().getMap().battleOnly)
 	{
 		for(const auto & playerIt : gameState().players)
@@ -4013,23 +4019,29 @@ void CGameHandler::checkVictoryLossConditionsForPlayer(PlayerColor player)
 		}
 		else
 		{
-			//copy heroes vector to avoid iterator invalidation as removal change PlayerState
-			auto hlp = p->getHeroes();
-			for (const auto * h : hlp) //eliminate heroes
 			{
-				if (h)
-					removeObject(h, player);
-			}
+				assert(!releasingEliminatedPlayer);
+				releasingEliminatedPlayer = true;
+				auto releasingReset = vstd::makeScopeGuard([this]() { releasingEliminatedPlayer = false; });
 
-			//player lost -> all his objects become unflagged (neutral)
-			for (const auto * obj : gameState().getMap().getObjects()) //unflag objs
-			{
-				if (obj && obj->tempOwner == player)
-					setOwner(obj, PlayerColor::NEUTRAL);
-			}
+				//copy heroes vector to avoid iterator invalidation as removal change PlayerState
+				auto hlp = p->getHeroes();
+				for (const auto * h : hlp) //eliminate heroes
+				{
+					if (h)
+						removeObject(h, player);
+				}
 
-			for(auto * dispatcher : gameState().getEventDispatchers())
-				dispatcher->onPlayerEliminated(*this, player);
+				//player lost -> all his objects become unflagged (neutral)
+				for (const auto * obj : gameState().getMap().getObjects()) //unflag objs
+				{
+					if (obj && obj->tempOwner == player)
+						setOwner(obj, PlayerColor::NEUTRAL);
+				}
+
+				for(auto * dispatcher : gameState().getEventDispatchers())
+					dispatcher->onPlayerEliminated(*this, player);
+			}
 
 			//eliminating one player may cause victory of another:
 			std::set<PlayerColor> playerColors;

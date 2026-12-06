@@ -1075,6 +1075,10 @@ function Map:rejectPlayers(game, server, object, hero)
 end
 
 function Map:onPlayerEliminated(game, server, player)
+	-- clears the map first, as a mod does with the site of a new town
+	for _, object in ipairs(game:getObjectsOnTile(30, 30, 0)) do
+		server:removeObject(object)
+	end
 	local hero = server:addPlayer(player, {town = firstNeutralTown(game), hero = false})
 	server:setMapVariable("revived", hero == nil)
 end
@@ -1170,6 +1174,7 @@ protected:
 		auto builder = MapScriptTest::baseMap(EMapFormat::SOD, PLAYER_SCRIPT);
 		builder.playerActive(ENEMY).hero({20, 5, 0}, HeroTypeID(1), ENEMY);
 		builder.town(townPosition, FactionID::NECROPOLIS, PlayerColor::NEUTRAL);
+		builder.resource({30, 30, 0}, GameResID::GOLD);
 		MapScriptHookTest::startGame(std::move(builder));
 		gameState()->getMap().grailPos = int3(0, 35, 0);
 		town = findFirst<CGTownInstance>();
@@ -1226,6 +1231,21 @@ TEST_F(MapScriptPlayerTest, revivalOnEliminationKeepsTheGameGoing)
 	EXPECT_EQ(gameState()->getPlayerStatus(ENEMY), EPlayerStatus::INGAME);
 	EXPECT_EQ(gameState()->getPlayerStatus(PLAYER), EPlayerStatus::INGAME) << "the other player has an enemy left";
 	EXPECT_EQ(town->getOwner(), ENEMY);
+	EXPECT_EQ(findFirst<CGResource>(), nullptr);
+	EXPECT_NE(server->getState(), EServerState::SHUTDOWN);
+}
+
+TEST_F(MapScriptPlayerTest, revivalOfAPlayerLosingWithHeroesKeepsTheGameGoing)
+{
+	startGame({20, 20, 0});
+	gameState()->players.at(ENEMY).daysWithoutCastle = 7;
+
+	gameHandler->checkVictoryLossConditionsForPlayer(ENEMY);
+
+	EXPECT_TRUE(variable("revived").Bool());
+	EXPECT_EQ(findHeroByOwner(ENEMY), nullptr);
+	EXPECT_EQ(gameState()->getPlayerStatus(ENEMY), EPlayerStatus::INGAME);
+	EXPECT_EQ(gameState()->getPlayerStatus(PLAYER), EPlayerStatus::INGAME) << "the other player has an enemy left";
 	EXPECT_NE(server->getState(), EServerState::SHUTDOWN);
 }
 

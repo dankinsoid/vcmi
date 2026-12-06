@@ -63,6 +63,9 @@ class CGameHandler : public Environment, public IGameEventCallback
 {
 	IGameServer & server;
 
+	/// Set while an eliminated player's objects are released and the elimination hooks run; not serialized
+	bool releasingEliminatedPlayer = false;
+
 public:
 	std::unique_ptr<HeroPoolProcessor> heroPool;
 	std::unique_ptr<BattleProcessor> battles;
