@@ -16,6 +16,7 @@
 #include "../../LuaStack.h"
 
 #include "../LuaComponent.h"
+#include "../LuaTownOptions.h"
 #include "../../../lib/GameLibrary.h"
 #include "../LuaMetaString.h"
 
@@ -27,6 +28,7 @@
 
 #include "../../../lib/bonuses/Bonus.h"
 #include "../../../lib/callback/IGameInfoCallback.h"
+#include "../../../lib/callback/TownCreationOptions.h"
 #include "../../../lib/constants/Enumerations.h"
 #include "../../../lib/entities/building/CBuilding.h"
 #include "../../../lib/entities/faction/CTown.h"
@@ -132,8 +134,9 @@ void AdventureServerProxy::registerMethods(MethodRegistrar & R)
 			{"owner",  "New owner: a player still in the game, or the neutral player to make the object unowned."}
 		}, {},
 		"Transfers ownership of a map object to another player. For a town or mine this immediately moves its income "
-		"and control; it does not move any garrisoned army or visiting hero. Errors for heroes and for "
-		"players that are not in the game.");
+		"and control; it does not move any garrisoned army or visiting hero. A player gets a town as with a capture: "
+		"it stops the countdown of a player left without towns, loses its capitol if the player already has one, and "
+		"shows its area to the player. Errors for heroes and for players that are not in the game.");
 	R.function<&AdventureServerProxy::grantSpell>("grantSpell",
 		{
 			{"hero",  "Hero that learns the spell."},
@@ -300,6 +303,19 @@ void AdventureServerProxy::registerMethods(MethodRegistrar & R)
 		{"The new monster."},
 		"Places an aggressive wandering monster that grows every week and may flee, like the monsters "
 		"that appear at the start of a week. Errors as createObject does, and on water.");
+	R.function<&AdventureServerProxy::createTown>("createTown",
+		{
+			{"faction", "Faction of the town, as returned by Faction:getJsonKey, e.g. 'core:necropolis'; the mod scope may be omitted."},
+			{"x"}, {"y"}, {"z", "Level, 0 for the surface. The position is the gate of the town."},
+			{"options", "Owner, buildings, garrison and name of the town; nil for the defaults of a town placed by the map."}
+		},
+		{"The new town."},
+		"Places a new town and lets every player know about it. The town gets what a town placed by the map gets: "
+		"buildings, mage guild spells, a name, a garrison and creatures to hire for one week. An owner gets the town "
+		"as with a capture: it stops the countdown of a player left without towns, loses its capitol if the owner "
+		"already has one, and shows its area to the owner. Errors when the faction has no town, when a tile of the "
+		"town is outside the map, occupied or holds the grail, on water and rock, for a player that is not in the game, "
+		"for a building the faction does not have, and for more than 7 garrison stacks or a stack without units.");
 	R.function<&AdventureServerProxy::resetObject>("resetObject",
 		{{"target", "Object whose rewards are restored, such as a creature bank or a windmill."}}, {},
 		"Rolls new rewards and guards for an object, as its periodic reset does, and forgets which heroes and "
@@ -489,7 +505,11 @@ void AdventureServerProxy::setOwner(IGameEventCallback & object, const CGObjectI
 	if(owner != PlayerColor::NEUTRAL && (!owner.isValidPlayer() || target.cb->getPlayerStatus(owner) != EPlayerStatus::INGAME))
 		throw std::runtime_error("setOwner: owner " + std::to_string(owner.getNum()) + " is neither neutral nor a player in the game");
 
-	object.setOwner(&target, owner);
+	const auto * town = dynamic_cast<const CGTownInstance *>(&target);
+	if(town && owner.isValidPlayer())
+		town->onTownCaptured(object, owner);
+	else
+		object.setOwner(&target, owner);
 }
 
 void AdventureServerProxy::giveResource(IGameEventCallback & object, PlayerColor player, const ResourceType & resource, int amount)
@@ -725,6 +745,30 @@ const CGObjectInstance * AdventureServerProxy::createWanderingMonster(IGameEvent
 		throw std::runtime_error("createWanderingMonster: can not place " + std::to_string(count) + " units of " + creature.getJsonKey());
 
 	return object.createWanderingMonster(int3(x, y, z), creature.getId(), count);
+}
+
+const CGTownInstance * AdventureServerProxy::createTown(IGameEventCallback & object, const std::string & faction, int32_t x, int32_t y, int32_t z, const std::optional<LuaTownOptions> & options)
+{
+	const auto factionID = LIBRARY->identifiers()->getIdentifier(ModScope::scopeGame(), LIBRARY->objtypeh->getJsonKey(Obj::TOWN), faction, true);
+	if(!factionID)
+		throw std::runtime_error("createTown: faction '" + faction + "' has no town");
+
+	TownCreationOptions request;
+	request.faction = FactionID(*factionID);
+	request.visitablePosition = int3(x, y, z);
+	if(options)
+	{
+		request.owner = options->owner.value_or(PlayerColor::NEUTRAL);
+		request.buildings = options->buildings;
+		request.name = options->name;
+		if(options->garrison)
+		{
+			request.garrison.emplace();
+			for(const auto & stack : *options->garrison)
+				request.garrison->emplace_back(stack.creature ? stack.creature->getId() : CreatureID(CreatureID::NONE), stack.count);
+		}
+	}
+	return object.createTown(request);
 }
 
 void AdventureServerProxy::resetObject(IGameEventCallback & object, const CGObjectInstance & target)

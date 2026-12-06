@@ -82,7 +82,7 @@ Adds or removes a single resource for one player.
 
 ### setOwner
 
-Transfers ownership of a map object to another player. For a town or mine this immediately moves its income and control; it does not move any garrisoned army or visiting hero. Errors for heroes and for players that are not in the game.
+Transfers ownership of a map object to another player. For a town or mine this immediately moves its income and control; it does not move any garrisoned army or visiting hero. A player gets a town as with a capture: it stops the countdown of a player left without towns, loses its capitol if the player already has one, and shows its area to the player. Errors for heroes and for players that are not in the game.
 
 - param `object`: [`MapObject`](MapObject.md) — Map object whose owner changes, such as a town, mine or dwelling. Heroes are rejected.
 - param `owner`: `integer` — New owner: a player still in the game, or the neutral player to make the object unowned.
@@ -257,6 +257,18 @@ Places an aggressive wandering monster that grows every week and may flee, like 
 - param `z`: `integer` — Level, 0 for the surface.
 
 - returns [`MapObject`](MapObject.md) — The new monster.
+
+### createTown
+
+Places a new town and lets every player know about it. The town gets what a town placed by the map gets: buildings, mage guild spells, a name, a garrison and creatures to hire for one week. An owner gets the town as with a capture: it stops the countdown of a player left without towns, loses its capitol if the owner already has one, and shows its area to the owner. Errors when the faction has no town, when a tile of the town is outside the map, occupied or holds the grail, on water and rock, for a player that is not in the game, for a building the faction does not have, and for more than 7 garrison stacks or a stack without units.
+
+- param `faction`: `string` — Faction of the town, as returned by Faction:getJsonKey, e.g. 'core:necropolis'; the mod scope may be omitted.
+- param `x`: `integer`
+- param `y`: `integer`
+- param `z`: `integer` — Level, 0 for the surface. The position is the gate of the town.
+- param `options`: [`TownOptions?`](TownOptions.md) — Owner, buildings, garrison and name of the town; nil for the defaults of a town placed by the map.
+
+- returns [`TownInstance`](TownInstance.md) — The new town.
 
 ### resetObject
 

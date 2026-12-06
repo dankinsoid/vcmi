@@ -1342,6 +1342,46 @@ function Map:paintSurface(game, server, object, hero)
 	})
 end
 
+function Map:createTowns(game, server, object, hero)
+	local default = server:createTown("castle", 20, 20, 0)
+	local citadel = default:getFaction():getBuildingByName("citadel")
+	local owned = server:createTown("core:necropolis", 30, 20, 0, {
+		owner = hero:getOwner(),
+		buildings = {citadel, 30},
+		name = "Scripted",
+	})
+	local guarded = server:createTown("tower", 20, 30, 0, {
+		garrison = {{creature = LIBRARY:getCreatureByName("pikeman"), count = 5}},
+	})
+	local empty = server:createTown("tower", 30, 30, 0, {garrison = {}})
+	server:setMapVariable("towns", {default:getId(), owned:getId(), guarded:getId(), empty:getId()})
+end
+
+function Map:rejectTowns(game, server, object, hero)
+	local pikeman = LIBRARY:getCreatureByName("pikeman")
+	local eight = {}
+	for i = 1, 8 do
+		eight[i] = {creature = pikeman, count = 1}
+	end
+	server:setMapVariable("townErrors", {
+		try(server, "createTown", "noSuchFaction", 20, 20, 0),
+		try(server, "createTown", "neutral", 20, 20, 0),
+		try(server, "createTown", "castle", 7, 7, 0),
+		try(server, "createTown", "castle", 20, 20, 0, {owner = 100}),
+		try(server, "createTown", "castle", 20, 20, 0, {buildings = {150}}),
+		try(server, "createTown", "castle", 20, 20, 0, {garrison = eight}),
+		try(server, "createTown", "castle", 20, 20, 0, {garrison = {{pikeman, 5}}}),
+	})
+end
+
+function Map:captureTown(game, server, object, hero)
+	server:setOwner(game:getTownByObject(object), hero:getOwner())
+end
+
+function Map:giveTownToBlue(game, server, object, hero)
+	server:setOwner(game:getTownByObject(object), ENUM.PlayerColor.blue)
+end
+
 function Map:setOwners(game, server, object, hero)
 	local town = game:getTownByObject(object)
 	server:setMapVariable("ownerErrors", {
@@ -1668,4 +1708,90 @@ TEST_F(MapScriptWriteTest, setsTerrainRoadsAndRivers)
 	ASSERT_EQ(errors.size(), expected.size()) << "the handler must run to the end";
 	for(size_t i = 0; i < expected.size(); ++i)
 		EXPECT_NE(errors.at(i).String().find(expected.at(i)), std::string::npos) << "call " << i << ": " << errors.at(i).String();
+}
+
+TEST_F(MapScriptWriteTest, createsTownsWithOptions)
+{
+	auto builder = MapScriptTest::baseMap(EMapFormat::SOD, WRITE_MAP_SCRIPT);
+	builder.playerActive(PlayerColor(1)).hero({5, 30, 0}, HeroTypeID(1), PlayerColor(1));
+	startGame(std::move(builder));
+
+	run("createTowns", hero);
+
+	const auto & ids = variable("towns").Vector();
+	ASSERT_EQ(ids.size(), 4u) << "the handler must run to the end";
+	std::vector<const CGTownInstance *> towns;
+	for(const auto & id : ids)
+		towns.push_back(gameState()->getTown(ObjectInstanceID(id.Integer())));
+	for(const auto * town : towns)
+		ASSERT_NE(town, nullptr);
+
+	EXPECT_EQ(towns.at(0)->getFactionID(), FactionID::CASTLE);
+	EXPECT_EQ(towns.at(0)->getOwner(), PlayerColor::NEUTRAL);
+	EXPECT_TRUE(towns.at(0)->hasBuilt(BuildingID::VILLAGE_HALL));
+
+	EXPECT_EQ(towns.at(1)->getFactionID(), FactionID::NECROPOLIS);
+	EXPECT_EQ(towns.at(1)->getOwner(), PLAYER);
+	for(BuildingID building : {BuildingID::FORT, BuildingID::CITADEL, BuildingID::DWELL_LVL_1})
+		EXPECT_TRUE(towns.at(1)->hasBuilt(building)) << building.getNum();
+	EXPECT_EQ(MetaString::createFromTextID(towns.at(1)->getNameTextID()).toString(gameState()->getMap().texts.get()), "Scripted");
+
+	EXPECT_EQ(towns.at(2)->stacksCount(), 1);
+	EXPECT_EQ(towns.at(2)->getStackCount(SlotID(0)), 5);
+	EXPECT_EQ(towns.at(3)->stacksCount(), 0);
+}
+
+TEST_F(MapScriptWriteTest, rejectsTownsThatCanNotBeCreated)
+{
+	auto builder = MapScriptTest::baseMap(EMapFormat::SOD, WRITE_MAP_SCRIPT);
+	builder.terrain({7, 7, 0}, TerrainId::WATER);
+	startGame(std::move(builder));
+	const size_t objectsBefore = gameState()->getMap().getObjects().size();
+
+	run("rejectTowns", hero);
+
+	const auto & errors = variable("townErrors").Vector();
+	const std::vector<std::string> expected = {
+		"faction 'noSuchFaction' has no town",
+		"faction 'neutral' has no town",
+		"towns need passable land",
+		"is neither neutral nor a player in the game",
+		"the faction has no building 150",
+		"at most 7 fit",
+		"invalid garrison stack",
+	};
+	ASSERT_EQ(errors.size(), expected.size()) << "the handler must run to the end";
+	for(size_t i = 0; i < expected.size(); ++i)
+		EXPECT_NE(errors.at(i).String().find(expected.at(i)), std::string::npos) << "call " << i << ": " << errors.at(i).String();
+	EXPECT_EQ(gameState()->getMap().getObjects().size(), objectsBefore) << "rejected calls place nothing";
+}
+
+TEST_F(MapScriptWriteTest, setOwnerGivesTownsAsACapture)
+{
+	auto builder = MapScriptTest::baseMap(EMapFormat::SOD, WRITE_MAP_SCRIPT);
+	builder.playerActive(PlayerColor(1)).hero({5, 30, 0}, HeroTypeID(1), PlayerColor(1));
+	builder.town({10, 10, 0}, FactionID::CASTLE, PLAYER);
+	builder.town({28, 20, 0}, FactionID::CASTLE, PlayerColor::NEUTRAL);
+	startGame(std::move(builder));
+
+	auto towns = findAll<CGTownInstance>();
+	ASSERT_EQ(towns.size(), 2u);
+	auto * owned = towns.at(0)->getOwner() == PLAYER ? towns.at(0) : towns.at(1);
+	auto * neutral = owned == towns.at(0) ? towns.at(1) : towns.at(0);
+	gameHandler->buildStructureForced(owned->id, BuildingID::CAPITOL);
+	gameHandler->buildStructureForced(neutral->id, BuildingID::CAPITOL);
+	ASSERT_FALSE(gameState()->isVisibleFor(neutral->visitablePos(), PLAYER));
+
+	run("captureTown", neutral);
+
+	EXPECT_EQ(neutral->getOwner(), PLAYER);
+	EXPECT_FALSE(neutral->hasCapitol()) << "a player keeps one capitol";
+	EXPECT_TRUE(owned->hasCapitol());
+	EXPECT_TRUE(gameState()->isVisibleFor(neutral->visitablePos(), PLAYER));
+
+	gameState()->players.at(PlayerColor(1)).daysWithoutCastle = 6;
+	run("giveTownToBlue", neutral);
+
+	EXPECT_EQ(neutral->getOwner(), PlayerColor(1));
+	EXPECT_FALSE(gameState()->players.at(PlayerColor(1)).daysWithoutCastle.has_value()) << "the loss countdown stops";
 }

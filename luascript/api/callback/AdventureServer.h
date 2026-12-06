@@ -32,6 +32,7 @@ namespace scripting::api
 
 struct LuaMetaString;
 struct LuaComponent;
+struct LuaTownOptions;
 
 class AdventureServerProxy : public RawPointerWrapper<IGameEventCallback, AdventureServerProxy>
 {
@@ -80,6 +81,7 @@ public:
 
 	static const CGObjectInstance * createObject(IGameEventCallback & object, const std::string & type, const std::string & subtype, int32_t x, int32_t y, int32_t z);
 	static const CGObjectInstance * createWanderingMonster(IGameEventCallback & object, const Creature & creature, int32_t count, int32_t x, int32_t y, int32_t z);
+	static const CGTownInstance * createTown(IGameEventCallback & object, const std::string & faction, int32_t x, int32_t y, int32_t z, const std::optional<LuaTownOptions> & options);
 	static void resetObject(IGameEventCallback & object, const CGObjectInstance & target);
 	static int setTerrain(IGameEventCallback & object, const std::vector<int3> & tiles, const std::string & terrain);
 	static int setRoad(IGameEventCallback & object, const std::vector<int3> & tiles, const std::optional<std::string> & road);
