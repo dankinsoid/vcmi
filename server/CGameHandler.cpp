@@ -4684,7 +4684,6 @@ std::shared_ptr<CGObjectInstance> CGameHandler::createNewObject(const int3 & vis
 	auto & handler = LIBRARY->objtypeh->getHandlerFor(objectID, subID);
 
 	auto o = handler.create(&gameInfo(), nullptr);
-	handler.configureObject(o.get(), *randomizer);
 	assert(o->ID == objectID);
 	gs->getMap().generateUniqueInstanceName(o.get());
 
@@ -4704,6 +4703,8 @@ std::shared_ptr<CGObjectInstance> CGameHandler::createNewObject(const int3 & vis
 	else
 		o->setAnchorPos(visitablePosition);
 
+	// a town picks its appearance by the terrain under its position
+	handler.configureObject(o.get(), *randomizer);
 	return o;
 }
 
