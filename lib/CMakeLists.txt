@@ -555,6 +555,7 @@ set(lib_MAIN_HEADERS
 	callback/IGameActionCallback.h
 	callback/CGameInfoCallback.h
 	callback/IGameEventCallback.h
+	callback/TownCreationOptions.h
 	callback/IGameEventsReceiver.h
 	callback/IGameInfoCallback.h
 	callback/IGameRandomizer.h

@@ -27,6 +27,7 @@ struct InfoWindow;
 struct TeleportDialog;
 struct BlockingDialog;
 struct StackLocation;
+struct TownCreationOptions;
 
 class CStackBasicDescriptor;
 class ResourceSet;
@@ -84,6 +85,9 @@ public:
 	virtual const CGObjectInstance * createObject(const int3 & visitablePosition, MapObjectID type, MapObjectSubID subtype) = 0;
 	/// Places an aggressive wandering monster that grows weekly, with the checks of createObject
 	virtual const CGObjectInstance * createWanderingMonster(const int3 & visitablePosition, CreatureID creature, int unitSize) = 0;
+	/// Places a town initialized as a map town and gives it to the owner as a capture does. Throws
+	/// std::runtime_error if the options are invalid or the town does not fit there
+	virtual const CGTownInstance * createTown(const TownCreationOptions & options) = 0;
 	/// Generates new rewards and guards of an object configured by its type and forgets its visitors
 	virtual void resetRewardableObject(ObjectInstanceID object) = 0;
 	/// Removes built buildings from a town, without counting them as the town's daily demolition

@@ -86,6 +86,7 @@ public:
 	void createBoat(const int3 &, BoatId, PlayerColor) override {}
 	const CGObjectInstance * createObject(const int3 &, MapObjectID, MapObjectSubID) override { return nullptr; }
 	const CGObjectInstance * createWanderingMonster(const int3 &, CreatureID, int) override { return nullptr; }
+	const CGTownInstance * createTown(const TownCreationOptions &) override { return nullptr; }
 	void resetRewardableObject(ObjectInstanceID) override {}
 	void razeBuildings(ObjectInstanceID, const std::set<BuildingID> &) override {}
 	int changeTerrain(const std::vector<int3> &, TerrainId) override { return 0; }

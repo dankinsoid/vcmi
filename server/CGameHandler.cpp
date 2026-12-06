@@ -43,6 +43,7 @@
 #include "../lib/battle/BattleInfo.h"
 #include "../lib/bonuses/BonusParameters.h"
 #include "../lib/callback/GameRandomizer.h"
+#include "../lib/callback/TownCreationOptions.h"
 #include "../lib/campaign/CampaignState.h"
 
 #include "../lib/entities/ResourceTypeHandler.h"
@@ -102,6 +103,7 @@
 #include "../lib/serializer/CSaveFile.h"
 
 #include "../lib/spells/CSpell.h"
+#include "../lib/spells/CSpellHandler.h"
 
 #include <vstd/RNG.h>
 #include <vstd/CLoggerBase.h>
@@ -4828,6 +4830,138 @@ const CGObjectInstance * CGameHandler::createWanderingMonster(const int3 & visit
 	const auto & handler = LIBRARY->objtypeh->getHandlerFor(Obj::MONSTER, creature);
 	checkNewObjectPlacement("createWanderingMonster: " + creature.toCreature()->getJsonKey() + " at " + visitablePosition.toString(), handler, visitablePosition);
 	return placeWanderingMonster(visitablePosition, creature, unitSize).get();
+}
+
+namespace
+{
+/// Builds the building, then each requirement that is not built yet; of alternatives, the first one
+void addBuildingWithRequirements(CGTownInstance & town, BuildingID building)
+{
+	if(town.hasBuilt(building))
+		return;
+
+	town.addBuilding(building);
+	const auto hasBuilt = [&town](const BuildingID & id){ return town.hasBuilt(id); };
+	for(auto requirements = town.genBuildingRequirements(building); !requirements.test(hasBuilt); requirements = town.genBuildingRequirements(building))
+	{
+		const auto candidates = requirements.getFulfillmentCandidates(hasBuilt);
+		// noneOf can not be fulfilled by building more
+		if(candidates.empty())
+			return;
+		addBuildingWithRequirements(town, candidates.front());
+	}
+}
+
+/// Builds the automatic buildings whose requirements hold, as CGameHandler::buildStructure does
+void addAutomaticBuildings(CGTownInstance & town)
+{
+	const auto hasBuilt = [&town](const BuildingID & id){ return town.hasBuilt(id); };
+	for(bool added = true; added;)
+	{
+		added = false;
+		for(const auto & [id, building] : town.getTown()->buildings)
+		{
+			if(building->mode == CBuilding::BUILD_AUTO && !town.hasBuilt(id) && town.genBuildingRequirements(id).test(hasBuilt))
+			{
+				town.addBuilding(id);
+				added = true;
+			}
+		}
+	}
+}
+}
+
+const CGTownInstance * CGameHandler::createTown(const TownCreationOptions & options)
+{
+	const int3 & position = options.visitablePosition;
+	if(!options.faction.hasValue() || options.faction.getNum() >= LIBRARY->townh->size() || !options.faction.toFaction()->hasTown())
+		throw std::runtime_error("createTown: faction " + std::to_string(options.faction.getNum()) + " has no town");
+
+	const CTown & townType = *options.faction.toFaction()->getTown();
+	const std::string description = "createTown: " + options.faction.toFaction()->getJsonKey() + " at " + position.toString();
+
+	if(!gameState().isInTheMap(position))
+		throw std::runtime_error(description + ": position is outside the map");
+	const TerrainTile & visitableTile = gameState().getMap().getTile(position);
+	if(!visitableTile.isLand() || !visitableTile.getTerrain()->isPassable())
+		throw std::runtime_error(description + ": towns need passable land, not " + visitableTile.getTerrain()->getJsonKey());
+
+	if(options.owner != PlayerColor::NEUTRAL && (!options.owner.isValidPlayer() || gameInfo().getPlayerStatus(options.owner) != EPlayerStatus::INGAME))
+		throw std::runtime_error(description + ": owner " + std::to_string(options.owner.getNum()) + " is neither neutral nor a player in the game");
+
+	if(options.buildings)
+		for(const auto & building : *options.buildings)
+			if(building == BuildingID::DEFAULT || !townType.buildings.count(building) || !townType.buildings.at(building))
+				throw std::runtime_error(description + ": the faction has no building " + std::to_string(building.getNum()));
+
+	if(options.garrison)
+	{
+		if(options.garrison->size() > GameConstants::ARMY_SIZE)
+			throw std::runtime_error(description + ": " + std::to_string(options.garrison->size()) + " garrison stacks, at most " + std::to_string(GameConstants::ARMY_SIZE) + " fit");
+		for(const auto & [creature, count] : *options.garrison)
+			if(!creature.hasValue() || creature.getNum() >= LIBRARY->creh->size() || count < 1)
+				throw std::runtime_error(description + ": invalid garrison stack of " + std::to_string(count) + " units of creature " + std::to_string(creature.getNum()));
+	}
+
+	auto town = std::dynamic_pointer_cast<CGTownInstance>(createNewObject(position, Obj::TOWN, options.faction));
+	assert(town);
+
+	// the owner decides the starting tavern and the neutral garrison; the OWNER pack hands the town over after NewObject
+	town->tempOwner = options.owner;
+	for(const auto & spell : LIBRARY->spellh->getDefaultAllowed())
+		town->possibleSpells.push_back(spell);
+
+	if(options.buildings)
+	{
+		for(const auto & building : *options.buildings)
+			addBuildingWithRequirements(*town, building);
+		addAutomaticBuildings(*town);
+	}
+	else
+		town->addBuilding(BuildingID::DEFAULT);
+	gs->initTown(*town, getRandomGenerator());
+
+	std::set<std::string> usedNames;
+	for(const auto & townID : gameState().getMap().getAllTowns())
+		usedNames.insert(gameInfo().getTown(townID)->getNameTextID());
+	town->setNameTextId(gs->pickTownName(options.faction, usedNames, getRandomGenerator()));
+
+	if(options.garrison)
+		for(size_t slot = 0; slot < options.garrison->size(); ++slot)
+			town->putStack(SlotID(slot), std::make_unique<CStackInstance>(&gameInfo(), options.garrison->at(slot).first, options.garrison->at(slot).second));
+
+	town->initObj(*randomizer);
+	if(options.garrison && options.garrison->empty())
+		town->clearSlots();
+
+	// a week of growth, as a dwelling built in an existing town gets
+	for(auto & [available, creatures] : town->creatures)
+		if(!creatures.empty())
+			available = creatures.front().toCreature()->getGrowth();
+
+	town->tempOwner = PlayerColor::NEUTRAL;
+	// initObj picked the picture of the buildings, which may differ in size and gate offset
+	town->setAnchorPos(position + town->getVisitableOffset());
+	if(auto problem = findPlacementProblem(*town->appearance, position))
+		throw std::runtime_error(description + ": " + *problem);
+
+	NewObject newObjectPack;
+	newObjectPack.newObject = town;
+	newObjectPack.initiator = PlayerColor::NEUTRAL;
+	sendAndApply(newObjectPack);
+
+	if(options.name)
+	{
+		ChangeTownName namePack;
+		namePack.tid = town->id;
+		namePack.name = *options.name;
+		sendAndApply(namePack);
+	}
+
+	if(options.owner.isValidPlayer())
+		town->onTownCaptured(*this, options.owner);
+
+	return town.get();
 }
 
 void CGameHandler::createBoat(const int3 & visitablePosition, BoatId type, PlayerColor initiator)

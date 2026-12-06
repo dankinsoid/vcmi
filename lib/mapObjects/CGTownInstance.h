@@ -203,6 +203,8 @@ public:
 
 	void mergeGarrisonOnSiege(IGameEventCallback & gameEvents) const; // merge garrison into army of visiting hero
 	void removeCapitols(IGameEventCallback & gameEvents, const PlayerColor & owner) const;
+	/// Gives the town to a player as a capture does: razes a second capitol, sends the OWNER pack, reveals the area
+	void onTownCaptured(IGameEventCallback & gameEvents, const PlayerColor & winner) const;
 	void clearArmy(IGameEventCallback & gameEvents) const;
 	void addHeroToStructureVisitors(IGameEventCallback & gameEvents, const CGHeroInstance *h, si64 structureInstanceID) const; //hero must be visiting or garrisoned in town
 	void deleteTownBonus(BuildingID bid);
@@ -250,7 +252,6 @@ private:
 	void setTownHero(ObjectInstanceID & slot, CGHeroInstance * hero, bool garrisoned);
 	FactionID randomizeFaction(vstd::RNG & rand);
 	void setOwner(IGameEventCallback & gameEvents, const PlayerColor & owner) const;
-	void onTownCaptured(IGameEventCallback & gameEvents, const PlayerColor & winner) const;
 	int getDwellingBonus(const std::vector<CreatureID>& creatureIds, const std::vector<const CGObjectInstance* >& dwellings) const;
 	bool townEnvisagesBuilding(BuildingSubID::EBuildingSubID bid) const;
 	void initializeConfigurableBuildings(IGameRandomizer & gameRandomizer);
