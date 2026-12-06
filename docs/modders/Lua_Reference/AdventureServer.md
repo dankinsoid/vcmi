@@ -4,7 +4,7 @@ The authoritative adventure-map mutation interface. Available only to scripts ru
 
 ### setMapVariable
 
-Stores a named value that persists in the save file and can be read back later with Game:getMapVariable. Use it to remember progress across visits, such as whether a one-time reward was already handed out.
+Stores a named value that persists in the save file and can be read back later with Game:getMapVariable. Use it to remember progress across visits, such as whether a one-time reward was already handed out. Variables belong to the calling script: the map script and each mod see only their own.
 
 - param `name`: `string` — Name of the variable to store under.
 - param `value`: `any` — Value to store; any value that survives as JSON - number, string, boolean, or a table of those. Overwrites any previous value.

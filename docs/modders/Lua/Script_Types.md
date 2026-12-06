@@ -19,8 +19,9 @@ Every script is declared in the `scripts` section of a mod. `implements` selects
 - [Battle Event Scripts](Battle_Event_Scripts.md) - `"implements" : "battleEvent"`, a reaction to events happening to a unit in battle, such as Fire Shield or Death Stare
 - [Damage Calculator Script](Damage_Calculator_Script.md) - `"implements" : "damageCalculator"`, attack damage calculation. One instance handles the game, and mods change its rules with patches
 - [Battle Action Scripts](Battle_Action_Scripts.md) - `"implements" : "battleAction"`, the rules of a battle action of a unit, such as the built-in `core:heal`
+- [Adventure Event Scripts](Adventure_Event_Scripts.md) - `"implements" : "adventureEvent"`, a reaction to adventure map events in every game played with the mod, such as the start of a day or a visit of a map object
 
-A script carried by a map is not declared in a mod; see [Map Script Hooks](Map_Script_Hooks.md) for the functions the engine calls in it.
+A script carried by a map is not declared in a mod; see [Map Script Hooks](Map_Script_Hooks.md) for the functions the engine calls in it. Adventure event scripts of mods receive the same hooks.
 
 ## Script globals
 
@@ -45,7 +46,7 @@ Fields every script declares, whatever its type:
 - `patches` - sources applied over the base script in list order. Declare an empty list to allow other mods to append patches
 - `schema` - json schema for script parameters. Validation errors identify the entity with invalid parameters. Use an empty, closed schema when the script takes no parameters
 
-A `damageCalculator` or `battleAction` script has no additional fields and is not shown to the player.
+A `damageCalculator` or `battleAction` script has no additional fields and is not shown to the player. An `adventureEvent` script declares its `parameters`, see [Adventure Event Scripts](Adventure_Event_Scripts.md).
 
 Fields a `battleEvent` script declares on top of those:
 
@@ -60,7 +61,7 @@ All script types share one namespace. Use the local name within the same scope o
 
 ## Parameters
 
-Parameters configure one script instance and are available as fields of `self`. Spell parameters are declared by the spell; battle event parameters are declared by the bonus. `schema` and `stringRegistrations` apply to both:
+Parameters configure one script instance and are available as fields of `self`. Spell parameters are declared by the spell; battle event parameters are declared by the bonus; adventure event parameters are declared by the script itself. `schema` and `stringRegistrations` apply to both:
 
 ```json
 "deathStare" : {
@@ -148,4 +149,4 @@ end
 
 The identifier is formed from the entity and the parameter name, such as `creatures.<mod>.<creature>.bonus.battleCry.message` for a creature ability or `spell.<mod>.<spell>.<effect>.<parameter>` for a spell effect. Translators find these strings in the mod's exported translation.
 
-Only creature and artifact abilities given as a named object, and spell effects, can register strings. Other sources, such as secondary skills, map objects or `eventParameters` of `attachBattleEvent`, log a warning and pass the text through untranslated; use an `@` reference there. A spell effect has one identifier for all spell levels, so its text must be the same on every level.
+Only creature and artifact abilities given as a named object, spell effects and adventure event scripts can register strings. Other sources, such as secondary skills, map objects or `eventParameters` of `attachBattleEvent`, log a warning and pass the text through untranslated; use an `@` reference there. A spell effect has one identifier for all spell levels, so its text must be the same on every level.

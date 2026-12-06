@@ -65,7 +65,7 @@ void IGameInfoCallbackProxy::registerMethods(MethodRegistrar & R)
 			{"name", "string", "Name of the variable to read, as stored with AdventureServer:setMapVariable."}
 		},
 		{"any", "The stored value, or nil when nothing was ever stored under that name."},
-		"Reads back a named value saved earlier with AdventureServer:setMapVariable by the same script. "
+		"Reads back a named value saved earlier with AdventureServer:setMapVariable. "
 		"Values survive saving and loading, so this is how a script remembers state between visits. "
 		"Variables belong to the calling script: the map script and each mod see only their own.");
 	R.cfunction<&IGameInfoCallbackProxy::hasMapVariable>("hasMapVariable",

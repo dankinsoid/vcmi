@@ -41,7 +41,7 @@ Returns the current game difficulty level.
 
 ### getMapVariable
 
-Reads back a named value saved earlier with AdventureServer:setMapVariable. Values survive saving and loading, so this is how a script remembers state between visits.
+Reads back a named value saved earlier with AdventureServer:setMapVariable. Values survive saving and loading, so this is how a script remembers state between visits. Variables belong to the calling script: the map script and each mod see only their own.
 
 - param `name`: `string` — Name of the variable to read, as stored with AdventureServer:setMapVariable.
 
@@ -49,7 +49,7 @@ Reads back a named value saved earlier with AdventureServer:setMapVariable. Valu
 
 ### hasMapVariable
 
-Checks whether a named map variable has ever been set, which lets a script tell "unset" apart from a stored value of 0 or false.
+Checks whether a variable of the calling script has ever been set, which lets a script tell "unset" apart from a stored value of 0 or false.
 
 - param `name`: `string` — Name of the variable to check.
 

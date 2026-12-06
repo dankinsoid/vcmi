@@ -1,6 +1,6 @@
 # Map Script Hooks
 
-A map may carry a Lua script, `script.lua` inside a `.vmap` or a script converted from a HotA map. Besides the handlers that map objects and events name, the script may define functions with fixed names that the engine calls on adventure map events. A script without such a function is skipped for that event.
+A map may carry a Lua script, `script.lua` inside a `.vmap` or a script converted from a HotA map. Besides the handlers that map objects and events name, the script may define functions with fixed names that the engine calls on adventure map events. A script without such a function is skipped for that event. [Adventure event scripts](Adventure_Event_Scripts.md) of mods receive the same hooks after the map script.
 
 All hooks run on the server. Each receives `game` ([Game](../Lua_Reference/Game.md)) and `server` ([AdventureServer](../Lua_Reference/AdventureServer.md)) after `self`, the table the script returns.
 

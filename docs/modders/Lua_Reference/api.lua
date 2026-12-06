@@ -36,7 +36,7 @@ local ActionPreview = {}
 ---@class AdventureServer
 local AdventureServer = {}
 
----Stores a named value that persists in the save file and can be read back later with Game:getMapVariable. Use it to remember progress across visits, such as whether a one-time reward was already handed out.
+---Stores a named value that persists in the save file and can be read back later with Game:getMapVariable. Use it to remember progress across visits, such as whether a one-time reward was already handed out. Variables belong to the calling script: the map script and each mod see only their own.
 ---@param name string # Name of the variable to store under.
 ---@param value any # Value to store; any value that survives as JSON - number, string, boolean, or a table of those. Overwrites any previous value.
 function AdventureServer:setMapVariable(name, value) end
@@ -1531,12 +1531,12 @@ function Game:getCalendar() end
 ---@return Difficulty # Current game difficulty; compare against ENUM.Difficulty (pawn..king).
 function Game:getDifficulty() end
 
----Reads back a named value saved earlier with AdventureServer:setMapVariable. Values survive saving and loading, so this is how a script remembers state between visits.
+---Reads back a named value saved earlier with AdventureServer:setMapVariable. Values survive saving and loading, so this is how a script remembers state between visits. Variables belong to the calling script: the map script and each mod see only their own.
 ---@param name string # Name of the variable to read, as stored with AdventureServer:setMapVariable.
 ---@return any # The stored value, or nil when nothing was ever stored under that name.
 function Game:getMapVariable(name) end
 
----Checks whether a named map variable has ever been set, which lets a script tell "unset" apart from a stored value of 0 or false.
+---Checks whether a variable of the calling script has ever been set, which lets a script tell "unset" apart from a stored value of 0 or false.
 ---@param name string # Name of the variable to check.
 ---@return boolean # True when a value has been stored under that name.
 function Game:hasMapVariable(name) end
