@@ -1012,6 +1012,8 @@ bool Nullkiller::executeTask(const Goals::TTask & task)
 	aiGw->waitTillFree();
 
 	makingTurnInterruption.interruptionPoint();
+	if(aiGw->ownGameOver)
+		throw InterruptionRequestedException();
 	logAi->debug("Trying to realize %s (value %2.3f)", taskDescr, task->priority);
 
 	try

@@ -91,6 +91,9 @@ public:
 	ObjectInstanceID selectedObject;
 	/// result of the last adventure spell cast request, set before a waiting caller is released
 	std::atomic<bool> lastAdventureCastSucceeded = true;
+	/// Set when the game ends for this player. A colour brought back into the game gets a new gateway,
+	/// while this one may still run the turn of the old game and must send nothing more
+	std::atomic<bool> ownGameOver = false;
 
 	std::unique_ptr<Nullkiller> nullkiller;
 

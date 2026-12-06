@@ -215,6 +215,7 @@ void AIGateway::gameOver(PlayerColor player, const EVictoryLossCheckResult & vic
 			logAi->debug("AIGateway: Player %d (%s) lost. It's me. What a disappointment! :(", player, player.toString());
 		}
 
+		ownGameOver = true;
 		nullkiller->makingTurnInterruption.interruptThread();
 	}
 }
@@ -1527,7 +1528,7 @@ void AIGateway::endTurn()
 	// a battle that took the last hero may still be finishing, and the defeat is reported only after it
 	waitTillFree();
 
-	if(cc->getPlayerStatus(playerID) != EPlayerStatus::INGAME)
+	if(ownGameOver || cc->getPlayerStatus(playerID) != EPlayerStatus::INGAME)
 	{
 		logAi->info("Ending turn is not needed because we already lost");
 		return;
@@ -1537,7 +1538,7 @@ void AIGateway::endTurn()
 	{
 		cc->endTurn();
 	}
-	while(status.haveTurn()); //for some reasons, our request may fail -> stop requesting end of turn only after we've received a confirmation that it's over
+	while(status.haveTurn() && !ownGameOver); //for some reasons, our request may fail -> stop requesting end of turn only after we've received a confirmation that it's over
 
 	logGlobal->info("Player %d (%s) ended turn", playerID, playerID.toString());
 }
