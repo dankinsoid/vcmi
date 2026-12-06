@@ -30,6 +30,7 @@ public:
 	std::unique_ptr<Pool> createPoolInstance(const Environment * ENV) const override;
 
 	std::unique_ptr<MapEventDispatcher> createMapScriptDispatcher(CGameState & gs, bool runInit) const override;
+	std::vector<std::unique_ptr<AdventureEventDispatcher>> createAdventureEventDispatchers(CGameState & gs) const override;
 
 	void exportDocs(const boost::filesystem::path & outDir) const override;
 

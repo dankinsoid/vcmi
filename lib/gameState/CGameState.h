@@ -76,6 +76,8 @@ class DLL_LINKAGE CGameState : public CNonConstInfoCallback, public Serializeabl
 	std::unique_ptr<scripting::Pool> scriptingPool;
 	/// Runs the map's converted event script; null when the map has no event system. Server-only, rebuilt on load.
 	std::unique_ptr<scripting::MapEventDispatcher> mapEventDispatcher;
+	/// One per `adventureEvent` script of the active mods. Server-only, rebuilt on load.
+	std::vector<std::unique_ptr<scripting::AdventureEventDispatcher>> modEventDispatchers;
 
 	/// Bonus nodes of special terrains, created on first use. Not serialized - heroes reattach on load
 	std::map<BattleField, std::unique_ptr<CBonusSystemNode>> specialTerrainNodes;
@@ -214,7 +216,7 @@ public:
 	const Environment & getScriptingEnvironment() const { return *scriptingEnvironment; }
 	/// Null when the map has no event script - callers must check.
 	scripting::MapEventDispatcher * getMapEventDispatcher() const { return mapEventDispatcher.get(); }
-	/// Dispatchers that receive the hooks of adventure map scripts, in the order they run.
+	/// Dispatchers that receive the hooks of adventure map scripts, in the order they run: the map script, then mod scripts.
 	std::vector<scripting::AdventureEventDispatcher *> getEventDispatchers() const;
 
 	/// Writes map header and start info, in form used by lobby when saved game is selected

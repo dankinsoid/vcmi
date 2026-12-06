@@ -21,6 +21,7 @@ class ScriptService;
 namespace scripting
 {
 
+class AdventureEventDispatcher;
 class MapEventDispatcher;
 
 using BattleCb = Environment::BattleCb;
@@ -60,6 +61,9 @@ public:
 
 	/// Builds the dispatcher for the game's map event script, or nullptr if the map has none
 	virtual std::unique_ptr<MapEventDispatcher> createMapScriptDispatcher(CGameState & gs, bool runInit) const = 0;
+
+	/// Builds one dispatcher per `adventureEvent` script of the active mods, ordered by script identifier
+	virtual std::vector<std::unique_ptr<AdventureEventDispatcher>> createAdventureEventDispatchers(CGameState & gs) const = 0;
 
 	/// Writes Markdown and Lua Language Server reference files describing every exposed API type into the given output directory
 	virtual void exportDocs(const boost::filesystem::path & outDir) const = 0;

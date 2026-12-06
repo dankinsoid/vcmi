@@ -108,4 +108,10 @@ bool LuaHookDispatcher<Interface>::resumeCoroutine(IGameEventCallback & server, 
 template class LuaHookDispatcher<AdventureEventDispatcher>;
 template class LuaHookDispatcher<MapEventDispatcher>;
 
+LuaAdventureEventDispatcher::LuaAdventureEventDispatcher(const LuaScriptInstance * script, const Environment * env, const JsonNode & parameters)
+	: LuaHookDispatcher(std::shared_ptr<const LuaScriptInstance>(std::shared_ptr<void>(), script), env)
+{
+	context->callFunction<void>("setParameters", parameters);
+}
+
 }

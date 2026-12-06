@@ -20,7 +20,8 @@ namespace scripting
 
 LuaScriptInstance::LuaScriptInstance(const LuaModule & host, const CResourceHandler & filesystem,
 	const std::string & baseScope, const ScriptPath & basePath,
-	const std::vector<std::pair<std::string, std::string>> & patches)
+	const std::vector<std::pair<std::string, std::string>> & patches,
+	const std::vector<std::string> & builtinLayers)
 	: host(host)
 	, baseModScope(baseScope)
 	, baseSourcePath(basePath.getName())
@@ -28,6 +29,8 @@ LuaScriptInstance::LuaScriptInstance(const LuaModule & host, const CResourceHand
 	loadLayer(filesystem, baseScope, basePath);
 	for (const auto & [scope, path] : patches)
 		loadLayer(filesystem, scope, path);
+	for(const auto & name : builtinLayers)
+		loadLayer(filesystem, ModScope::scopeBuiltin(), name);
 }
 
 LuaScriptInstance::LuaScriptInstance(const LuaModule & host, const std::string & baseScope, std::string sourceText,

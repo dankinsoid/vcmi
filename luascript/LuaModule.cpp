@@ -10,6 +10,7 @@
 #include "StdInc.h"
 #include "LuaModule.h"
 
+#include "LuaAdventureEventDispatcher.h"
 #include "LuaMapEventDispatcher.h"
 #include "LuaScriptFactory.h"
 #include "LuaScriptInstance.h"
@@ -53,6 +54,17 @@ std::unique_ptr<MapEventDispatcher> LuaModule::createMapScriptDispatcher(CGameSt
 
 	auto instance = std::make_shared<LuaScriptInstance>(*this, ModScope::scopeMap(), gs.getMap().scriptSource, std::vector<std::string>{"mapEventRuntime"});
 	return std::make_unique<LuaMapEventDispatcher>(instance, &gs.getScriptingEnvironment(), gs.getMap(), runInit);
+}
+
+std::vector<std::unique_ptr<AdventureEventDispatcher>> LuaModule::createAdventureEventDispatchers(CGameState & gs) const
+{
+	std::vector<std::unique_ptr<AdventureEventDispatcher>> result;
+	for(const auto * description : LIBRARY->scriptTypes()->getAdventureEventScripts())
+	{
+		const auto * script = store->getAdventureEventScript(description->scriptId);
+		result.push_back(std::make_unique<LuaAdventureEventDispatcher>(script, &gs.getScriptingEnvironment(), description->parameters));
+	}
+	return result;
 }
 
 void LuaModule::exportDocs(const boost::filesystem::path & outDir) const

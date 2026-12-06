@@ -31,12 +31,21 @@ LuaScriptStore::~LuaScriptStore() = default;
 void LuaScriptStore::load(const ScriptTypeDescription & description, const CResourceHandler & filesystem)
 {
 	ScriptPath basePath = ScriptPath::builtinTODO(description.sourcePath).addPrefix("SCRIPTS/");
-	loadedScripts[description.scriptId] = std::make_unique<LuaScriptInstance>(host, filesystem, description.modScope, basePath, description.patches);
+
+	if(description.kind == ScriptKind::ADVENTURE_EVENT)
+		adventureEventScripts[description.scriptId] = std::make_unique<LuaScriptInstance>(host, filesystem, description.modScope, basePath, description.patches, std::vector<std::string>{"mapEventRuntime"});
+	else
+		loadedScripts[description.scriptId] = std::make_unique<LuaScriptInstance>(host, filesystem, description.modScope, basePath, description.patches);
 }
 
 const LuaScriptInstance * LuaScriptStore::get(const std::string & scriptId) const
 {
 	return loadedScripts.at(scriptId).get();
+}
+
+const LuaScriptInstance * LuaScriptStore::getAdventureEventScript(const std::string & scriptId) const
+{
+	return adventureEventScripts.at(scriptId).get();
 }
 
 void LuaScriptStore::registerScripts(LuaScriptPool * pool) const

@@ -36,6 +36,8 @@ ScriptKind parseKind(const std::string & name)
 		return ScriptKind::DAMAGE_CALCULATOR;
 	if(name == "battleAction")
 		return ScriptKind::BATTLE_ACTION;
+	if(name == "adventureEvent")
+		return ScriptKind::ADVENTURE_EVENT;
 
 	return ScriptKind::INVALID;
 }
@@ -74,6 +76,17 @@ const IDamageCalculatorScript * ScriptHandler::getDamageCalculator() const
 	return damageCalculator.get();
 }
 
+std::vector<const ScriptTypeDescription *> ScriptHandler::getAdventureEventScripts() const
+{
+	std::vector<const ScriptTypeDescription *> result;
+	for(const auto & description : scripts)
+		if(description.kind == ScriptKind::ADVENTURE_EVENT)
+			result.push_back(&description);
+
+	std::ranges::sort(result, {}, &ScriptTypeDescription::scriptId);
+	return result;
+}
+
 void ScriptHandler::registerFactory(std::shared_ptr<IScriptFactory> newFactory)
 {
 	factory = std::move(newFactory);
@@ -108,6 +121,26 @@ void ScriptHandler::loadObject(LibraryLoadContext & context, const std::string &
 	{
 		logMod->error("Script '%s' implements unknown kind '%s'! Script will not be loaded.", description.scriptId, data["implements"].String());
 		return;
+	}
+
+	if(description.kind == ScriptKind::ADVENTURE_EVENT)
+	{
+		description.parameters = data["parameters"];
+		if(description.parameters.isNull())
+			description.parameters.Struct();
+
+		// the hooks would run with values the script does not expect
+		if(!validateParameters(description, description.parameters, context.validator, context.resolver, description.scriptId))
+		{
+			logMod->error("Script '%s' has parameters that do not match its schema! Script will not be loaded.", description.scriptId);
+			return;
+		}
+
+		registerParameterStrings(description, description.parameters, context, TextIdentifier("scripts", scope, name));
+	}
+	else if(!data["parameters"].isNull())
+	{
+		logMod->warn("Script '%s' declares parameters, which only adventure event scripts take. They are ignored.", description.scriptId);
 	}
 
 	if(!data["description"].isNull())
@@ -153,10 +186,9 @@ void ScriptHandler::loadObject(LibraryLoadContext & context, const std::string &
 	throw std::runtime_error("Not supported");
 }
 
-void ScriptHandler::validateParameters(const ScriptTypeDescription & description, const JsonNode & parameters, JsonValidator & validator, IIdentifierResolver & resolver, const std::string & owner) const
+bool ScriptHandler::validateParameters(const ScriptTypeDescription & description, const JsonNode & parameters, JsonValidator & validator, IIdentifierResolver & resolver, const std::string & owner) const
 {
-	if(!description.parametersSchema.isNull())
-		validator.validate(parameters, description.parametersSchema, owner);
+	bool valid = description.parametersSchema.isNull() || validator.validate(parameters, description.parametersSchema, owner);
 
 	// a parameter naming an entity is resolved here purely to have it reported when it names
 	// nothing - otherwise a typo only shows up as a raw json key in the creature window
@@ -167,6 +199,8 @@ void ScriptHandler::validateParameters(const ScriptTypeDescription & description
 		if(!entityType.empty())
 			resolver.requestIdentifierIfNotNull(entityType, parameters[field], [](si32){});
 	}
+
+	return valid;
 }
 
 void ScriptHandler::prepareParameters(ScriptID scriptID, JsonNode & parameters, IIdentifierResolver & resolver) const
@@ -185,7 +219,11 @@ void ScriptHandler::prepareParameters(ScriptID scriptID, JsonNode & parameters, 
 	const ScriptTypeDescription & description = getById(scriptID);
 
 	validateParameters(description, parameters, context.validator, context.resolver, owner.get());
+	registerParameterStrings(description, parameters, context, owner);
+}
 
+void ScriptHandler::registerParameterStrings(const ScriptTypeDescription & description, JsonNode & parameters, LibraryLoadContext & context, const TextIdentifier & owner) const
+{
 	if(description.stringRegistrations.empty())
 		return;
 

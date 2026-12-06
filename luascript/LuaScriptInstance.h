@@ -37,12 +37,13 @@ public:
 		std::string identifier; ///< modScope + ':' + sourcePath, used for error reporting and chunk naming
 	};
 
-	/// Builds the chain from resource files: layer[0] is the base, layer[1..] are patches in declared order.
-	/// patches entries are (modScope, sourcePath) pairs.
+	/// Builds the chain from resource files: layer[0] is the base, layer[1..] are patches in declared order,
+	/// followed by engine-provided layers. patches entries are (modScope, sourcePath) pairs.
 	/// Failed-to-load patch layers are skipped with a logged error; failed base load leaves layers empty.
 	LuaScriptInstance(const LuaModule & host, const CResourceHandler & filesystem,
 		const std::string & baseScope, const ScriptPath & basePath,
-		const std::vector<std::pair<std::string, std::string>> & patches);
+		const std::vector<std::pair<std::string, std::string>> & patches,
+		const std::vector<std::string> & builtinLayers = {});
 
 	/// Builds a script whose base layer is source text generated at runtime
 	/// with optional engine-provided layers stacked over it

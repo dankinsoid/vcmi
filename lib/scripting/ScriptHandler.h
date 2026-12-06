@@ -26,6 +26,7 @@ public:
 	std::shared_ptr<spells::effects::Effect> createSpellEffect(ScriptID scriptID) const override;
 	std::shared_ptr<const BattleActionType> createBattleActionType(ScriptID scriptID, BattleActionID id, const ScriptedBattleActionConfig & config) const override;
 	const IDamageCalculatorScript * getDamageCalculator() const override;
+	std::vector<const ScriptTypeDescription *> getAdventureEventScripts() const override;
 
 	void prepareParameters(ScriptID scriptID, JsonNode & parameters, IIdentifierResolver & resolver) const override;
 	void prepareParameters(ScriptID scriptID, JsonNode & parameters, LibraryLoadContext & context, const TextIdentifier & owner) const override;
@@ -39,7 +40,8 @@ public:
 	void loadObject(LibraryLoadContext & context, const std::string & scope, const std::string & name, const JsonNode & data, size_t index) override;
 
 private:
-	void validateParameters(const ScriptTypeDescription & description, const JsonNode & parameters, JsonValidator & validator, IIdentifierResolver & resolver, const std::string & owner) const;
+	bool validateParameters(const ScriptTypeDescription & description, const JsonNode & parameters, JsonValidator & validator, IIdentifierResolver & resolver, const std::string & owner) const;
+	void registerParameterStrings(const ScriptTypeDescription & description, JsonNode & parameters, LibraryLoadContext & context, const TextIdentifier & owner) const;
 
 	std::shared_ptr<IScriptFactory> factory;
 	std::shared_ptr<IDamageCalculatorScript> damageCalculator;

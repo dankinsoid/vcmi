@@ -50,4 +50,12 @@ private:
 	void runWithoutPlayer(IGameEventCallback & server, const std::string & hook, Args &&... args);
 };
 
+/// Runs an `adventureEvent` script of a mod. `self` of every hook holds the declared parameters.
+class LuaAdventureEventDispatcher final : public LuaHookDispatcher<AdventureEventDispatcher>
+{
+public:
+	/// The script is owned by the script store, which outlives every game.
+	LuaAdventureEventDispatcher(const LuaScriptInstance * script, const Environment * env, const JsonNode & parameters);
+};
+
 }

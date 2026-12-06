@@ -26,6 +26,7 @@ enum class ScriptKind
 	BATTLE_EVENT,
 	DAMAGE_CALCULATOR,
 	BATTLE_ACTION,
+	ADVENTURE_EVENT,
 
 	INVALID
 };
@@ -44,6 +45,7 @@ struct ScriptTypeDescription
 	std::vector<std::string> stringRegistrations; ///< parameter fields holding translatable text
 	std::string descriptionTextID; ///< text shown to the player, empty if the script declares none
 	int priority = 0; ///< scripts reacting to the same event run from lowest to highest
+	JsonNode parameters; ///< `self` of every hook of an adventure event script, which has no entity to carry them
 
 	/// a battle event script is stateless and shared between every unit running it, so the single
 	/// instance is created on load and handed out as is. Null for every other kind

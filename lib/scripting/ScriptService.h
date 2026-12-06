@@ -77,5 +77,8 @@ public:
 	/// for how much damage an attack deals, so whoever asks for one throws.
 	virtual const IDamageCalculatorScript * getDamageCalculator() const = 0;
 
+	/// Every adventure event script, ordered by script identifier - the order their hooks run in.
+	virtual std::vector<const ScriptTypeDescription *> getAdventureEventScripts() const = 0;
+
 	virtual void registerFactory(std::shared_ptr<IScriptFactory> factory) = 0;
 };

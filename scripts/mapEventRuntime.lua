@@ -1,11 +1,13 @@
--- Runtime layer stacked over a map's event-handler table (available here as the global Base).
+-- Runtime layer stacked over the handler table of a map script or an adventureEvent mod script (available here as the global Base).
 -- Decorates the raw AdventureServer proxy with the blocking actions (showQuestion /
 -- showRewardsMessage / startBattle / grantCreatures) and drives handlers as coroutines so those
--- actions can pause the script until the player replies. Returns a {run, resume, runWithoutPlayer} driver; other lookups (e.g. init)
--- fall through to the handler table via __index.
+-- actions can pause the script until the player replies. Returns a {run, resume, runWithoutPlayer, setParameters} driver;
+-- other lookups (e.g. init) fall through to the handler table via __index.
 
 local threads = {}
 local nextId = 0
+-- self of every handler: the handler table of a map script, the declared parameters of a mod script
+local target = Base
 
 -- host is the visited object of an object visit, town is the town of a town event; both are nil for player events
 local function wrapServer(raw, player, host, town)
@@ -103,7 +105,7 @@ return setmetatable({
 		nextId = nextId + 1
 		local id = nextId
 		threads[id] = coroutine.create(function()
-			Base[handlerName](Base, game, server, extra1, extra2)
+			Base[handlerName](target, game, server, extra1, extra2)
 		end)
 		return step(id, nil)
 	end,
@@ -111,6 +113,9 @@ return setmetatable({
 		return step(id, answer)
 	end,
 	runWithoutPlayer = function(hookName, game, raw, ...)
-		Base[hookName](Base, game, wrapServerWithoutPlayer(raw, hookName), ...)
+		Base[hookName](target, game, wrapServerWithoutPlayer(raw, hookName), ...)
+	end,
+	setParameters = function(parameters)
+		target = setmetatable(parameters, {__index = Base})
 	end,
 }, {__index = Base})

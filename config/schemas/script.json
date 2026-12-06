@@ -18,6 +18,17 @@
 			}
 		},
 		{
+			"if" : {
+				"required" : [ "implements" ],
+				"properties" : {
+					"implements" : { "const" : "adventureEvent" }
+				}
+			},
+			"then" : {
+				"required" : [ "parameters" ]
+			}
+		},
+		{
 			// MOD COMPATIBILITY: remove after 1.8 release
 			"if" : {
 				"required" : [ "implements" ],
@@ -35,8 +46,8 @@
 	"properties" : {
 		"implements" : {
 			"type" : "string",
-			"enum" : [ "spellEffect", "battleEvent", "damageCalculator", "battleAction", "combatEvent" ], // MOD COMPATIBILITY: remove combatEvent after 1.8 release
-			"description" : "Which part of the game this script implements. 'spellEffect' is an effect of a spell, 'battleEvent' reacts to events that happen to a unit in battle, 'damageCalculator' decides how much damage an attack deals, 'battleAction' holds the rules of a battle action"
+			"enum" : [ "spellEffect", "battleEvent", "damageCalculator", "battleAction", "adventureEvent", "combatEvent" ], // MOD COMPATIBILITY: remove combatEvent after 1.8 release
+			"description" : "Which part of the game this script implements. 'spellEffect' is an effect of a spell, 'battleEvent' reacts to events that happen to a unit in battle, 'damageCalculator' decides how much damage an attack deals, 'battleAction' holds the rules of a battle action, 'adventureEvent' reacts to adventure map events in every game"
 		},
 		"compatibilityIdentifiers" : {
 			"type" : "array",
@@ -59,6 +70,10 @@
 		"schema" : {
 			"type" : "object",
 			"description" : "Json schema for validating the parameters that every user of this script passes to it. Declare a closed, empty one when the script takes none, so that anything passed by mistake is reported"
+		},
+		"parameters" : {
+			"type" : "object",
+			"description" : "Parameters of an adventure event script, validated against 'schema' and available as 'self' in every hook. Declare an empty object when the script takes none, so that submods have a place to patch"
 		},
 		"stringRegistrations" : {
 			"type" : "array",

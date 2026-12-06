@@ -225,6 +225,7 @@ void CGameState::init(const IMapService * mapService, StartInfo * si, IGameRando
 	// script `init` runs from here, so it sees the map before object randomization and hero placement -
 	// it can only bind handlers by instance name, not inspect object contents
 	mapEventDispatcher = LIBRARY->scripts()->createMapScriptDispatcher(*this, true);
+	modEventDispatchers = LIBRARY->scripts()->createAdventureEventDispatchers(*this);
 	initGlobalBonuses();
 	initPlayerStates();
 	if (campaign)
@@ -1920,6 +1921,7 @@ void CGameState::loadGame(BinaryDeserializer & h)
 
 	// Runtime-only object, not serialized; rebuild from the loaded script source.
 	mapEventDispatcher = LIBRARY->scripts()->createMapScriptDispatcher(*this, false);
+	modEventDispatchers = LIBRARY->scripts()->createAdventureEventDispatchers(*this);
 }
 
 std::vector<scripting::AdventureEventDispatcher *> CGameState::getEventDispatchers() const
@@ -1927,6 +1929,8 @@ std::vector<scripting::AdventureEventDispatcher *> CGameState::getEventDispatche
 	std::vector<scripting::AdventureEventDispatcher *> result;
 	if(mapEventDispatcher)
 		result.push_back(mapEventDispatcher.get());
+	for(const auto & dispatcher : modEventDispatchers)
+		result.push_back(dispatcher.get());
 	return result;
 }
 

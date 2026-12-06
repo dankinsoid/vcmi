@@ -30,12 +30,15 @@ public:
 	void load(const ScriptTypeDescription & description, const CResourceHandler & filesystem);
 
 	const LuaScriptInstance * get(const std::string & scriptId) const;
+	const LuaScriptInstance * getAdventureEventScript(const std::string & scriptId) const;
 
 	void registerScripts(LuaScriptPool * pool) const;
 
 private:
 	/// script id -> loaded source layers
 	std::map<std::string, std::unique_ptr<LuaScriptInstance>> loadedScripts;
+	/// Kept out of pools: each game builds its own context for them on the server, see LuaModule::createAdventureEventDispatchers
+	std::map<std::string, std::unique_ptr<LuaScriptInstance>> adventureEventScripts;
 	LuaModule & host;
 };
 
