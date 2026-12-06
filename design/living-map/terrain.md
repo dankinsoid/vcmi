@@ -125,3 +125,12 @@ Total about 4.5 days.
 ## Minimal first version
 
 PR 6c, then 6a + 6b with terrain and roads; rivers come with no extra cost through the same helper but are not needed by the mod. Visible results for the mod: blight spreading around ruins (grass to swamp/wasteland), roads decaying near ruins, forests growing (`pineTrees` at random fitting templates), areas cleared of obstacles. All gameplay-visible changes go through revealed tiles at once, which answers the play-test complaint that changes went unnoticed.
+
+## Implementation notes (step 7, commits 2eca4bbfe..62d7a46d4)
+
+- Object handles in Lua resolve by `ObjectInstanceID` on every use; a removed object raises a Lua error. The deferred `removeObject` fix above is done.
+- AI resets the hit map as well as tile owners.
+- Error prefixes are `changeTerrain:`, `changeRoads:`, `changeRivers:`.
+- "Class change" = change of water or passability (covers land<->water and <->rock).
+- `CDrawRiversOperation::updateTile` wipes the Favourable Winds bit; the diff masks it back and apply keeps it.
+- Runtime save/load not testable headless; covered by a unit roundtrip test.

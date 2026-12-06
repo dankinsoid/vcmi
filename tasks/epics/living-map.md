@@ -28,8 +28,8 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
   - [x] 5. Sample mod: repo `/Users/danil/Code/vcmi-mod-living-map` (8e834f5, e264d5d). Headless runs: SoD 322 days, random 108x108x2 261 days, raze submod 493 days, 0 script errors, no AI loops. Ruins look not yet seen on screen. Play setup: `/Users/danil/.bb/thread-storage/thr_xkebdyvarj/vcmi-play-home/play.sh`
 - [ ] Second slice (approved 2026-12-06; endless-game/resource quick fix skipped by the user):
   - [x] 6. Design: `design/living-map/terrain.md`, `towns.md`, `players.md`. Obstacles: `removeObject` works; `createObject` works but always picks the first template
-  - [ ] 7. Binding fixes (removeObject use-after-free, setOwner for towns/heroes and colours without state), then terrain, roads, rivers, obstacle templates — agent running
-  - [ ] 8. Runtime town creation
+  - [x] 7. Binding fixes + terrain: commits 2eca4bbfe..62d7a46d4. 154-day headless run: 744 terrain packs, client tiles match server (5005/0), AI unaffected. GUI rendering not yet seen by eye
+  - [ ] 8. Runtime town creation — agent running
   - [ ] 9. New players (free or eliminated colour with AI)
   - [ ] 10. Mod rework: visible events built on 7-9
 - [~] Play-test for several days, fix what comes up; then decide on PRs. First session 2026-12-06 (small map "Близнецы", 33 days): changes went unnoticed — spawns happen out of sight and look like ordinary objects; resource refills too generous; the game ended on victory before anything showed. Left: next slice (see Open questions)
@@ -82,6 +82,7 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
 - Building names in town appearance filters resolve only in the faction's scope, so a mod-added `ruins` building cannot drive the look; the mod filters on "no buildings except the village hall" instead, which also marks towns a map starts empty. Engine fix: resolve filter building names in the scope of the mod that adds the filter. Trigger: play-testing confirms ruins are worth keeping.
 - `TownInstance` exposes no garrison, so decay counts only weeks as neutral. Trigger: decay of guarded neutral towns feels wrong in play.
 - Ruins look exists only for the 9 SoD factions (WoG `AVC<faction>4`, Inferno stage 3, copied into the mod; attribution needed if published). Trigger: playing with other factions or publishing.
+- `setOwner` rejects heroes: the OWNER pack leaves the hero on its old owner's bonus node and appearance. Trigger: a script needs to transfer heroes (needs a GiveHero-based path).
 - Raids on towns by real armies. Trigger: the first-slice Lua API is in place.
 - Seasons: player bonuses and a week-type hook. Trigger: first slice playable.
 - Area regeneration for any area, not only cleared ones, at a frequency the script sets. Trigger: first slice playable; needs zone or area data on existing maps.
