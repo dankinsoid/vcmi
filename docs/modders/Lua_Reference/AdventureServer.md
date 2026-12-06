@@ -11,7 +11,7 @@ Stores a named value that persists in the save file and can be read back later w
 
 ### removeObject
 
-Permanently removes a map object from the adventure map. The object disappears for every player; if it was a town or a hero, ownership and garrison are lost as well. There is no undo.
+Permanently removes a map object from the adventure map. The object disappears for every player; if it was a town or a hero, ownership and garrison are lost as well. There is no undo. Every handle to a removed object errors when used, except for the object of a running visit, which stays on the map until the visit ends.
 
 - param `target`: [`MapObject`](MapObject.md) — Map object to remove.
 

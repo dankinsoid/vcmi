@@ -24,7 +24,8 @@ public:
 	static constexpr std::string_view luaName = "MapObject";
 	static constexpr std::string_view luaDescription =
 		"A handle to an adventure-map object (event, town, monster, resource, ...): its identity, owner, "
-		"type and position.";
+		"type and position. Parameters of this type also accept a TownInstance or a HeroInstance. A handle "
+		"errors when used after its object is removed from the map.";
 
 	static void registerMethods(MethodRegistrar & R);
 };

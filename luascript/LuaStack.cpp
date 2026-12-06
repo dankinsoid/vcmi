@@ -17,6 +17,9 @@
 #include "../lib/constants/EntityIdentifiers.h"
 #include "../lib/GameLibrary.h"
 #include "../lib/entities/building/CBuilding.h"
+#include "../lib/callback/IGameInfoCallback.h"
+#include "../lib/mapObjects/CGHeroInstance.h"
+#include "../lib/mapObjects/CGTownInstance.h"
 
 #include <vcmi/Creature.h>
 
@@ -336,6 +339,71 @@ void LuaStack::get(int position, JsonNode & value)
 			throw LuaApiException(std::string("Unsupported Lua type for JsonNode: ") + actualType);
 		}
 	}
+}
+
+void LuaStack::createMapObjectUserdata(const CGObjectInstance * object)
+{
+	void * raw = lua_newuserdata(L, sizeof(MapObjectUserdata));
+	if(!raw)
+		throw LuaApiException("Failed to allocate new user data!");
+
+	new(raw) MapObjectUserdata{object, object->cb, object->id.getNum()};
+}
+
+const CGObjectInstance * LuaStack::getMapObject(int position, bool acceptConst)
+{
+	if(lua_isnil(L, position))
+		return nullptr;
+
+	void * raw = lua_touserdata(L, position);
+	if(!raw)
+	{
+		const char * actualType = lua_typename(L, lua_type(L, position));
+		throw LuaApiException(std::string("Invalid Lua value! Expected map object at position ") + std::to_string(position) + ", but found " + actualType);
+	}
+
+	if(lua_getmetatable(L, position) == 0)
+		throw LuaApiException("Invalid Lua value! Found userdata without assigned metatable!");
+
+	const auto * registry = api::Registry::get();
+	const std::array mutableKeys = {
+		registry->getTypeName<CGObjectInstance *>(),
+		registry->getTypeName<CGHeroInstance *>(),
+		registry->getTypeName<CGTownInstance *>(),
+	};
+	const std::array constKeys = {
+		registry->getTypeName<const CGObjectInstance *>(),
+		registry->getTypeName<const CGHeroInstance *>(),
+		registry->getTypeName<const CGTownInstance *>(),
+	};
+
+	const auto matches = [this](const char * key)
+	{
+		lua_getfield(L, LUA_REGISTRYINDEX, key);
+		bool result = lua_rawequal(L, -1, -2) == 1;
+		lua_pop(L, 1);
+		return result;
+	};
+
+	bool isMapObject = std::any_of(mutableKeys.begin(), mutableKeys.end(), matches);
+	if(!isMapObject && acceptConst)
+		isMapObject = std::any_of(constKeys.begin(), constKeys.end(), matches);
+	lua_pop(L, 1);
+
+	if(!isMapObject)
+		throw LuaApiException("Invalid Lua value! Expected map object at position " + std::to_string(position));
+
+	const auto & userdata = *static_cast<const MapObjectUserdata *>(raw);
+	// objects outside of any game, such as standalone test objects, have nothing to resolve against
+	if(userdata.game && userdata.game->tryGetObj(ObjectInstanceID(userdata.id)) != userdata.object)
+		throw LuaApiException("Map object " + std::to_string(userdata.id) + " at position " + std::to_string(position) + " was removed from the map");
+
+	return userdata.object;
+}
+
+void LuaStack::throwWrongMapObject(int position, const std::string & expectedType, const CGObjectInstance * object)
+{
+	throw LuaApiException("Invalid Lua value! Expected " + expectedType + " at position " + std::to_string(position) + ", but found map object " + object->instanceName);
 }
 
 int LuaStack::retVoid()

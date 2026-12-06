@@ -159,7 +159,7 @@ private:
 			return 1;
 		}
 
-		// Userdata block holds a T* (or const T*) by value; read both as void* to compare addresses.
+		// Userdata block starts with a T* (or const T*); read both as void* to compare addresses.
 		void * lhsPtr = *static_cast<void **>(lhsRaw);
 		void * rhsPtr = *static_cast<void **>(rhsRaw);
 

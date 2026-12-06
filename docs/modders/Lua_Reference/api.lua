@@ -41,7 +41,7 @@ local AdventureServer = {}
 ---@param value any # Value to store; any value that survives as JSON - number, string, boolean, or a table of those. Overwrites any previous value.
 function AdventureServer:setMapVariable(name, value) end
 
----Permanently removes a map object from the adventure map. The object disappears for every player; if it was a town or a hero, ownership and garrison are lost as well. There is no undo.
+---Permanently removes a map object from the adventure map. The object disappears for every player; if it was a town or a hero, ownership and garrison are lost as well. There is no undo. Every handle to a removed object errors when used, except for the object of a running visit, which stays on the map until the visit ends.
 ---@param target MapObject # Map object to remove.
 function AdventureServer:removeObject(target) end
 
@@ -1746,7 +1746,7 @@ local HeroType = {}
 ---@return string
 function HeroType:getJsonKey() end
 
----A handle to an adventure-map object (event, town, monster, resource, ...): its identity, owner, type and position.
+---A handle to an adventure-map object (event, town, monster, resource, ...): its identity, owner, type and position. Parameters of this type also accept a TownInstance or a HeroInstance. A handle errors when used after its object is removed from the map.
 ---@class MapObject
 local MapObject = {}
 

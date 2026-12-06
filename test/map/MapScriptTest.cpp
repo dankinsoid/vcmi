@@ -1295,6 +1295,16 @@ function Map:razeFort(game, server, object, hero)
 	})
 end
 
+function Map:removeThenUse(game, server, object, hero)
+	local sameObject = game:getObj(object:getId())
+	server:removeObject(object)
+	server:setMapVariable("afterRemove", {
+		try(object, "getTypeName"),
+		try(sameObject, "getOwner"),
+		try(server, "resetObject", object),
+	})
+end
+
 return Map
 )lua";
 }
@@ -1465,4 +1475,22 @@ TEST_F(MapScriptWriteTest, razeBuildingRemovesUpgradesAndDependants)
 	ASSERT_EQ(errors.size(), 2u);
 	for(const auto & error : errors)
 		EXPECT_NE(error.String().find("has no building"), std::string::npos) << error.String();
+}
+
+TEST_F(MapScriptWriteTest, removedObjectErrorsWhenUsed)
+{
+	auto builder = MapScriptTest::baseMap(EMapFormat::SOD, WRITE_MAP_SCRIPT);
+	builder.pandora({10, 10, 0});
+	startGame(std::move(builder));
+
+	auto * pandora = findFirst<CGPandoraBox>();
+	ASSERT_NE(pandora, nullptr);
+	const auto pandoraID = pandora->id;
+	run("removeThenUse", pandora);
+
+	EXPECT_EQ(gameState()->getMap().getObject(pandoraID), nullptr);
+	const auto & errors = variable("afterRemove").Vector();
+	ASSERT_EQ(errors.size(), 3u) << "the handler must run to the end";
+	for(const auto & error : errors)
+		EXPECT_NE(error.String().find("was removed from the map"), std::string::npos) << error.String();
 }

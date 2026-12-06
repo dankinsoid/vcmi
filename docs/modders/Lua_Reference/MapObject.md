@@ -1,6 +1,6 @@
 # MapObject
 
-A handle to an adventure-map object (event, town, monster, resource, ...): its identity, owner, type and position.
+A handle to an adventure-map object (event, town, monster, resource, ...): its identity, owner, type and position. Parameters of this type also accept a TownInstance or a HeroInstance. A handle errors when used after its object is removed from the map.
 
 ### getOwner
 

@@ -64,7 +64,9 @@ void AdventureServerProxy::registerMethods(MethodRegistrar & R)
 	R.function<&AdventureServerProxy::removeObject>("removeObject",
 		{{"target", "Map object to remove."}}, {},
 		"Permanently removes a map object from the adventure map. The object disappears for every player; "
-		"if it was a town or a hero, ownership and garrison are lost as well. There is no undo.");
+		"if it was a town or a hero, ownership and garrison are lost as well. There is no undo. "
+		"Every handle to a removed object errors when used, except for the object of a running visit, "
+		"which stays on the map until the visit ends.");
 	R.function<&AdventureServerProxy::finishQuestOrRemoveObject>("finishQuestOrRemoveObject",
 		{{"target", "The quest source (seer hut / quest guard) that just finished its quest."}}, {},
 		"Ends the current quest of the given object. A seer hut's active quest is marked complete and cleared, "

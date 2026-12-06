@@ -24,6 +24,10 @@ class int3;
 class CreatureID;
 class Creature;
 class BuildingID;
+class CGObjectInstance;
+class CGHeroInstance;
+class CGTownInstance;
+class IGameInfoCallback;
 
 namespace scripting
 {
@@ -35,6 +39,21 @@ class LuaApiException : public std::runtime_error
 };
 
 class LuaStack;
+
+/// API types whose userdata is a MapObjectUserdata instead of a bare pointer.
+template<typename T> struct IsMapObjectApi : std::false_type {};
+template<> struct IsMapObjectApi<CGObjectInstance> : std::true_type {};
+template<> struct IsMapObjectApi<CGHeroInstance> : std::true_type {};
+template<> struct IsMapObjectApi<CGTownInstance> : std::true_type {};
+
+/// Userdata of a map object. Lua may keep it after the object is removed from the map and freed,
+/// so every read resolves the id first and never dereferences a stale pointer.
+struct MapObjectUserdata
+{
+	const CGObjectInstance * object; ///< first member: equality compares userdata by their first pointer
+	const IGameInfoCallback * game; ///< nullptr for objects outside of a game
+	int32_t id;
+};
 
 /// Typed helper for Lua stack operations: push/get for all VCMI types and API objects.
 /// Records the initial stack top on construction; call restoreInitialTop() to reset to it.
@@ -111,7 +130,10 @@ public:
 			return;
 		}
 
-		createLuaUserdata<PtrType>(value);
+		if constexpr(IsMapObjectApi<BaseType>::value)
+			createMapObjectUserdata(value);
+		else
+			createLuaUserdata<PtrType>(value);
 
 		luaL_getmetatable(L, KEY);
 		if(lua_isnil(L, -1))
@@ -345,6 +367,12 @@ public:
 		using BasePtrType = BaseType *;
 		using ConstPtrType = const BaseType *;
 
+		if constexpr(IsMapObjectApi<BaseType>::value)
+		{
+			value = castMapObject<T>(position, getMapObject(position, true));
+			return;
+		}
+
 		ConstPtrType basePtr = nullptr;
 		getCUData<BasePtrType, ConstPtrType>(position, basePtr);
 		value = dynamic_cast<T*>(basePtr);
@@ -356,6 +384,12 @@ public:
 		using DataType = T;
 		using BaseType = typename DataType::ScriptingApiName;
 		using BasePtrType = BaseType*;
+
+		if constexpr(IsMapObjectApi<BaseType>::value)
+		{
+			value = const_cast<T *>(castMapObject<const T>(position, getMapObject(position, false)));
+			return;
+		}
 
 		BasePtrType basePtr = nullptr;
 		getUData<BasePtrType>(position, basePtr);
@@ -431,6 +465,23 @@ public:
 
 private:
 	void getInteger(int position, lua_Integer & value);
+
+	void createMapObjectUserdata(const CGObjectInstance * object);
+	/// Returns the object of any map object userdata, or nullptr for nil. Throws when the object is no longer on the map.
+	const CGObjectInstance * getMapObject(int position, bool acceptConst);
+	[[noreturn]] void throwWrongMapObject(int position, const std::string & expectedType, const CGObjectInstance * object);
+
+	template<typename T>
+	T * castMapObject(int position, const CGObjectInstance * object)
+	{
+		if(object == nullptr)
+			return nullptr;
+
+		auto * result = dynamic_cast<T *>(object);
+		if(result == nullptr)
+			throwWrongMapObject(position, boost::core::demangle(typeid(T).name()), object);
+		return result;
+	}
 
 	template<typename T>
 	void pushArray(T & value)
