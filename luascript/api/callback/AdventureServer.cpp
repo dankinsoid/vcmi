@@ -364,6 +364,16 @@ void AdventureServerProxy::registerMethods(MethodRegistrar & R)
 		{"Number of tiles whose surface changed, including the neighbours."},
 		"Lays or removes a river and shows the change to every player at once. Neighbouring rivers change their "
 		"picture to connect. Errors, changing nothing, when a tile is outside the map, or when a river is laid on water or rock.");
+	R.function<&AdventureServerProxy::revealArea>("revealArea",
+		{
+			{"player", "Player in the game whose team sees the area."},
+			{"x"},
+			{"y"},
+			{"z", "Level, 0 for the surface."},
+			{"radius", "Tiles revealed around the centre, 0 for the centre only."}
+		}, {},
+		"Removes the fog of war around a tile for a player and its allies, as a hero's sight does. "
+		"Errors for a player that is not in the game, a centre outside the map and a negative radius.");
 	R.function<&AdventureServerProxy::showMessage>("showMessage",
 		{
 			{"player",     "Player who should see the message. Other players see nothing."},
@@ -821,6 +831,11 @@ Identifier resolveSurfaceType(const std::string & method, const std::string & ki
 		throw std::runtime_error(method + ": unknown " + kind + " '" + name + "'");
 	return Identifier(*identifier);
 }
+}
+
+void AdventureServerProxy::revealArea(IGameEventCallback & object, PlayerColor player, int32_t x, int32_t y, int32_t z, int32_t radius)
+{
+	object.revealArea(int3(x, y, z), radius, player);
 }
 
 int AdventureServerProxy::setTerrain(IGameEventCallback & object, const std::vector<int3> & tiles, const std::string & terrain)

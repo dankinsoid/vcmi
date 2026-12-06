@@ -4623,6 +4623,19 @@ void CGameHandler::changeFogOfWar(const FowTilesType &tiles, PlayerColor player,
 		sendAndApply(fow);
 }
 
+void CGameHandler::revealArea(const int3 & center, int radius, PlayerColor player)
+{
+	// the fog of war of a colour without a team does not exist, and FoWChange apply would dereference it
+	if(!player.isValidPlayer() || gameInfo().getPlayerStatus(player) != EPlayerStatus::INGAME)
+		throw std::runtime_error("revealArea: player " + std::to_string(player.getNum()) + " is not in the game");
+	if(!gameInfo().isInTheMap(center))
+		throw std::runtime_error("revealArea: tile " + center.toString() + " is outside the map");
+	if(radius < 0)
+		throw std::runtime_error("revealArea: radius " + std::to_string(radius) + " is negative");
+
+	changeFogOfWar(center, radius, player, ETileVisibility::REVEALED);
+}
+
 const CGHeroInstance * CGameHandler::getVisitingHero(const CGObjectInstance *obj)
 {
 	assert(obj);

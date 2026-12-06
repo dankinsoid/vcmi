@@ -206,6 +206,7 @@ public:
 
 	void changeFogOfWar(int3 center, ui32 radius, PlayerColor player, ETileVisibility mode) override;
 	void changeFogOfWar(const FowTilesType &tiles, PlayerColor player,ETileVisibility mode) override;
+	void revealArea(const int3 & center, int radius, PlayerColor player) override;
 	
 	void castSpell(const spells::Caster * caster, SpellID spellID, const int3 &pos) override;
 	void useChargeBasedSpell(const ObjectInstanceID & heroObjectID, const SpellID & spellID);

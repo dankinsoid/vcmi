@@ -162,6 +162,9 @@ public:
 	virtual void heroExchange(ObjectInstanceID hero1, ObjectInstanceID hero2)=0; //when two heroes meet on adventure map
 	virtual void changeFogOfWar(int3 center, ui32 radius, PlayerColor player, ETileVisibility mode) = 0;
 	virtual void changeFogOfWar(const FowTilesType &tiles, PlayerColor player, ETileVisibility mode) = 0;
+	/// Reveals the tiles within the radius to the team of the player. Throws std::runtime_error for a player
+	/// that is not in the game, a centre outside the map and a negative radius
+	virtual void revealArea(const int3 & center, int radius, PlayerColor player) = 0;
 
 	virtual void castSpell(const spells::Caster * caster, SpellID spellID, const int3 &pos) = 0;
 

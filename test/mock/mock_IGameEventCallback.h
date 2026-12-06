@@ -123,6 +123,7 @@ public:
 	void heroExchange(ObjectInstanceID, ObjectInstanceID) override {}
 	void changeFogOfWar(int3, ui32, PlayerColor, ETileVisibility) override {}
 	void changeFogOfWar(const FowTilesType &, PlayerColor, ETileVisibility) override {}
+	void revealArea(const int3 &, int, PlayerColor) override {}
 	void castSpell(const spells::Caster *, SpellID, const int3 &) override {}
 
 private:

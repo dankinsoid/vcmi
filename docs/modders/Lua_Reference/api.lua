@@ -257,6 +257,14 @@ function AdventureServer:setRoad(tiles, road) end
 ---@return integer # Number of tiles whose surface changed, including the neighbours.
 function AdventureServer:setRiver(tiles, river) end
 
+---Removes the fog of war around a tile for a player and its allies, as a hero's sight does. Errors for a player that is not in the game, a centre outside the map and a negative radius.
+---@param player integer # Player in the game whose team sees the area.
+---@param x integer
+---@param y integer
+---@param z integer # Level, 0 for the surface.
+---@param radius integer # Tiles revealed around the centre, 0 for the centre only.
+function AdventureServer:revealArea(player, x, y, z, radius) end
+
 ---Pops up a message box for one player. This call does not wait for the player to react - the script continues immediately and the box is shown at the next opportunity. Use it for notifications, not for questions.
 ---@param player integer # Player who should see the message. Other players see nothing.
 ---@param text MetaString # The message text, built with MetaString so it can be translated and can embed names and numbers.

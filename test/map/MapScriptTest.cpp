@@ -1462,6 +1462,16 @@ function Map:paintSurface(game, server, object, hero)
 	})
 end
 
+function Map:reveal(game, server, object, hero)
+	local player = hero:getOwner()
+	server:revealArea(player, 30, 30, 0, 2)
+	server:setMapVariable("revealErrors", {
+		try(server, "revealArea", ENUM.PlayerColor.blue, 30, 30, 0, 2),
+		try(server, "revealArea", player, 40, 30, 0, 2),
+		try(server, "revealArea", player, 30, 30, 0, -1),
+	})
+end
+
 function Map:createTowns(game, server, object, hero)
 	local default = server:createTown("castle", 20, 20, 0)
 	local citadel = default:getFaction():getBuildingByName("citadel")
@@ -1827,6 +1837,26 @@ TEST_F(MapScriptWriteTest, setsTerrainRoadsAndRivers)
 		"is not passable land",
 		"unknown river 'noSuchRiver'",
 	};
+	ASSERT_EQ(errors.size(), expected.size()) << "the handler must run to the end";
+	for(size_t i = 0; i < expected.size(); ++i)
+		EXPECT_NE(errors.at(i).String().find(expected.at(i)), std::string::npos) << "call " << i << ": " << errors.at(i).String();
+}
+
+TEST_F(MapScriptWriteTest, revealsAnAreaToAPlayerInTheGame)
+{
+	auto builder = MapScriptTest::baseMap(EMapFormat::SOD, WRITE_MAP_SCRIPT);
+	builder.pandora({10, 10, 0});
+	startGame(std::move(builder));
+	ASSERT_FALSE(gameState()->isVisibleFor(int3(30, 30, 0), PLAYER));
+
+	run("reveal", findFirst<CGPandoraBox>());
+
+	EXPECT_TRUE(gameState()->isVisibleFor(int3(30, 30, 0), PLAYER));
+	EXPECT_TRUE(gameState()->isVisibleFor(int3(32, 30, 0), PLAYER));
+	EXPECT_FALSE(gameState()->isVisibleFor(int3(33, 30, 0), PLAYER)) << "tiles beyond the radius stay hidden";
+
+	const auto & errors = variable("revealErrors").Vector();
+	const std::vector<std::string> expected = {"is not in the game", "is outside the map", "is negative"};
 	ASSERT_EQ(errors.size(), expected.size()) << "the handler must run to the end";
 	for(size_t i = 0; i < expected.size(); ++i)
 		EXPECT_NE(errors.at(i).String().find(expected.at(i)), std::string::npos) << "call " << i << ": " << errors.at(i).String();

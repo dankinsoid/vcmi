@@ -88,6 +88,7 @@ public:
 	static int setTerrain(IGameEventCallback & object, const std::vector<int3> & tiles, const std::string & terrain);
 	static int setRoad(IGameEventCallback & object, const std::vector<int3> & tiles, const std::optional<std::string> & road);
 	static int setRiver(IGameEventCallback & object, const std::vector<int3> & tiles, const std::optional<std::string> & river);
+	static void revealArea(IGameEventCallback & object, PlayerColor player, int32_t x, int32_t y, int32_t z, int32_t radius);
 
 	static void showMessage(IGameEventCallback & object, PlayerColor player, const LuaMetaString & text,
 		const std::optional<std::vector<LuaComponent>> & components, const std::optional<int> & soundID, const std::optional<int> & windowType);
