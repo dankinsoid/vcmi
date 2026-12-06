@@ -23,8 +23,8 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
 - [ ] Implementation of the first slice on `living-map`, in `design/living-map/prs.md` order, sequential:
   - [x] 1. Map read API: commits 5d73f2c29..d5e4850af on `living-map`, `MapScriptTest` 21/21, headless runtime check passed
   - [x] 2. Hooks in the map-script dispatcher: commits 63dffc52a..a6889a37c, `MapScriptHookTest` 8 tests, full suite 1555 pass, 141-day headless run
-  - [ ] 3. Map write API
-  - [ ] 4. `adventureEvent` mod script type
+  - [x] 3. Map write API: commits c362df199..2ee0eaedd. `createObject` rejects artifacts, scrolls, teleporters, obelisks, quest guards and map-only types; `resetObject` rejects map-configured rewards (Pandora, events, seer huts). Headless run to day 38 and save/load mid-game kept created objects
+  - [ ] 4. `adventureEvent` mod script type — agent running
   - [ ] 5. Sample mod: unquiet land and ruins
 - [ ] Play-test for several days, fix what comes up; then decide on PRs
 
@@ -46,6 +46,9 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
 - 2026-12-05 Living-map scripts must work on existing maps (H3 `.h3m`, user maps), not only on newly generated ones.
 
 ## Open questions
+
+- Artifacts through `createObject`: today rejected (`CGArtifact::initObj` creates the instance on the server only). Options: keep rejected / new pack field with `ESerializationVersion` / create on `NewObject` apply.
+- Ruins and the village hall: the hall is `BUILD_AUTO` and returns with any later construction; a town without it shows wrong hall visuals (frame -1). Keep the hall in ruins, or raze it after building `ruins`?
 
 - Which mechanics form the first playable slice? — decided 2026-12-05: unquiet land and ruins.
 - Without raids, what turns a town into ruins? — decided 2026-12-05: both decay and a player action; the script chooses.
