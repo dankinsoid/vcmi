@@ -1877,7 +1877,7 @@ function Obstacle:getSpell() end
 ---Settings of an AI player brought into the game by AdventureServer:addPlayer.
 ---@class PlayerOptions
 ---@field town TownInstance # Neutral town the player gets as a capture. Required.
----@field faction Faction? # Faction of the heroes the player's tavern offers, as returned by Services:getFactionByName. Default: the faction of the town.
+---@field faction string? # Faction of the heroes the player's tavern offers, as returned by Faction:getJsonKey, e.g. 'core:necropolis'; the mod scope may be omitted. Default: the faction of the town.
 ---@field team integer? # Player in the game whose team the new player joins, one of ENUM.PlayerColor; its allies see what the new player sees. Default: a team allied with nobody, or the old team of an eliminated player that was alone in it, with the map it explored.
 ---@field hero boolean # Whether a hero native to the faction with a full army stands in the town, for free. Default: true.
 local PlayerOptions = {}

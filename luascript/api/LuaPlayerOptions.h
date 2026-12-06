@@ -15,7 +15,6 @@
 #include "../../lib/constants/EntityIdentifiers.h"
 
 class CGTownInstance;
-class Faction;
 
 namespace scripting::api
 {
@@ -26,7 +25,7 @@ struct LuaPlayerOptions final : ApiSerializable<LuaPlayerOptions>
 	static constexpr std::string_view luaDescription = "Settings of an AI player brought into the game by AdventureServer:addPlayer.";
 
 	const CGTownInstance * town = nullptr;
-	std::optional<const Faction *> faction;
+	std::optional<std::string> faction;
 	std::optional<PlayerColor> team;
 	bool hero = true;
 
@@ -34,7 +33,8 @@ struct LuaPlayerOptions final : ApiSerializable<LuaPlayerOptions>
 	void serializeScript(Serializer & s)
 	{
 		s("town",    town,    "Neutral town the player gets as a capture. Required.");
-		s("faction", faction, "Faction of the heroes the player's tavern offers, as returned by Services:getFactionByName. "
+		s("faction", faction, "Faction of the heroes the player's tavern offers, as returned by Faction:getJsonKey, e.g. 'core:necropolis'; "
+			"the mod scope may be omitted. "
 			"Default: the faction of the town.");
 		s("team",    team,    "Player in the game whose team the new player joins, one of ENUM.PlayerColor; its allies see "
 			"what the new player sees. Default: a team allied with nobody, or the old team of an eliminated player that "

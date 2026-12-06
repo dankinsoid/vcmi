@@ -23,7 +23,6 @@
 
 #include <vcmi/Artifact.h>
 #include <vcmi/Creature.h>
-#include <vcmi/Faction.h>
 #include <vcmi/ResourceType.h>
 #include <vcmi/Skill.h>
 #include <vcmi/spells/Spell.h>
@@ -797,9 +796,10 @@ const CGHeroInstance * AdventureServerProxy::addPlayer(IGameEventCallback & obje
 	request.town = options.town->id;
 	if(options.faction)
 	{
-		if(!*options.faction)
-			throw std::runtime_error("addPlayer: options.faction is not a faction");
-		request.faction = (*options.faction)->getId();
+		const auto factionID = LIBRARY->identifiers()->getIdentifier(ModScope::scopeGame(), LIBRARY->objtypeh->getJsonKey(Obj::TOWN), *options.faction, true);
+		if(!factionID)
+			throw std::runtime_error("addPlayer: faction '" + *options.faction + "' has no town");
+		request.faction = FactionID(*factionID);
 	}
 	request.team = options.team;
 	request.hero = options.hero;

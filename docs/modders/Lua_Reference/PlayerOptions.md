@@ -10,9 +10,9 @@ Neutral town the player gets as a capture. Required.
 
 ### faction
 
-Faction of the heroes the player's tavern offers, as returned by Services:getFactionByName. Default: the faction of the town.
+Faction of the heroes the player's tavern offers, as returned by Faction:getJsonKey, e.g. 'core:necropolis'; the mod scope may be omitted. Default: the faction of the town.
 
-- type: [`Faction?`](Faction.md)
+- type: `string?`
 
 ### team
 

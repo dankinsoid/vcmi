@@ -1054,7 +1054,7 @@ end
 
 function Map:addFreePlayer(game, server, object, hero)
 	local wasFree = game:getPlayerStatus(2) == ENUM.PlayerStatus.none
-	local newHero = server:addPlayer(2, {town = game:getTownByObject(object), faction = LIBRARY:getFactionByName("castle")})
+	local newHero = server:addPlayer(2, {town = game:getTownByObject(object), faction = "castle"})
 	server:setMapVariable("added", {
 		wasFree = wasFree,
 		status = game:getPlayerStatus(2),
@@ -1069,6 +1069,8 @@ function Map:rejectPlayers(game, server, object, hero)
 		try(server, "addPlayer", 0, {town = town}),
 		try(server, "addPlayer", 2, {}),
 		try(server, "addPlayer", 2, {town = town, team = 5}),
+		try(server, "addPlayer", 2, {town = town, faction = "neutral"}),
+		try(server, "addPlayer", 2, {town = town, faction = "core:noSuchFaction"}),
 	})
 end
 
@@ -1205,6 +1207,8 @@ TEST_F(MapScriptPlayerTest, scriptErrorsNameTheReason)
 		"is still in the game",
 		"options.town is not a town",
 		"is not the team of another player in the game",
+		"faction 'neutral' has no town",
+		"faction 'core:noSuchFaction' has no town",
 	};
 	ASSERT_EQ(errors.size(), expected.size());
 	for(size_t i = 0; i < expected.size(); ++i)
