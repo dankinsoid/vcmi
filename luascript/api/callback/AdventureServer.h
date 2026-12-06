@@ -81,6 +81,9 @@ public:
 	static const CGObjectInstance * createObject(IGameEventCallback & object, const std::string & type, const std::string & subtype, int32_t x, int32_t y, int32_t z);
 	static const CGObjectInstance * createWanderingMonster(IGameEventCallback & object, const Creature & creature, int32_t count, int32_t x, int32_t y, int32_t z);
 	static void resetObject(IGameEventCallback & object, const CGObjectInstance & target);
+	static int setTerrain(IGameEventCallback & object, const std::vector<int3> & tiles, const std::string & terrain);
+	static int setRoad(IGameEventCallback & object, const std::vector<int3> & tiles, const std::optional<std::string> & road);
+	static int setRiver(IGameEventCallback & object, const std::vector<int3> & tiles, const std::optional<std::string> & river);
 
 	static void showMessage(IGameEventCallback & object, PlayerColor player, const LuaMetaString & text,
 		const std::optional<std::vector<LuaComponent>> & components, const std::optional<int> & soundID, const std::optional<int> & windowType);

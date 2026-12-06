@@ -215,6 +215,45 @@ void LuaStack::get(int position, int3 & value)
 	get(position+2, value.z);
 }
 
+void LuaStack::get(int position, std::vector<int3> & value)
+{
+	position = absindex(position);
+	if(!lua_istable(L, position))
+		throw LuaApiException("Invalid Lua value! Expected a list of {x, y, z} tiles at position " + std::to_string(position));
+
+#if LUA_VERSION_NUM < 503
+	const size_t count = lua_objlen(L, position);
+#else
+	const size_t count = lua_rawlen(L, position);
+#endif
+	value.clear();
+	value.reserve(count);
+	for(size_t i = 1; i <= count; ++i)
+	{
+		lua_rawgeti(L, position, i);
+		if(!lua_istable(L, -1))
+		{
+			lua_pop(L, 1);
+			throw LuaApiException("Invalid Lua value! Tile " + std::to_string(i) + " of the list at position " + std::to_string(position) + " is not a {x, y, z} table");
+		}
+
+		std::array<int, 3> coordinates{};
+		for(int axis = 0; axis < 3; ++axis)
+		{
+			lua_rawgeti(L, -1, axis + 1);
+			if(!lua_isnumber(L, -1))
+			{
+				lua_pop(L, 2);
+				throw LuaApiException("Invalid Lua value! Tile " + std::to_string(i) + " of the list at position " + std::to_string(position) + " is not a {x, y, z} table");
+			}
+			coordinates[axis] = static_cast<int>(lua_tointeger(L, -1));
+			lua_pop(L, 1);
+		}
+		lua_pop(L, 1);
+		value.emplace_back(coordinates[0], coordinates[1], coordinates[2]);
+	}
+}
+
 void LuaStack::get(int position, BattleHex & value)
 {
 	if(lua_isnumber(L, position))

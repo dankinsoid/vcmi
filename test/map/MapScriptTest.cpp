@@ -1308,6 +1308,40 @@ function Map:removeThenUse(game, server, object, hero)
 	})
 end
 
+function Map:paintSurface(game, server, object, hero)
+	local lake = {}
+	for x = 14, 16 do
+		for y = 14, 16 do
+			lake[#lake + 1] = {x, y, 0}
+		end
+	end
+	server:setMapVariable("changed", {
+		server:setTerrain({{20, 20, 0}, {21, 20, 0}}, "snow"),
+		server:setRoad({{10, 12, 0}, {11, 12, 0}, {12, 12, 0}}, "core:dirtRoad"),
+		server:setRoad({{12, 12, 0}}),
+		server:setRiver({{10, 20, 0}, {10, 21, 0}}, "waterRiver"),
+		server:setTerrain(lake, "water"),
+		server:setTerrain({{20, 20, 0}}, "core:snow"),
+	})
+	local x, y, z = hero:getPosition()
+	server:setMapVariable("surfaceErrors", {
+		try(server, "setTerrain", {{x, y, z}}, "water"),
+		try(server, "setTerrain", {{40, 0, 0}}, "snow"),
+		try(server, "setTerrain", {{1, 1, 0}}, "noSuchTerrain"),
+		try(server, "setTerrain", {{1, 1}}, "snow"),
+		try(server, "setTerrain", {1, 1, 0}, "snow"),
+		try(server, "setRoad", {{15, 15, 0}}, "dirtRoad"),
+		try(server, "setRiver", {{1, 1, 0}}, "noSuchRiver"),
+	})
+	server:setMapVariable("surface", {
+		game:getTile(21, 20, 0):getTerrain(),
+		game:getTile(10, 12, 0):getRoad(),
+		game:getTile(12, 12, 0):getRoad() == nil,
+		game:getTile(10, 21, 0):getRiver(),
+		game:getTile(15, 15, 0):isWater(),
+	})
+end
+
 function Map:setOwners(game, server, object, hero)
 	local town = game:getTownByObject(object)
 	server:setMapVariable("ownerErrors", {
@@ -1594,4 +1628,44 @@ TEST_F(MapScriptWriteTest, objectCanNotCoverTheGrail)
 	}
 	EXPECT_EQ(gameState()->getMap().getObjects().size(), objectsBefore);
 	EXPECT_EQ(gameState()->getMap().getTile(int3(20, 20, 0)).getDiggingStatus(), EDiggingStatus::CAN_DIG);
+}
+
+TEST_F(MapScriptWriteTest, setsTerrainRoadsAndRivers)
+{
+	auto builder = MapScriptTest::baseMap(EMapFormat::SOD, WRITE_MAP_SCRIPT);
+	builder.pandora({30, 30, 0});
+	startGame(std::move(builder));
+
+	run("paintSurface", findFirst<CGPandoraBox>());
+
+	const auto & changed = variable("changed").Vector();
+	ASSERT_EQ(changed.size(), 6u) << "the handler must run to the end";
+	EXPECT_GE(changed.at(0).Integer(), 2);
+	EXPECT_GE(changed.at(1).Integer(), 3);
+	EXPECT_GE(changed.at(2).Integer(), 1);
+	EXPECT_GE(changed.at(3).Integer(), 2);
+	EXPECT_GT(changed.at(4).Integer(), 9) << "the shore around the lake changes as well";
+	EXPECT_EQ(changed.at(5).Integer(), 0) << "a tile that has the terrain already does not change";
+
+	const auto & surface = variable("surface").Vector();
+	ASSERT_EQ(surface.size(), 5u);
+	EXPECT_EQ(surface.at(0).String(), "core:snow");
+	EXPECT_EQ(surface.at(1).String(), "core:dirtRoad");
+	EXPECT_TRUE(surface.at(2).Bool());
+	EXPECT_EQ(surface.at(3).String(), "core:waterRiver");
+	EXPECT_TRUE(surface.at(4).Bool());
+
+	const auto & errors = variable("surfaceErrors").Vector();
+	const std::vector<std::string> expected = {
+		"under an object",
+		"is outside the map",
+		"unknown terrain 'noSuchTerrain'",
+		"is not a {x, y, z} table",
+		"is not a {x, y, z} table",
+		"is not passable land",
+		"unknown river 'noSuchRiver'",
+	};
+	ASSERT_EQ(errors.size(), expected.size()) << "the handler must run to the end";
+	for(size_t i = 0; i < expected.size(); ++i)
+		EXPECT_NE(errors.at(i).String().find(expected.at(i)), std::string::npos) << "call " << i << ": " << errors.at(i).String();
 }

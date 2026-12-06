@@ -224,6 +224,24 @@ function AdventureServer:createWanderingMonster(creature, count, x, y, z) end
 ---@param target MapObject # Object whose rewards are restored, such as a creature bank or a windmill.
 function AdventureServer:resetObject(target) end
 
+---Repaints tiles with another terrain and shows the change to every player at once. Like the map editor, it also repaints neighbours that would not fit the new terrain and picks new pictures for the tiles around, so more tiles than requested may change. Tiles that become water or rock lose their road and river. Errors, changing nothing, when a tile is outside the map, or when a changed tile would turn between land, water and rock under an object, or put the grail on water or rock. Land to land changes under objects are allowed.
+---@param tiles integer[][] # Tiles to repaint, each a table {x, y, z}; at most 4096.
+---@param terrain string # Terrain, as returned by Tile:getTerrain, e.g. 'core:snow'; the mod scope may be omitted.
+---@return integer # Number of tiles whose surface changed, including the neighbours.
+function AdventureServer:setTerrain(tiles, terrain) end
+
+---Lays or removes a road and shows the change to every player at once. Neighbouring roads change their picture to connect. Errors, changing nothing, when a tile is outside the map, or when a road is laid on water or rock.
+---@param tiles integer[][] # Tiles to change, each a table {x, y, z}; at most 4096.
+---@param road string? # Road, as returned by Tile:getRoad, e.g. 'core:dirtRoad'; nil removes the road.
+---@return integer # Number of tiles whose surface changed, including the neighbours.
+function AdventureServer:setRoad(tiles, road) end
+
+---Lays or removes a river and shows the change to every player at once. Neighbouring rivers change their picture to connect. Errors, changing nothing, when a tile is outside the map, or when a river is laid on water or rock.
+---@param tiles integer[][] # Tiles to change, each a table {x, y, z}; at most 4096.
+---@param river string? # River, as returned by Tile:getRiver, e.g. 'core:waterRiver'; nil removes the river.
+---@return integer # Number of tiles whose surface changed, including the neighbours.
+function AdventureServer:setRiver(tiles, river) end
+
 ---Pops up a message box for one player. This call does not wait for the player to react - the script continues immediately and the box is shown at the next opportunity. Use it for notifications, not for questions.
 ---@param player integer # Player who should see the message. Other players see nothing.
 ---@param text MetaString # The message text, built with MetaString so it can be translated and can embed names and numbers.

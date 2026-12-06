@@ -50,6 +50,8 @@ inline std::string luaTypeName()
 		return "Building|integer";
 	else if constexpr (std::is_base_of_v<IdentifierBase, U>)
 		return "integer";
+	else if constexpr (std::is_same_v<U, std::vector<int3>>)
+		return "integer[][]";
 	else if constexpr (detail::IsVector<U>::value)
 		return luaTypeName<typename detail::IsVector<U>::value_type>() + "[]";
 	else if constexpr (detail::IsOptional<U>::value)

@@ -305,6 +305,33 @@ void AdventureServerProxy::registerMethods(MethodRegistrar & R)
 		"Rolls new rewards and guards for an object, as its periodic reset does, and forgets which heroes and "
 		"players visited it. Errors for objects whose rewards come from the map instead of their type, such as "
 		"Pandora's Box, events and seer huts, and for objects without rewards.");
+	R.function<&AdventureServerProxy::setTerrain>("setTerrain",
+		{
+			{"tiles",   "Tiles to repaint, each a table {x, y, z}; at most 4096."},
+			{"terrain", "Terrain, as returned by Tile:getTerrain, e.g. 'core:snow'; the mod scope may be omitted."}
+		},
+		{"Number of tiles whose surface changed, including the neighbours."},
+		"Repaints tiles with another terrain and shows the change to every player at once. Like the map editor, "
+		"it also repaints neighbours that would not fit the new terrain and picks new pictures for the tiles "
+		"around, so more tiles than requested may change. Tiles that become water or rock lose their road and river. "
+		"Errors, changing nothing, when a tile is outside the map, or when a changed tile would turn between land, "
+		"water and rock under an object, or put the grail on water or rock. Land to land changes under objects are allowed.");
+	R.function<&AdventureServerProxy::setRoad>("setRoad",
+		{
+			{"tiles", "Tiles to change, each a table {x, y, z}; at most 4096."},
+			{"road",  "Road, as returned by Tile:getRoad, e.g. 'core:dirtRoad'; nil removes the road."}
+		},
+		{"Number of tiles whose surface changed, including the neighbours."},
+		"Lays or removes a road and shows the change to every player at once. Neighbouring roads change their "
+		"picture to connect. Errors, changing nothing, when a tile is outside the map, or when a road is laid on water or rock.");
+	R.function<&AdventureServerProxy::setRiver>("setRiver",
+		{
+			{"tiles", "Tiles to change, each a table {x, y, z}; at most 4096."},
+			{"river", "River, as returned by Tile:getRiver, e.g. 'core:waterRiver'; nil removes the river."}
+		},
+		{"Number of tiles whose surface changed, including the neighbours."},
+		"Lays or removes a river and shows the change to every player at once. Neighbouring rivers change their "
+		"picture to connect. Errors, changing nothing, when a tile is outside the map, or when a river is laid on water or rock.");
 	R.function<&AdventureServerProxy::showMessage>("showMessage",
 		{
 			{"player",     "Player who should see the message. Other players see nothing."},
@@ -703,6 +730,33 @@ const CGObjectInstance * AdventureServerProxy::createWanderingMonster(IGameEvent
 void AdventureServerProxy::resetObject(IGameEventCallback & object, const CGObjectInstance & target)
 {
 	object.resetRewardableObject(target.id);
+}
+
+namespace
+{
+template<typename Identifier>
+Identifier resolveSurfaceType(const std::string & method, const std::string & kind, const std::string & name)
+{
+	const auto identifier = LIBRARY->identifiers()->getIdentifier(ModScope::scopeGame(), kind, name, true);
+	if(!identifier)
+		throw std::runtime_error(method + ": unknown " + kind + " '" + name + "'");
+	return Identifier(*identifier);
+}
+}
+
+int AdventureServerProxy::setTerrain(IGameEventCallback & object, const std::vector<int3> & tiles, const std::string & terrain)
+{
+	return object.changeTerrain(tiles, resolveSurfaceType<TerrainId>("setTerrain", "terrain", terrain));
+}
+
+int AdventureServerProxy::setRoad(IGameEventCallback & object, const std::vector<int3> & tiles, const std::optional<std::string> & road)
+{
+	return object.changeRoads(tiles, road ? resolveSurfaceType<RoadId>("setRoad", "road", *road) : RoadId::NO_ROAD);
+}
+
+int AdventureServerProxy::setRiver(IGameEventCallback & object, const std::vector<int3> & tiles, const std::optional<std::string> & river)
+{
+	return object.changeRivers(tiles, river ? resolveSurfaceType<RiverId>("setRiver", "river", *river) : RiverId::NO_RIVER);
 }
 
 void AdventureServerProxy::showMessage(IGameEventCallback & object, PlayerColor player, const LuaMetaString & text,

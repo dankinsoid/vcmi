@@ -289,6 +289,8 @@ public:
 	}
 
 	void get(int position, int3 & value);
+	/// Reads an array of {x, y, z} tables; the generic vector overload would read each position from three stack slots
+	void get(int position, std::vector<int3> & value);
 	void get(int position, BattleHex & value);
 	void get(int position, CreatureID & value);
 	/// Accepts a Building or its number
