@@ -25,7 +25,7 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
   - [x] 2. Hooks in the map-script dispatcher: commits 63dffc52a..a6889a37c, `MapScriptHookTest` 8 tests, full suite 1555 pass, 141-day headless run
   - [x] 3. Map write API: commits c362df199..2ee0eaedd. `createObject` rejects artifacts, scrolls, teleporters, obelisks, quest guards and map-only types; `resetObject` rejects map-configured rewards (Pandora, events, seer huts). Headless run to day 38 and save/load mid-game kept created objects
   - [x] 4. `adventureEvent` mod script type: commits fa1144f69..d3c7b04a1. Hook-only `AdventureEventDispatcher` base; variables scoped to the calling script; clients build no adventure contexts. Headless runs on SoD Arrogance (147 days), a random map (99 days) and save/load
-  - [ ] 5. Sample mod: unquiet land and ruins
+  - [ ] 5. Sample mod: unquiet land and ruins — agent running; mod repo `/Users/danil/Code/vcmi-mod-living-map`
 - [ ] Play-test for several days, fix what comes up; then decide on PRs
 
 ## Decisions
@@ -48,8 +48,8 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
 
 ## Open questions
 
-- Artifacts through `createObject`: today rejected (`CGArtifact::initObj` creates the instance on the server only). Options: keep rejected / new pack field with `ESerializationVersion` / create on `NewObject` apply.
-- Ruins and the village hall: the hall is `BUILD_AUTO` and returns with any later construction; a town without it shows wrong hall visuals (frame -1). Keep the hall in ruins, or raze it after building `ruins`?
+- Artifacts through `createObject` — decided 2026-12-06: stay rejected; treasure refills use resources, chests, windmills, banks.
+- Ruins and the village hall — decided 2026-12-06: ruins keep the village hall; everything else is razed and the `ruins` building gives the look.
 
 - Which mechanics form the first playable slice? — decided 2026-12-05: unquiet land and ruins.
 - Without raids, what turns a town into ruins? — decided 2026-12-05: both decay and a player action; the script chooses.
@@ -66,6 +66,7 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
 - Variable scoping changes semantics for pool scripts of mods (spells, battle events): they read their mod scope, not the map scope. No script in the repo relied on it. Trigger: PR 4 review.
 - Timer API (call a handler in N days, repeat), stored in map variables, like ERM `TM`. Trigger: a script needs scheduling that `onDayStart` cannot express cleanly.
 - JSON filters for hooks (e.g. visits of towns only). Trigger: profiling shows `onObjectVisited` slows AI turns.
+- Artifacts on the map through `createObject` (new pack field + `ESerializationVersion`). Trigger: play-testing shows refills without artifacts feel flat.
 - Raids on towns by real armies. Trigger: the first-slice Lua API is in place.
 - Seasons: player bonuses and a week-type hook. Trigger: first slice playable.
 - Area regeneration for any area, not only cleared ones, at a frequency the script sets. Trigger: first slice playable; needs zone or area data on existing maps.
