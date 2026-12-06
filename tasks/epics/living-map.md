@@ -54,6 +54,7 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
   - terrain: `setTerrain/setRoad/setRiver(tiles, ...)` with `{x,y,z}` lists; land<->water allowed only where no object is affected; the whole call is rejected otherwise; obstacles get a random fitting template from the server RNG
   - towns: `createTown(faction, x, y, z, {owner, buildings, garrison, name})`; map-default buildings, one week of growth, capitol lost if the owner has one, random garrison for neutral towns only; `setOwner` on towns takes the capture path
   - players: one `addPlayer(color, {town, faction, team, hero})` for free and eliminated AI colours; human colours rejected; new team by default; revived colour keeps its explored map; first turn next day; free native hero by default
+- 2026-12-07 A "fast preview" submod (frequent events, land shifts, blight) for seeing changes quickly; the main mod keeps its pace. Map reshaping (forests closing trails, rockfalls, spreading water) postponed: terrain repaint only for now.
 - 2026-12-05 Living-map scripts must work on existing maps (H3 `.h3m`, user maps), not only on newly generated ones.
 
 ## Open questions
@@ -87,6 +88,7 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
 - Nullkiller retries a refused retreat forever (seen as an endless "Cannot retreat!" loop). Upstream AI bug. Trigger: seen again in play or preparing PRs.
 - Multiplayer and simultaneous turns with added players untested. Trigger: playing online with the mod.
 - Small maps run out of room for new towns after 2-3. Trigger: play-test on small maps feels static late.
+- Map reshaping in the mod (forests closing trails, rockfalls closing/opening passes, water spreading/receding) without opening passages the map closes. Trigger: the user wants more than repaint after playing.
 - Raids on towns by real armies. Trigger: the first-slice Lua API is in place.
 - Seasons: player bonuses and a week-type hook. Trigger: first slice playable.
 - Area regeneration for any area, not only cleared ones, at a frequency the script sets. Trigger: first slice playable; needs zone or area data on existing maps.
