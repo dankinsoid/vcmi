@@ -26,7 +26,7 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
   - [x] 3. Map write API: commits c362df199..2ee0eaedd. `createObject` rejects artifacts, scrolls, teleporters, obelisks, quest guards and map-only types; `resetObject` rejects map-configured rewards (Pandora, events, seer huts). Headless run to day 38 and save/load mid-game kept created objects
   - [x] 4. `adventureEvent` mod script type: commits fa1144f69..d3c7b04a1. Hook-only `AdventureEventDispatcher` base; variables scoped to the calling script; clients build no adventure contexts. Headless runs on SoD Arrogance (147 days), a random map (99 days) and save/load
   - [x] 5. Sample mod: repo `/Users/danil/Code/vcmi-mod-living-map` (8e834f5, e264d5d). Headless runs: SoD 322 days, random 108x108x2 261 days, raze submod 493 days, 0 script errors, no AI loops. Ruins look not yet seen on screen. Play setup: `/Users/danil/.bb/thread-storage/thr_xkebdyvarj/vcmi-play-home/play.sh`
-- [ ] Play-test for several days, fix what comes up; then decide on PRs
+- [~] Play-test for several days, fix what comes up; then decide on PRs. First session 2026-12-06 (small map "Близнецы", 33 days): changes went unnoticed — spawns happen out of sight and look like ordinary objects; resource refills too generous; the game ended on victory before anything showed. Left: next slice (see Open questions)
 
 ## Decisions
 
@@ -47,6 +47,8 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
 - 2026-12-05 Living-map scripts must work on existing maps (H3 `.h3m`, user maps), not only on newly generated ones.
 
 ## Open questions
+
+- Next slice after the first play-test (user, 2026-12-06): endless game after victory, new towns, new players, terrain change. Order and design to agree.
 
 - Artifacts through `createObject` — decided 2026-12-06: stay rejected; treasure refills use resources, chests, windmills, banks.
 - Ruins and the village hall — decided 2026-12-06: ruins keep the village hall; everything else is razed and the `ruins` building gives the look.
