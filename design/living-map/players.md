@@ -91,3 +91,14 @@ Validation, team choice, hero pick and town transfer run on the server; clients 
 - `GameStatePackVisitor`: free colour and revived colour (state reset, team moves, fog size, emptied team erased).
 - Server (`GameHandlerTestServer`): rejections; turn order next day; hero and town owned.
 - Headless runtime: a mod that adds a colour on day 3 on a 2-player map and revives an eliminated AI; save and load in between; check `vcmi.log` for rejected AI requests ("wrongIdentified").
+
+## Implementation notes (step 9, commits 12b9dd293..63cd39002)
+
+- Replacing a revived colour's AI deadlocked: `~AIGateway` → `finish()` on the network thread waited for the old turn task, which waited for a reply only the network thread could deliver. Replaced interfaces are kept until the game ends (`CClient::replacedInterfaces`), and Nullkiller2 gets `AIGateway::ownGameOver` so the old gateway stops instead of spamming `EndTurn`.
+- Replays: `PlayerJoinsGame` is classified INTERACTIVE in `ReplayPackFilter` instead of an `observerMode` check.
+- First turn: next day; when added from `onGameStart`, `onDayStart` or `onWeekStart`, the day that is starting.
+- `faction` is a JSON key string, as in `createTown`.
+- The free hero does not visit the town on arrival, so it learns guild spells only on its next visit.
+- Nullkiller2's day-1 map-reveal cheat is not applied to late players (decided: leave).
+- `resetForRejoin` also clears control history, the scenario event journal and cheat flags.
+- `setOwner` owner checks landed in step 7.
