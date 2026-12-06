@@ -293,7 +293,9 @@ std::string CClient::aiNameForPlayer(bool battleAI, bool alliedToHuman) const
 	std::string badAI = battleAI ? "StupidAI" : "EmptyAI";
 
 	//TODO what about human players
-	if(battleints.size() >= sensibleAILimit)
+	// the neutral battle interface is no player
+	const auto players = std::count_if(battleints.begin(), battleints.end(), [](const auto & entry){ return entry.first.isValidPlayer(); });
+	if(players >= sensibleAILimit)
 		return badAI;
 
 	return goodAI;
@@ -374,6 +376,8 @@ void CClient::installAiForPlayer(PlayerColor color)
 
 	if(playerint.count(color))
 		replacedInterfaces.push_back(playerint.at(color));
+	// the interface of a revived colour is replaced and must not count towards the limit of good AIs
+	battleints.erase(color);
 
 	bool alliedToHuman = false;
 	for(const auto & allyInfo : gameState().getStartInfo()->playerInfos)
