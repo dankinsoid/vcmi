@@ -126,6 +126,10 @@ public:
 	bool giveHeroArtifact(CGHeroInstance * h, const ArtifactID & aid);
 	/// picks next free hero type of the H3 hero init sequence -> chosen starting hero, then unused hero type randomly
 	HeroTypeID pickNextHeroType(vstd::RNG & randomGenerator, const PlayerColor & owner);
+	/// Replaces BuildingID::DEFAULT with the starting buildings, keeps only buildings the faction defines and rolls mage guild spells
+	void initTown(CGTownInstance & town, vstd::RNG & randomGenerator) const;
+	/// Random name of the faction outside usedNames; another faction's name once all of this faction are used
+	std::string pickTownName(FactionID faction, const std::set<std::string> & usedNames, vstd::RNG & randomGenerator) const;
 
 	void apply(CPackForClient & pack);
 	BattleField battleGetBattlefieldType(int3 tile, vstd::RNG & randomGenerator) const;

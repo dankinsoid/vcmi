@@ -869,21 +869,37 @@ void CGameState::initStartingBonus(IGameRandomizer & gameRandomizer)
 	}
 }
 
-void CGameState::initTownNames(vstd::RNG & randomGenerator)
+std::string CGameState::pickTownName(FactionID faction, const std::set<std::string> & usedNames, vstd::RNG & randomGenerator) const
 {
 	std::map<FactionID, std::vector<int>> availableNames;
-	for(const auto & faction : LIBRARY->townh->getDefaultAllowed())
+	for(const auto & candidate : LIBRARY->townh->getDefaultAllowed())
 	{
+		const auto * town = candidate.toFaction()->getTown();
 		std::vector<int> potentialNames;
-		if(faction.toFaction()->getTown()->getRandomNamesCount() > 0)
-		{
-			for(int i = 0; i < faction.toFaction()->getTown()->getRandomNamesCount(); ++i)
+		for(int i = 0; i < town->getRandomNamesCount(); ++i)
+			if(!usedNames.count(town->getRandomNameTextID(i)))
 				potentialNames.push_back(i);
 
-			availableNames[faction] = potentialNames;
-		}
+		if(!potentialNames.empty())
+			availableNames[candidate] = potentialNames;
 	}
 
+	if(availableNames.empty())
+	{
+		logGlobal->warn("Failed to find available name for a random town!");
+		return "core.genrltxt.508"; // Unnamed
+	}
+
+	if(!availableNames.count(faction))
+		faction = RandomGeneratorUtil::nextItem(availableNames, randomGenerator)->first;
+
+	return faction.toFaction()->getTown()->getRandomNameTextID(*RandomGeneratorUtil::nextItem(availableNames.at(faction), randomGenerator));
+}
+
+void CGameState::initTownNames(vstd::RNG & randomGenerator)
+{
+	// only picked names leave the pool, names the map gives its towns may repeat
+	std::set<std::string> pickedNames;
 	for (const auto & townID : map->getAllTowns())
 	{
 		auto vti = getTown(townID);
@@ -891,25 +907,8 @@ void CGameState::initTownNames(vstd::RNG & randomGenerator)
 		if(!vti->getNameTextID().empty())
 			continue;
 
-		FactionID faction = vti->getFactionID();
-
-		if(availableNames.empty())
-		{
-			logGlobal->warn("Failed to find available name for a random town!");
-			vti->setNameTextId("core.genrltxt.508"); // Unnamed
-			continue;
-		}
-
-		// If town has no available names (for example - all were picked) - pick names from some other faction that still has names available
-		if(!availableNames.count(faction))
-			faction = RandomGeneratorUtil::nextItem(availableNames, randomGenerator)->first;
-
-		auto nameIt = RandomGeneratorUtil::nextItem(availableNames[faction], randomGenerator);
-		vti->setNameTextId(faction.toFaction()->getTown()->getRandomNameTextID(*nameIt));
-
-		availableNames[faction].erase(nameIt);
-		if(availableNames[faction].empty())
-			availableNames.erase(faction);
+		vti->setNameTextId(pickTownName(vti->getFactionID(), pickedNames, randomGenerator));
+		pickedNames.insert(vti->getNameTextID());
 	}
 }
 
@@ -921,131 +920,132 @@ void CGameState::initTowns(vstd::RNG & randomGenerator)
 		campaign->initTowns();
 
 	for (const auto & townID : map->getAllTowns())
+		initTown(*getTown(townID), randomGenerator);
+}
+
+void CGameState::initTown(CGTownInstance & town, vstd::RNG & randomGenerator) const
+{
+	assert(town.getTown()->creatures.size() <= GameConstants::CREATURES_PER_TOWN);
+
+	constexpr std::array basicDwellings = { BuildingID::DWELL_LVL_1, BuildingID::DWELL_LVL_2, BuildingID::DWELL_LVL_3, BuildingID::DWELL_LVL_4, BuildingID::DWELL_LVL_5, BuildingID::DWELL_LVL_6, BuildingID::DWELL_LVL_7, BuildingID::DWELL_LVL_8 };
+	constexpr std::array upgradedDwellings = { BuildingID::DWELL_LVL_1_UP, BuildingID::DWELL_LVL_2_UP, BuildingID::DWELL_LVL_3_UP, BuildingID::DWELL_LVL_4_UP, BuildingID::DWELL_LVL_5_UP, BuildingID::DWELL_LVL_6_UP, BuildingID::DWELL_LVL_7_UP, BuildingID::DWELL_LVL_8_UP };
+	constexpr std::array hordes = { BuildingID::HORDE_PLACEHOLDER1, BuildingID::HORDE_PLACEHOLDER2, BuildingID::HORDE_PLACEHOLDER3, BuildingID::HORDE_PLACEHOLDER4, BuildingID::HORDE_PLACEHOLDER5, BuildingID::HORDE_PLACEHOLDER6, BuildingID::HORDE_PLACEHOLDER7, BuildingID::HORDE_PLACEHOLDER8 };
+
+	//init buildings
+	if(town.hasBuilt(BuildingID::DEFAULT)) //give standard set of buildings
 	{
-		auto vti = getTown(townID);
+		town.removeBuilding(BuildingID::DEFAULT);
+		town.addBuilding(BuildingID::VILLAGE_HALL);
+		if(town.tempOwner != PlayerColor::NEUTRAL)
+			town.addBuilding(BuildingID::TAVERN);
 
-		assert(vti->getTown()->creatures.size() <= GameConstants::CREATURES_PER_TOWN);
+		auto definesBuildingsChances = getSettings().getVector(EGameSettings::TOWNS_STARTING_DWELLING_CHANCES);
 
-		constexpr std::array basicDwellings = { BuildingID::DWELL_LVL_1, BuildingID::DWELL_LVL_2, BuildingID::DWELL_LVL_3, BuildingID::DWELL_LVL_4, BuildingID::DWELL_LVL_5, BuildingID::DWELL_LVL_6, BuildingID::DWELL_LVL_7, BuildingID::DWELL_LVL_8 };
-		constexpr std::array upgradedDwellings = { BuildingID::DWELL_LVL_1_UP, BuildingID::DWELL_LVL_2_UP, BuildingID::DWELL_LVL_3_UP, BuildingID::DWELL_LVL_4_UP, BuildingID::DWELL_LVL_5_UP, BuildingID::DWELL_LVL_6_UP, BuildingID::DWELL_LVL_7_UP, BuildingID::DWELL_LVL_8_UP };
-		constexpr std::array hordes = { BuildingID::HORDE_PLACEHOLDER1, BuildingID::HORDE_PLACEHOLDER2, BuildingID::HORDE_PLACEHOLDER3, BuildingID::HORDE_PLACEHOLDER4, BuildingID::HORDE_PLACEHOLDER5, BuildingID::HORDE_PLACEHOLDER6, BuildingID::HORDE_PLACEHOLDER7, BuildingID::HORDE_PLACEHOLDER8 };
-
-		//init buildings
-		if(vti->hasBuilt(BuildingID::DEFAULT)) //give standard set of buildings
+		for(int i = 0; i < definesBuildingsChances.size(); i++)
 		{
-			vti->removeBuilding(BuildingID::DEFAULT);
-			vti->addBuilding(BuildingID::VILLAGE_HALL);
-			if(vti->tempOwner != PlayerColor::NEUTRAL)
-				vti->addBuilding(BuildingID::TAVERN);
-
-			auto definesBuildingsChances = getSettings().getVector(EGameSettings::TOWNS_STARTING_DWELLING_CHANCES);
-
-			for(int i = 0; i < definesBuildingsChances.size(); i++)
+			if((randomGenerator.nextInt(1,100) <= definesBuildingsChances[i]))
 			{
-				if((randomGenerator.nextInt(1,100) <= definesBuildingsChances[i]))
-				{
-					vti->addBuilding(basicDwellings[i]);
-				}
+				town.addBuilding(basicDwellings[i]);
 			}
 		}
+	}
 
-		// village hall must always exist
-		vti->addBuilding(BuildingID::VILLAGE_HALL);
+	// village hall must always exist
+	town.addBuilding(BuildingID::VILLAGE_HALL);
 
-		//init hordes
-		for (int i = 0; i < vti->getTown()->creatures.size(); i++)
+	//init hordes
+	for (int i = 0; i < town.getTown()->creatures.size(); i++)
+	{
+		if(town.hasBuilt(hordes[i])) //if we have horde for this level
 		{
-			if(vti->hasBuilt(hordes[i])) //if we have horde for this level
+			town.removeBuilding(hordes[i]);//remove old ID
+			if (town.getTown()->hordeLvl.at(0) == i)//if town first horde is this one
 			{
-				vti->removeBuilding(hordes[i]);//remove old ID
-				if (vti->getTown()->hordeLvl.at(0) == i)//if town first horde is this one
-				{
-					vti->addBuilding(BuildingID::HORDE_1);//add it
-					//if we have upgraded dwelling as well
-					if(vti->hasBuilt(upgradedDwellings[i]))
-						vti->addBuilding(BuildingID::HORDE_1_UPGR);//add it as well
-				}
-				if (vti->getTown()->hordeLvl.at(1) == i)//if town second horde is this one
-				{
-					vti->addBuilding(BuildingID::HORDE_2);
-					if(vti->hasBuilt(upgradedDwellings[i]))
-						vti->addBuilding(BuildingID::HORDE_2_UPGR);
-				}
+				town.addBuilding(BuildingID::HORDE_1);//add it
+				//if we have upgraded dwelling as well
+				if(town.hasBuilt(upgradedDwellings[i]))
+					town.addBuilding(BuildingID::HORDE_1_UPGR);//add it as well
+			}
+			if (town.getTown()->hordeLvl.at(1) == i)//if town second horde is this one
+			{
+				town.addBuilding(BuildingID::HORDE_2);
+				if(town.hasBuilt(upgradedDwellings[i]))
+					town.addBuilding(BuildingID::HORDE_2_UPGR);
 			}
 		}
+	}
 
-		//#1444 - remove entries that don't have buildings defined (like some unused extra town hall buildings)
-		//But DO NOT remove horde placeholders before they are replaced
-		for(const auto & building : vti->getBuildings())
-		{
-			if(!vti->getTown()->buildings.count(building) || !vti->getTown()->buildings.at(building))
-				vti->removeBuilding(building);
-		}
+	//#1444 - remove entries that don't have buildings defined (like some unused extra town hall buildings)
+	//But DO NOT remove horde placeholders before they are replaced
+	for(const auto & building : town.getBuildings())
+	{
+		if(!town.getTown()->buildings.count(building) || !town.getTown()->buildings.at(building))
+			town.removeBuilding(building);
+	}
 
-		if(vti->hasBuilt(BuildingID::SHIPYARD) && vti->shipyardStatus()==IBoatGenerator::TILE_BLOCKED)
-			vti->removeBuilding(BuildingID::SHIPYARD);//if we have harbor without water - erase it (this is H3 behaviour)
+	if(town.hasBuilt(BuildingID::SHIPYARD) && town.shipyardStatus()==IBoatGenerator::TILE_BLOCKED)
+		town.removeBuilding(BuildingID::SHIPYARD);//if we have harbor without water - erase it (this is H3 behaviour)
 
-		//Early check for #1444-like problems
-		for([[maybe_unused]] const auto & building : vti->getBuildings())
-		{
-			assert(vti->getTown()->buildings.at(building) != nullptr);
-		}
+	//Early check for #1444-like problems
+	for([[maybe_unused]] const auto & building : town.getBuildings())
+	{
+		assert(town.getTown()->buildings.at(building) != nullptr);
+	}
 
-		//town events
-		for(CCastleEvent &ev : vti->events)
-		{
-			for (int i = 0; i<vti->getTown()->creatures.size(); i++)
-				if (vstd::contains(ev.buildings,hordes[i])) //if we have horde for this level
-				{
-					ev.buildings.erase(hordes[i]);
-					if (vti->getTown()->hordeLvl.at(0) == i)
-						ev.buildings.insert(BuildingID::HORDE_1);
-					if (vti->getTown()->hordeLvl.at(1) == i)
-						ev.buildings.insert(BuildingID::HORDE_2);
-				}
-		}
-		//init spells
-		vti->spells.resize(GameConstants::SPELL_LEVELS);
-		vti->possibleSpells -= SpellID::PRESET;
+	//town events
+	for(CCastleEvent &ev : town.events)
+	{
+		for (int i = 0; i<town.getTown()->creatures.size(); i++)
+			if (vstd::contains(ev.buildings,hordes[i])) //if we have horde for this level
+			{
+				ev.buildings.erase(hordes[i]);
+				if (town.getTown()->hordeLvl.at(0) == i)
+					ev.buildings.insert(BuildingID::HORDE_1);
+				if (town.getTown()->hordeLvl.at(1) == i)
+					ev.buildings.insert(BuildingID::HORDE_2);
+			}
+	}
+	//init spells
+	town.spells.resize(GameConstants::SPELL_LEVELS);
+	town.possibleSpells -= SpellID::PRESET;
 
-		for(ui32 z=0; z<vti->obligatorySpells.size();z++)
-		{
-			const auto * s = vti->obligatorySpells[z].toSpell();
-			vti->spells[s->getLevel()-1].push_back(s->id);
-			vti->possibleSpells -= s->id;
-		}
+	for(ui32 z=0; z<town.obligatorySpells.size();z++)
+	{
+		const auto * s = town.obligatorySpells[z].toSpell();
+		town.spells[s->getLevel()-1].push_back(s->id);
+		town.possibleSpells -= s->id;
+	}
 
-		vstd::erase_if(vti->possibleSpells, [&](const SpellID & spellID)
-		{
-			const auto * spell = spellID.toSpell();
+	vstd::erase_if(town.possibleSpells, [&](const SpellID & spellID)
+	{
+		const auto * spell = spellID.toSpell();
 
-			if (spell->getProbability(vti->getFactionID()) == 0)
-				return true;
+		if (spell->getProbability(town.getFactionID()) == 0)
+			return true;
 
-			if (spell->isSpecial() || spell->isCreatureAbility())
-				return true;
+		if (spell->isSpecial() || spell->isCreatureAbility())
+			return true;
 
-			if (!isAllowed(spellID))
-				return true;
+		if (!isAllowed(spellID))
+			return true;
 
-			return false;
-		});
+		return false;
+	});
 
-		std::vector<int> spellWeights;
-		for (auto & spellID : vti->possibleSpells)
-			spellWeights.push_back(spellID.toSpell()->getProbability(vti->getFactionID()));
+	std::vector<int> spellWeights;
+	for (auto & spellID : town.possibleSpells)
+		spellWeights.push_back(spellID.toSpell()->getProbability(town.getFactionID()));
 
 
-		while(!vti->possibleSpells.empty())
-		{
-			size_t index = RandomGeneratorUtil::nextItemWeighted(spellWeights, randomGenerator);
+	while(!town.possibleSpells.empty())
+	{
+		size_t index = RandomGeneratorUtil::nextItemWeighted(spellWeights, randomGenerator);
 
-			const auto * s = vti->possibleSpells[index].toSpell();
-			vti->spells[s->getLevel()-1].push_back(s->id);
+		const auto * s = town.possibleSpells[index].toSpell();
+		town.spells[s->getLevel()-1].push_back(s->id);
 
-			vti->possibleSpells.erase(vti->possibleSpells.begin() + index);
-			spellWeights.erase(spellWeights.begin() + index);
-		}
+		town.possibleSpells.erase(town.possibleSpells.begin() + index);
+		spellWeights.erase(spellWeights.begin() + index);
 	}
 }
 
