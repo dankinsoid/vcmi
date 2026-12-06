@@ -44,7 +44,7 @@ public:
 
 	static void registerMethods(MethodRegistrar & R);
 
-	static void setMapVariable(IGameEventCallback & object, const std::string & name, const JsonNode & value);
+	static int setMapVariable(lua_State * L);
 	static void removeObject(IGameEventCallback & object, const CGObjectInstance & target);
 	static void finishQuestOrRemoveObject(IGameEventCallback & object, const CGObjectInstance & target);
 	static void markQuestProposed(IGameEventCallback & object, const CGObjectInstance & target, PlayerColor player);

@@ -17,6 +17,7 @@
 #include <vcmi/ResourceType.h>
 
 #include "../../LuaCallWrapper.h"
+#include "../../LuaContext.h"
 
 #include "../adventure/HeroInstance.h"
 #include "../library/MapObjectBindings.h"
@@ -34,7 +35,6 @@
 #include "../../../lib/mapping/CMap.h"
 #include "../../../lib/mapping/TerrainTile.h"
 #include "../../../lib/mapping/MapDifficulty.h"
-#include "../../../lib/modding/ModScope.h"
 
 namespace scripting::api
 {
@@ -60,19 +60,20 @@ void IGameInfoCallbackProxy::registerMethods(MethodRegistrar & R)
 	R.function<&IGameInfoCallbackProxy::getDifficulty>("getDifficulty",
 		{"Current game difficulty; compare against ENUM.Difficulty (pawn..king)."},
 		"Returns the current game difficulty level.");
-	R.function<&IGameInfoCallbackProxy::getMapVariable>("getMapVariable",
+	R.cfunction<&IGameInfoCallbackProxy::getMapVariable>("getMapVariable",
 		{
-			{"name",  "Name of the variable to read, as stored with AdventureServer:setMapVariable."}
+			{"name", "string", "Name of the variable to read, as stored with AdventureServer:setMapVariable."}
 		},
-		{"The stored value, or nil when nothing was ever stored under that name."},
-		"Reads back a named value saved earlier with AdventureServer:setMapVariable. "
-		"Values survive saving and loading, so this is how a script remembers state between visits.");
-	R.function<&IGameInfoCallbackProxy::hasMapVariable>("hasMapVariable",
+		{"any", "The stored value, or nil when nothing was ever stored under that name."},
+		"Reads back a named value saved earlier with AdventureServer:setMapVariable by the same script. "
+		"Values survive saving and loading, so this is how a script remembers state between visits. "
+		"Variables belong to the calling script: the map script and each mod see only their own.");
+	R.cfunction<&IGameInfoCallbackProxy::hasMapVariable>("hasMapVariable",
 		{
-			{"name",  "Name of the variable to check."}
+			{"name", "string", "Name of the variable to check."}
 		},
-		{"True when a value has been stored under that name."},
-		"Checks whether a named map variable has ever been set, which lets a script tell \"unset\" apart from a stored value of 0 or false.");
+		{"boolean", "True when a value has been stored under that name."},
+		"Checks whether a variable of the calling script has ever been set, which lets a script tell \"unset\" apart from a stored value of 0 or false.");
 	R.function<&IGameInfoCallbackProxy::playerIsHuman>("playerIsHuman",
 		{{"player", "Player color index to check."}},
 		{"True when that player is controlled by a human, false for an AI or an unused color."},
@@ -142,14 +143,34 @@ void IGameInfoCallbackProxy::registerMethods(MethodRegistrar & R)
 		"Returns the town interface of a map object.");
 }
 
-JsonNode IGameInfoCallbackProxy::getMapVariable(const GameCb & object, const std::string & name)
+int IGameInfoCallbackProxy::getMapVariable(lua_State * L)
 {
-	return object.gameState().getMap().getScriptVariables().get(ModScope::scopeMap(), name);
+	LuaStack S(L);
+
+	const GameCb * object;
+	S.getNonNull(1, object);
+	std::string name;
+	S.get(2, name);
+
+	JsonNode value = object->gameState().getMap().getScriptVariables().get(LuaContext::scriptScope(L), name);
+	S.clear();
+	S.push(value);
+	return 1;
 }
 
-bool IGameInfoCallbackProxy::hasMapVariable(const GameCb & object, const std::string & name)
+int IGameInfoCallbackProxy::hasMapVariable(lua_State * L)
 {
-	return object.gameState().getMap().getScriptVariables().has(ModScope::scopeMap(), name);
+	LuaStack S(L);
+
+	const GameCb * object;
+	S.getNonNull(1, object);
+	std::string name;
+	S.get(2, name);
+
+	bool result = object->gameState().getMap().getScriptVariables().has(LuaContext::scriptScope(L), name);
+	S.clear();
+	S.push(result);
+	return 1;
 }
 
 Calendar IGameInfoCallbackProxy::getCalendar(const GameCb & object)

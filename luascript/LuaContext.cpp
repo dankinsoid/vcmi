@@ -36,6 +36,8 @@
 namespace scripting
 {
 
+static constexpr const char * SCRIPT_SCOPE_KEY = "vcmi.scriptScope";
+
 int LuaContext::luaError(lua_State * L)
 {
 	int level = luaL_optinteger(L, 2, 1);
@@ -155,7 +157,23 @@ LuaContext::LuaContext(const LuaScriptInstance * source, const Environment * env
 	S.push(enums);
 	lua_setglobal(L, "ENUM");
 
+	S.push(script->getScope());
+	lua_setfield(L, LUA_REGISTRYINDEX, SCRIPT_SCOPE_KEY);
+
 	lua_settop(L, 0);
+}
+
+std::string LuaContext::scriptScope(lua_State * L)
+{
+	LuaStack S(L);
+	lua_getfield(L, LUA_REGISTRYINDEX, SCRIPT_SCOPE_KEY);
+	if(lua_type(L, -1) != LUA_TSTRING)
+		throw std::runtime_error("Lua state has no script scope");
+
+	std::string scope;
+	S.get(S.absindex(-1), scope);
+	S.restoreInitialTop();
+	return scope;
 }
 
 LuaContext::~LuaContext()

@@ -33,6 +33,9 @@ public:
 	/// TODO: find a way to avoid dynamic casting
 	static std::shared_ptr<LuaContext> of(const Pool & pool, const Script * script);
 
+	/// Scope of the script variables of the script running in the given state.
+	static std::string scriptScope(lua_State * L);
+
 	/// Runs script once to perform its initialization
 	void initialize();
 

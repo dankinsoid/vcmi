@@ -12,6 +12,7 @@
 #include "AdventureServer.h"
 
 #include "../../LuaCallWrapper.h"
+#include "../../LuaContext.h"
 #include "../../LuaStack.h"
 
 #include "../LuaComponent.h"
@@ -52,13 +53,14 @@ namespace scripting::api
 
 void AdventureServerProxy::registerMethods(MethodRegistrar & R)
 {
-	R.function<&AdventureServerProxy::setMapVariable>("setMapVariable",
+	R.cfunction<&AdventureServerProxy::setMapVariable>("setMapVariable",
 		{
-			{"name",  "Name of the variable to store under."},
-			{"value", "Value to store; any value that survives as JSON - number, string, boolean, or a table of those. Overwrites any previous value."}
+			{"name",  "string", "Name of the variable to store under."},
+			{"value", "any",    "Value to store; any value that survives as JSON - number, string, boolean, or a table of those. Overwrites any previous value."}
 		}, {},
 		"Stores a named value that persists in the save file and can be read back later with Game:getMapVariable. "
-		"Use it to remember progress across visits, such as whether a one-time reward was already handed out.");
+		"Use it to remember progress across visits, such as whether a one-time reward was already handed out. "
+		"Variables belong to the calling script: the map script and each mod see only their own.");
 	R.function<&AdventureServerProxy::removeObject>("removeObject",
 		{{"target", "Map object to remove."}}, {},
 		"Permanently removes a map object from the adventure map. The object disappears for every player; "
@@ -350,9 +352,20 @@ void AdventureServerProxy::registerMethods(MethodRegistrar & R)
 		"so they do not stay there as its guards. Scripts should call grantCreatures instead.");
 }
 
-void AdventureServerProxy::setMapVariable(IGameEventCallback & object, const std::string & name, const JsonNode & value)
+int AdventureServerProxy::setMapVariable(lua_State * L)
 {
-	object.setScriptVariable(ModScope::scopeMap(), name, value);
+	LuaStack S(L);
+
+	IGameEventCallback * object;
+	S.getNonNull(1, object);
+	std::string name;
+	S.get(2, name);
+	JsonNode value;
+	S.get(3, value);
+
+	object->setScriptVariable(LuaContext::scriptScope(L), name, value);
+	S.clear();
+	return 0;
 }
 
 void AdventureServerProxy::removeObject(IGameEventCallback & object, const CGObjectInstance & target)

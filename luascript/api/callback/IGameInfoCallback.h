@@ -41,8 +41,8 @@ public:
 
 	static void registerMethods(MethodRegistrar & R);
 
-	static JsonNode getMapVariable(const GameCb & object, const std::string & name);
-	static bool hasMapVariable(const GameCb & object, const std::string & name);
+	static int getMapVariable(lua_State * L);
+	static int hasMapVariable(lua_State * L);
 	static Calendar getCalendar(const GameCb & object);
 	static EMapDifficulty getDifficulty(const GameCb & object);
 	static bool playerIsHuman(const GameCb & object, PlayerColor player);

@@ -59,6 +59,9 @@ public:
 
 	std::string getIdentifier() const override { return baseModScope + baseSourcePath; }
 
+	/// Scope of the script variables of this script: its mod, or the map for a map script.
+	const std::string & getScope() const { return baseModScope; }
+
 private:
 	std::string baseModScope;
 	std::string baseSourcePath;
