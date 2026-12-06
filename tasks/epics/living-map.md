@@ -31,7 +31,7 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
   - [x] 7. Binding fixes + terrain: commits 2eca4bbfe..62d7a46d4. 154-day headless run: 744 terrain packs, client tiles match server (5005/0), AI unaffected. GUI rendering not yet seen by eye
   - [x] 8. Runtime towns: commits 751de6227..76cacbb91. 201-day headless run, AI captures, develops and buys mage guilds in created towns; a gifted town stops the 7-day countdown
   - [x] 9. New players: commits 12b9dd293..63cd39002 (+ faction key change). 195-day run: added colours play, revived twice, fight, get eliminated again; save/load at day 45 keeps their AIs; 0 rejected requests
-  - [ ] 10. Mod rework: visible events built on 7-9
+  - [ ] 10. Mod rework: visible events built on 7-9 — agent running (engine HEAD 95df968d4)
 - [~] Play-test for several days, fix what comes up; then decide on PRs. First session 2026-12-06 (small map "Близнецы", 33 days): changes went unnoticed — spawns happen out of sight and look like ordinary objects; resource refills too generous; the game ended on victory before anything showed. Left: next slice (see Open questions)
 
 ## Decisions
