@@ -25,7 +25,7 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
   - [x] 2. Hooks in the map-script dispatcher: commits 63dffc52a..a6889a37c, `MapScriptHookTest` 8 tests, full suite 1555 pass, 141-day headless run
   - [x] 3. Map write API: commits c362df199..2ee0eaedd. `createObject` rejects artifacts, scrolls, teleporters, obelisks, quest guards and map-only types; `resetObject` rejects map-configured rewards (Pandora, events, seer huts). Headless run to day 38 and save/load mid-game kept created objects
   - [x] 4. `adventureEvent` mod script type: commits fa1144f69..d3c7b04a1. Hook-only `AdventureEventDispatcher` base; variables scoped to the calling script; clients build no adventure contexts. Headless runs on SoD Arrogance (147 days), a random map (99 days) and save/load
-  - [ ] 5. Sample mod: unquiet land and ruins — agent running; mod repo `/Users/danil/Code/vcmi-mod-living-map`
+  - [x] 5. Sample mod: repo `/Users/danil/Code/vcmi-mod-living-map` (8e834f5, e264d5d). Headless runs: SoD 322 days, random 108x108x2 261 days, raze submod 493 days, 0 script errors, no AI loops. Ruins look not yet seen on screen. Play setup: `/Users/danil/.bb/thread-storage/thr_xkebdyvarj/vcmi-play-home/play.sh`
 - [ ] Play-test for several days, fix what comes up; then decide on PRs
 
 ## Decisions
@@ -67,6 +67,9 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
 - Timer API (call a handler in N days, repeat), stored in map variables, like ERM `TM`. Trigger: a script needs scheduling that `onDayStart` cannot express cleanly.
 - JSON filters for hooks (e.g. visits of towns only). Trigger: profiling shows `onObjectVisited` slows AI turns.
 - Artifacts on the map through `createObject` (new pack field + `ESerializationVersion`). Trigger: play-testing shows refills without artifacts feel flat.
+- Building names in town appearance filters resolve only in the faction's scope, so a mod-added `ruins` building cannot drive the look; the mod filters on "no buildings except the village hall" instead, which also marks towns a map starts empty. Engine fix: resolve filter building names in the scope of the mod that adds the filter. Trigger: play-testing confirms ruins are worth keeping.
+- `TownInstance` exposes no garrison, so decay counts only weeks as neutral. Trigger: decay of guarded neutral towns feels wrong in play.
+- Ruins look exists only for the 9 SoD factions (WoG `AVC<faction>4`, Inferno stage 3, copied into the mod; attribution needed if published). Trigger: playing with other factions or publishing.
 - Raids on towns by real armies. Trigger: the first-slice Lua API is in place.
 - Seasons: player bonuses and a week-type hook. Trigger: first slice playable.
 - Area regeneration for any area, not only cleared ones, at a frequency the script sets. Trigger: first slice playable; needs zone or area data on existing maps.

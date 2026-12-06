@@ -58,3 +58,9 @@ State in map variables keyed by town instance name. `onPlayerEliminated` and `on
 `onObjectVisited` with `visit.object` a town, `visit.previousOwner ~= visit.player` and the town now owned by `visit.player` is a capture. The script asks `server:showQuestion{ text = ..., onYes = function() ruinTown(...) end }` through the hook chain; the capturing player answers after the town screen closes (to verify: the town screen is a child activity of the visit).
 
 Rejected route: a town building whose visit opens a script dialog. Town buildings are rewardable configurations (`TownBuildingVisitActivity` -> `onHeroVisit`); no reward runs a script and no hook covers building visits. It needs scriptable map objects (upstream TODO). See [Rejected](rejected.md).
+
+## Implementation findings (step 5)
+
+- A filter naming a mod-added building fails: `CTownInstanceConstructor::initTypeData` resolves filter building names in the faction's scope (`core`), and a mod building also needs a numeric `id`. The sample mod defines `ruins` as "none of fort, townHall, tavern, marketplace, mageGuild1, blacksmith, dwellingLvl1-7"; `ruins` sorts before `village`, so it wins.
+- Art: WoG `sprites/towns/AVC<faction>4` (Inferno: 3), 192x192 like normal towns, copied into the mod under new names because `wogGraphicFix` overrides the same file names. `ruins/WFdest*` are 2-4 tile decorations and do not fit a 6x6 town.
+- Rebuild: the first new building restores the normal look (fort gives the fort look).
