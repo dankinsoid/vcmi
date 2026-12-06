@@ -94,6 +94,8 @@ public:
 	std::shared_ptr<CCallback> makeCallback(PlayerColor player, IClient * client = nullptr) const;
 	void grantResources(PlayerColor player, GameResID resource, int amount);
 	void overrideSettingBeforeInit(EGameSettings option, bool value);
+	/// Seeds the game randomizer of the next startWithMap; unseeded games roll differently every run
+	void setRandomSeed(int seed) { randomSeed = seed; }
 
 protected:
 	virtual void onMapStarted() {}
@@ -114,6 +116,7 @@ private:
 	};
 
 	std::vector<PendingOverride> pendingOverrides;
+	std::optional<int> randomSeed;
 	std::shared_ptr<CGameState> currentGameState;
 	std::unique_ptr<MapServiceTinyH3M> mapService;
 	ServicesMock services;

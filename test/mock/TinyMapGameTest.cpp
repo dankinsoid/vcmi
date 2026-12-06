@@ -87,6 +87,8 @@ void TinyMapGameTest::startWithMap(TinyH3M::TinyH3MBuilder builder, EMapDifficul
 	}
 
 	GameRandomizer randomizer(*currentGameState);
+	if(randomSeed)
+		randomizer.setSeed(*randomSeed);
 	Load::ProgressAccumulator progressTracker;
 	currentGameState->init(mapService.get(), &startInfo, randomizer, progressTracker, false);
 
