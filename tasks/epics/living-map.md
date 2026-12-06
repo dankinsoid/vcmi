@@ -27,8 +27,8 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
   - [x] 4. `adventureEvent` mod script type: commits fa1144f69..d3c7b04a1. Hook-only `AdventureEventDispatcher` base; variables scoped to the calling script; clients build no adventure contexts. Headless runs on SoD Arrogance (147 days), a random map (99 days) and save/load
   - [x] 5. Sample mod: repo `/Users/danil/Code/vcmi-mod-living-map` (8e834f5, e264d5d). Headless runs: SoD 322 days, random 108x108x2 261 days, raze submod 493 days, 0 script errors, no AI loops. Ruins look not yet seen on screen. Play setup: `/Users/danil/.bb/thread-storage/thr_xkebdyvarj/vcmi-play-home/play.sh`
 - [ ] Second slice (approved 2026-12-06; endless-game/resource quick fix skipped by the user):
-  - [ ] 6. Design: terrain change, runtime towns, new players, obstacle check — three agents running
-  - [ ] 7. Terrain, roads, rivers change
+  - [x] 6. Design: `design/living-map/terrain.md`, `towns.md`, `players.md`. Obstacles: `removeObject` works; `createObject` works but always picks the first template
+  - [ ] 7. Binding fixes (removeObject use-after-free, setOwner for towns/heroes and colours without state), then terrain, roads, rivers, obstacle templates — agent running
   - [ ] 8. Runtime town creation
   - [ ] 9. New players (free or eliminated colour with AI)
   - [ ] 10. Mod rework: visible events built on 7-9
@@ -50,6 +50,10 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
 - 2026-12-06 `MapObject:getTypeName`/`getSubtypeName` return scoped json keys (`core:creatureBank`, `core:cyclopsStockpile`), the form `createObject` accepts.
 - 2026-12-06 Turn-start town visits stay reported as visits; dispatcher interface split deferred to PR 4.
 - 2026-12-06 Test HOME keeps its own copy of `Maps`: a symlink let a test map leak into the user's data dir.
+- 2026-12-06 Second-slice forks accepted as recommended (user approved the slice; gameplay defaults overridable by scripts):
+  - terrain: `setTerrain/setRoad/setRiver(tiles, ...)` with `{x,y,z}` lists; land<->water allowed only where no object is affected; the whole call is rejected otherwise; obstacles get a random fitting template from the server RNG
+  - towns: `createTown(faction, x, y, z, {owner, buildings, garrison, name})`; map-default buildings, one week of growth, capitol lost if the owner has one, random garrison for neutral towns only; `setOwner` on towns takes the capture path
+  - players: one `addPlayer(color, {town, faction, team, hero})` for free and eliminated AI colours; human colours rejected; new team by default; revived colour keeps its explored map; first turn next day; free native hero by default
 - 2026-12-05 Living-map scripts must work on existing maps (H3 `.h3m`, user maps), not only on newly generated ones.
 
 ## Open questions

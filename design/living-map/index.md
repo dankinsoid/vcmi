@@ -13,3 +13,6 @@ One line per section. Headings are citation anchors; never rename or renumber th
 - `rules.md` - persistence, determinism, threading, errors
 - `prs.md` - split into upstream PRs
 - `forks.md` - open API-shape choices with recommendations
+- `players.md` - new AI players during a running game: free and eliminated colours, `addPlayer`, `PlayerJoinsGame`
+- `towns.md` - runtime town creation: `createTown`, init steps shared with `initTowns`, ownership through the capture path
+- `terrain.md` - runtime terrain, roads, rivers and obstacles: `SetTerrainTiles` pack, rejections, client and AI invalidation, obstacle check
