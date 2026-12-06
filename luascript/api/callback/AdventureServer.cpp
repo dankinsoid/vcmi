@@ -284,9 +284,11 @@ void AdventureServerProxy::registerMethods(MethodRegistrar & R)
 		},
 		{"The new object."},
 		"Places a new object with its visitable tile at the given position and lets every player know about it. "
+		"An object that can not be visited, such as an obstacle, has the position as its bottom-right tile and "
+		"takes a random picture among those of the terrain that fit there. "
 		"Rewards, guards and other contents are rolled the same way as for an object placed by the map. "
 		"A monster type places a wandering monster of a random size, as createWanderingMonster. Errors when "
-		"a tile of the object is outside the map or occupied, when the type has no picture for the terrain, "
+		"a tile of the object is outside the map, occupied or holds the grail, when the type has no picture for the terrain, "
 		"and for types that only maps can place: towns, heroes, prisons, quest guards, random objects, "
 		"artifacts, teleporters and obelisks.");
 	R.function<&AdventureServerProxy::createWanderingMonster>("createWanderingMonster",

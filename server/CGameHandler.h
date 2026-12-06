@@ -21,6 +21,7 @@
 struct SideInBattle;
 class IMarket;
 class AObjectTypeHandler;
+class ObjectTemplate;
 class SpellCastEnvironment;
 class CCommanderInstance;
 class EVictoryLossCheckResult;
@@ -104,10 +105,14 @@ public:
 
 	// Helpers to create new object of specified type
 
-	std::shared_ptr<CGObjectInstance> createNewObject(const int3 & visitablePosition, MapObjectID objectID, MapObjectSubID subID);
+	/// Uses the first template for the terrain when appearance is null
+	std::shared_ptr<CGObjectInstance> createNewObject(const int3 & visitablePosition, MapObjectID objectID, MapObjectSubID subID, std::shared_ptr<const ObjectTemplate> appearance = nullptr);
 	std::shared_ptr<CGObjectInstance> placeWanderingMonster(const int3 & visitablePosition, CreatureID creature, int unitSize);
+	/// Why an object with this template does not fit at the position, or nullopt if it fits
+	std::optional<std::string> findPlacementProblem(const ObjectTemplate & appearance, const int3 & visitablePosition) const;
+	/// Returns the template to create the object with: the first one for visitable objects, a random fitting one otherwise.
 	/// Throws std::runtime_error, prefixed with the description, if the object would not fit at the position
-	void checkNewObjectPlacement(const std::string & description, const AObjectTypeHandler & handler, const int3 & visitablePosition) const;
+	std::shared_ptr<const ObjectTemplate> checkNewObjectPlacement(const std::string & description, const AObjectTypeHandler & handler, const int3 & visitablePosition);
 	const CGObjectInstance * createObject(const int3 & visitablePosition, MapObjectID type, MapObjectSubID subtype) override;
 	const CGObjectInstance * createWanderingMonster(const int3 & visitablePosition, CreatureID creature, int unitSize) override;
 	void createBoat(const int3 & visitablePosition, BoatId type, PlayerColor initiator) override;

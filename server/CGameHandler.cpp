@@ -80,6 +80,7 @@
 #include "../lib/mapObjectConstructors/AObjectTypeHandler.h"
 #include "../lib/mapObjectConstructors/CObjectClassesHandler.h"
 #include "../lib/mapObjectConstructors/CRewardableConstructor.h"
+#include "../lib/mapObjects/ObjectTemplate.h"
 
 #include "../lib/modding/IdentifierResolver.h"
 #include "../lib/modding/ModIncompatibility.h"
@@ -4667,7 +4668,7 @@ vstd::RNG & CGameHandler::getRandomGenerator()
 	return randomizer->getDefault();
 }
 
-std::shared_ptr<CGObjectInstance> CGameHandler::createNewObject(const int3 & visitablePosition, MapObjectID objectID, MapObjectSubID subID)
+std::shared_ptr<CGObjectInstance> CGameHandler::createNewObject(const int3 & visitablePosition, MapObjectID objectID, MapObjectSubID subID, std::shared_ptr<const ObjectTemplate> appearance)
 {
 	TerrainId terrainType = ETerrainId::NONE;
 
@@ -4688,7 +4689,9 @@ std::shared_ptr<CGObjectInstance> CGameHandler::createNewObject(const int3 & vis
 	if (handler.getTemplates().empty())
 		throw std::runtime_error("Attempt to create object (" + std::to_string(objectID) + ", " + std::to_string(subID.getNum()) + ") with no templates!");
 
-	if (!handler.getTemplates(terrainType).empty())
+	if (appearance)
+		o->appearance = appearance;
+	else if (!handler.getTemplates(terrainType).empty())
 		o->appearance = handler.getTemplates(terrainType).front();
 	else
 		o->appearance = handler.getTemplates().front();
@@ -4717,7 +4720,33 @@ std::shared_ptr<CGObjectInstance> CGameHandler::placeWanderingMonster(const int3
 	return createdObject;
 }
 
-void CGameHandler::checkNewObjectPlacement(const std::string & description, const AObjectTypeHandler & handler, const int3 & visitablePosition) const
+std::optional<std::string> CGameHandler::findPlacementProblem(const ObjectTemplate & appearance, const int3 & visitablePosition) const
+{
+	const int3 anchor = appearance.isVisitable() ? visitablePosition + appearance.getVisitableOffset() : visitablePosition;
+
+	std::set<int3> occupied{visitablePosition};
+	for(int w = 0; w < appearance.getWidth(); ++w)
+		for(int h = 0; h < appearance.getHeight(); ++h)
+			if(appearance.isBlockedAt(w, h))
+				occupied.insert(anchor - int3(w, h, 0));
+
+	for(const auto & tile : occupied)
+	{
+		if(!gameState().isInTheMap(tile))
+			return "tile " + tile.toString() + " of the object is outside the map";
+
+		const TerrainTile & terrainTile = gameState().getMap().getTile(tile);
+		if(terrainTile.blocked() || terrainTile.visitable())
+			return "tile " + tile.toString() + " is occupied";
+
+		// an object on the grail tile makes digging report TILE_OCCUPIED
+		if(tile == gameState().getMap().grailPos)
+			return "tile " + tile.toString() + " holds the grail";
+	}
+	return std::nullopt;
+}
+
+std::shared_ptr<const ObjectTemplate> CGameHandler::checkNewObjectPlacement(const std::string & description, const AObjectTypeHandler & handler, const int3 & visitablePosition)
 {
 	if(!gameState().isInTheMap(visitablePosition))
 		throw std::runtime_error(description + ": position is outside the map");
@@ -4733,25 +4762,28 @@ void CGameHandler::checkNewObjectPlacement(const std::string & description, cons
 	if(templates.empty())
 		throw std::runtime_error(description + ": no template for terrain " + visitableTile.getTerrain()->getJsonKey());
 
-	// the same template and anchor as createNewObject picks
-	const auto & appearance = *templates.front();
-	const int3 anchor = appearance.isVisitable() ? visitablePosition + appearance.getVisitableOffset() : visitablePosition;
-
-	std::set<int3> occupied{visitablePosition};
-	for(int w = 0; w < appearance.getWidth(); ++w)
-		for(int h = 0; h < appearance.getHeight(); ++h)
-			if(appearance.isBlockedAt(w, h))
-				occupied.insert(anchor - int3(w, h, 0));
-
-	for(const auto & tile : occupied)
+	// visitable objects keep the first template, as createNewObject picks it; obstacles vary their picture
+	if(templates.front()->isVisitable())
 	{
-		if(!gameState().isInTheMap(tile))
-			throw std::runtime_error(description + ": tile " + tile.toString() + " of the object is outside the map");
-
-		const TerrainTile & terrainTile = gameState().getMap().getTile(tile);
-		if(terrainTile.blocked() || terrainTile.visitable())
-			throw std::runtime_error(description + ": tile " + tile.toString() + " is occupied");
+		if(auto problem = findPlacementProblem(*templates.front(), visitablePosition))
+			throw std::runtime_error(description + ": " + *problem);
+		return templates.front();
 	}
+
+	std::vector<std::shared_ptr<const ObjectTemplate>> fitting;
+	std::optional<std::string> firstProblem;
+	for(const auto & appearance : templates)
+	{
+		auto problem = findPlacementProblem(*appearance, visitablePosition);
+		if(!problem)
+			fitting.push_back(appearance);
+		else if(!firstProblem)
+			firstProblem = problem;
+	}
+
+	if(fitting.empty())
+		throw std::runtime_error(description + ": no template fits, first one: " + *firstProblem);
+	return *RandomGeneratorUtil::nextItem(fitting, getRandomGenerator());
 }
 
 const CGObjectInstance * CGameHandler::createObject(const int3 & visitablePosition, MapObjectID type, MapObjectSubID subtype)
@@ -4769,7 +4801,7 @@ const CGObjectInstance * CGameHandler::createObject(const int3 & visitablePositi
 	if(mapOnlyTypes.count(type))
 		throw std::runtime_error(description + ": objects of this type are initialized only by map loading");
 
-	checkNewObjectPlacement(description, handler, visitablePosition);
+	const auto appearance = checkNewObjectPlacement(description, handler, visitablePosition);
 
 	if(type == Obj::MONSTER)
 	{
@@ -4777,7 +4809,7 @@ const CGObjectInstance * CGameHandler::createObject(const int3 & visitablePositi
 		return placeWanderingMonster(visitablePosition, creature, creature.toCreature()->getRandomAmount(getRandomGenerator())).get();
 	}
 
-	auto createdObject = createNewObject(visitablePosition, type, subtype);
+	auto createdObject = createNewObject(visitablePosition, type, subtype, appearance);
 
 	// initObj of these changes game state of the server only: teleport channels, obelisk count, artifact instances
 	if(dynamic_cast<const CGTeleport *>(createdObject.get()) || dynamic_cast<const CGObelisk *>(createdObject.get()) || dynamic_cast<const CGArtifact *>(createdObject.get()))

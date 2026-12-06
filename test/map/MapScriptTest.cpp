@@ -29,6 +29,9 @@
 #include "../../lib/mapObjects/Quest.h"
 #include "../../lib/mapObjects/army/CStackInstance.h"
 #include "../../lib/mapObjects/CRewardableObject.h"
+#include "../../lib/mapObjects/ObjectTemplate.h"
+#include "../../lib/mapObjectConstructors/AObjectTypeHandler.h"
+#include "../../lib/mapObjectConstructors/CObjectClassesHandler.h"
 #include "../../lib/networkPacks/PacksForClient.h"
 #include "../../lib/networkPacks/StackLocation.h"
 
@@ -1524,4 +1527,71 @@ TEST_F(MapScriptWriteTest, setOwnerAcceptsTownsAndRejectsHeroesAndAbsentPlayers)
 	EXPECT_EQ(variable("ownerAfterErrors").Integer(), PLAYER.getNum()) << "rejected calls change nothing";
 	EXPECT_EQ(town->getOwner(), PlayerColor::NEUTRAL);
 	EXPECT_EQ(hero->getOwner(), PLAYER);
+}
+
+namespace
+{
+/// Tiles an object with this template blocks when its anchor is at the origin, as offsets towards the top left.
+int3 blockedExtent(const ObjectTemplate & appearance)
+{
+	int3 extent;
+	for(int w = 0; w < appearance.getWidth(); ++w)
+		for(int h = 0; h < appearance.getHeight(); ++h)
+			if(appearance.isBlockedAt(w, h))
+				extent = int3(std::max(extent.x, w), std::max(extent.y, h), 0);
+	return extent;
+}
+}
+
+TEST_F(MapScriptWriteTest, obstacleTakesARandomTemplateThatFits)
+{
+	startGame(MapScriptTest::baseMap(EMapFormat::SOD, WRITE_MAP_SCRIPT));
+
+	const auto templates = LIBRARY->objtypeh->getHandlerFor(Obj::MOUNTAIN, 0).getTemplates(ETerrainId::GRASS);
+	ASSERT_GT(templates.size(), 1u);
+	const auto smallest = *std::min_element(templates.begin(), templates.end(), [](const auto & a, const auto & b)
+	{
+		const int3 lhs = blockedExtent(*a);
+		const int3 rhs = blockedExtent(*b);
+		return lhs.x + lhs.y < rhs.x + rhs.y;
+	});
+	// the closest anchor to the map corner at which the smallest mountain fits, and the first one does not
+	const int3 anchor = blockedExtent(*smallest);
+	const int3 firstExtent = blockedExtent(*templates.front());
+	ASSERT_TRUE(firstExtent.x > anchor.x || firstExtent.y > anchor.y);
+
+	const auto * mountain = gameHandler->createObject(anchor, Obj::MOUNTAIN, 0);
+	ASSERT_NE(mountain, nullptr);
+	EXPECT_EQ(mountain->anchorPos(), anchor);
+	for(const auto & tile : mountain->getBlockedPos())
+		EXPECT_TRUE(gameState()->isInTheMap(tile)) << tile.toString();
+
+	const auto treeTemplates = LIBRARY->objtypeh->getHandlerFor(Obj::PINE_TREES, 0).getTemplates(ETerrainId::GRASS);
+	ASSERT_GT(treeTemplates.size(), 1u);
+	std::set<std::shared_ptr<const ObjectTemplate>> pictures;
+	for(int i = 0; i < 6; ++i)
+		pictures.insert(gameHandler->createObject(int3(8 + 4 * i, 30, 0), Obj::PINE_TREES, 0)->appearance);
+	EXPECT_GT(pictures.size(), 1u) << "every tree took the same picture";
+}
+
+TEST_F(MapScriptWriteTest, objectCanNotCoverTheGrail)
+{
+	startGame(MapScriptTest::baseMap(EMapFormat::SOD, WRITE_MAP_SCRIPT));
+	gameState()->getMap().grailPos = int3(20, 20, 0);
+	const size_t objectsBefore = gameState()->getMap().getObjects().size();
+
+	for(MapObjectID type : {MapObjectID(Obj::ROCK), MapObjectID(Obj::PANDORAS_BOX)})
+	{
+		try
+		{
+			gameHandler->createObject(int3(20, 20, 0), type, 0);
+			ADD_FAILURE() << "object " << type.getNum() << " was placed on the grail";
+		}
+		catch(const std::runtime_error & e)
+		{
+			EXPECT_NE(std::string(e.what()).find("holds the grail"), std::string::npos) << e.what();
+		}
+	}
+	EXPECT_EQ(gameState()->getMap().getObjects().size(), objectsBefore);
+	EXPECT_EQ(gameState()->getMap().getTile(int3(20, 20, 0)).getDiggingStatus(), EDiggingStatus::CAN_DIG);
 }
