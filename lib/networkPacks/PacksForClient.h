@@ -27,6 +27,7 @@
 #include "../gameState/TavernSlot.h"
 #include "../gameState/GameStatistics.h"
 #include "../int3.h"
+#include "../mapping/MapSurfaceChange.h"
 #include "../mapObjects/army/CSimpleArmy.h"
 #include "../spells/ViewSpellInt.h"
 
@@ -542,6 +543,21 @@ struct DLL_LINKAGE ChangeObjPos : public CPackForClient
 		h & objid;
 		h & nPos;
 		h & initiator;
+	}
+};
+
+/// Final terrain, river and road of tiles changed during the game; the server computes them,
+/// so clients never run a map operation or roll a terrain view
+struct DLL_LINKAGE SetTerrainTiles : public CPackForClient
+{
+	/// Sorted by position
+	std::vector<TileSurface> tiles;
+
+	void visitTyped(ICPackVisitor & visitor) override;
+
+	template <typename Handler> void serialize(Handler & h)
+	{
+		h & tiles;
 	}
 };
 

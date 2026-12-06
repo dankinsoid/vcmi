@@ -38,6 +38,7 @@ class JsonSerializeFormat;
 class IGameSettings;
 class GameSettings;
 struct TeleportChannel;
+struct TileSurface;
 enum class EGameSettings;
 
 /// The rumor struct consists of a rumor name and text.
@@ -111,6 +112,8 @@ public:
 	int3 guardingCreaturePosition (int3 pos) const;
 
 	void calculateGuardingGreaturePositions();
+	/// Writes the terrain, river and road of a tile; keeps its Favourable Winds flag
+	void setTileSurface(const TileSurface & surface);
 	void calculateGuardingGreaturePositions(int3 topleft, int3 bottomright);
 
 	/// Creates instance of spell scroll artifact with provided spell

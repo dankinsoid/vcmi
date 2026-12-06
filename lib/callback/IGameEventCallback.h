@@ -88,6 +88,13 @@ public:
 	virtual void resetRewardableObject(ObjectInstanceID object) = 0;
 	/// Removes built buildings from a town, without counting them as the town's daily demolition
 	virtual void razeBuildings(ObjectInstanceID town, const std::set<BuildingID> & buildings) = 0;
+	/// Repaint tiles, adjusting neighbours as the map editor does, and return the number of changed tiles. Throw
+	/// std::runtime_error and change nothing if a changed tile would move an object between land, water and rock
+	virtual int changeTerrain(const std::vector<int3> & tiles, TerrainId terrain) = 0;
+	/// RoadId::NO_ROAD removes roads
+	virtual int changeRoads(const std::vector<int3> & tiles, RoadId road) = 0;
+	/// RiverId::NO_RIVER removes rivers
+	virtual int changeRivers(const std::vector<int3> & tiles, RiverId river) = 0;
 	virtual void setOwner(const CGObjectInstance * objid, PlayerColor owner)=0;
 	/// Always ends in experienceApplied() on the object whose visit is running, whether or
 	/// not a level was gained.

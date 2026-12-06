@@ -329,6 +329,30 @@ void GameStatePackVisitor::visitChangeObjPos(ChangeObjPos & pack)
 		hero->updateSpecialTerrain(gs);
 }
 
+void GameStatePackVisitor::visitSetTerrainTiles(SetTerrainTiles & pack)
+{
+	if(pack.tiles.empty())
+		return;
+
+	CMap & map = gs.getMap();
+	for(const auto & surface : pack.tiles)
+	{
+		if(!map.isInTheMap(surface.pos))
+			throw std::runtime_error("SetTerrainTiles: tile " + surface.pos.toString() + " is outside the map");
+		map.setTileSurface(surface);
+	}
+
+	// guards do not reach across land and water
+	int3 topLeft = pack.tiles.front().pos;
+	int3 bottomRight = topLeft;
+	for(const auto & surface : pack.tiles)
+	{
+		topLeft = int3(std::min(topLeft.x, surface.pos.x), std::min(topLeft.y, surface.pos.y), std::min(topLeft.z, surface.pos.z));
+		bottomRight = int3(std::max(bottomRight.x, surface.pos.x), std::max(bottomRight.y, surface.pos.y), std::max(bottomRight.z, surface.pos.z));
+	}
+	map.calculateGuardingGreaturePositions(topLeft - int3(1, 1, 0), bottomRight + int3(1, 1, 0));
+}
+
 void GameStatePackVisitor::visitChangeObjectVisitors(ChangeObjectVisitors & pack)
 {
 	auto objectPtr = gs.getObjInstance(pack.object);

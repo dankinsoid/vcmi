@@ -22,6 +22,7 @@ struct SideInBattle;
 class IMarket;
 class AObjectTypeHandler;
 class ObjectTemplate;
+struct TileSurface;
 class SpellCastEnvironment;
 class CCommanderInstance;
 class EVictoryLossCheckResult;
@@ -118,6 +119,10 @@ public:
 	void createBoat(const int3 & visitablePosition, BoatId type, PlayerColor initiator) override;
 	void createHole(const int3 & visitablePosition, PlayerColor initiator);
 	void newObject(std::shared_ptr<CGObjectInstance> object, PlayerColor initiator);
+	/// Throws std::runtime_error, prefixed with the method, unless every tile is in the map and the request is small enough
+	void checkSurfaceRequest(const std::string & method, const std::vector<int3> & tiles) const;
+	/// Validates the tiles a surface change would produce and sends them; returns their number
+	int applySurfaceChange(const std::string & method, const std::vector<TileSurface> & changes);
 
 	explicit CGameHandler(IGameServer & server);
 	CGameHandler(IGameServer & server, const std::shared_ptr<CGameState> & gamestate);
@@ -264,6 +269,9 @@ public:
 	bool razeStructure(ObjectInstanceID tid, BuildingID bid);
 	void razeBuildings(ObjectInstanceID town, const std::set<BuildingID> & buildings) override;
 	void resetRewardableObject(ObjectInstanceID object) override;
+	int changeTerrain(const std::vector<int3> & tiles, TerrainId terrain) override;
+	int changeRoads(const std::vector<int3> & tiles, RoadId road) override;
+	int changeRivers(const std::vector<int3> & tiles, RiverId river) override;
 	bool spellResearch(ObjectInstanceID tid, SpellID spellAtSlot, bool accepted);
 	bool disbandCreature( ObjectInstanceID id, SlotID pos );
 	bool arrangeStacks( ObjectInstanceID id1, ObjectInstanceID id2, ui8 what, SlotID p1, SlotID p2, si32 val, PlayerColor player);

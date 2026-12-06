@@ -13,6 +13,7 @@
 #include "CMapEditManager.h"
 #include "CMapOperation.h"
 #include "CCastleEvent.h"
+#include "MapSurfaceChange.h"
 
 #include "../CCreatureHandler.h"
 #include "../CRandomGenerator.h"
@@ -321,6 +322,21 @@ void CMap::showObject(CGObjectInstance * obj)
 void CMap::calculateGuardingGreaturePositions()
 {
 	calculateGuardingGreaturePositions(int3(0,0,0), int3(width, height, levels()));
+}
+
+void CMap::setTileSurface(const TileSurface & surface)
+{
+	// Favourable Winds come from map objects, not from the surface
+	constexpr ui8 favourableWindsFlag = 128;
+
+	TerrainTile & tile = getTile(surface.pos);
+	tile.terrainType = surface.terrain;
+	tile.terView = surface.terView;
+	tile.riverType = surface.river;
+	tile.riverDir = surface.riverDir;
+	tile.roadType = surface.road;
+	tile.roadDir = surface.roadDir;
+	tile.extTileFlags = (surface.extTileFlags & ~favourableWindsFlag) | (tile.extTileFlags & favourableWindsFlag);
 }
 
 void CMap::calculateGuardingGreaturePositions(int3 topleft, int3 bottomright)

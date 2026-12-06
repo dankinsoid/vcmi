@@ -35,6 +35,8 @@
 #include "../lib/IGameSettings.h"
 #include "../lib/StartInfo.h"
 #include "../lib/TerrainHandler.h"
+#include "../lib/RiverHandler.h"
+#include "../lib/RoadHandler.h"
 #include "../lib/GameLibrary.h"
 #include "../lib/int3.h"
 
@@ -65,6 +67,7 @@
 #include "../lib/mapping/CCastleEvent.h"
 #include "../lib/mapping/CMap.h"
 #include "../lib/mapping/CMapService.h"
+#include "../lib/mapping/MapSurfaceChange.h"
 #include "../lib/mapping/HotaScriptConverter.h"
 #include "../lib/mapping/ScenarioListEntry.h"
 
@@ -4836,6 +4839,85 @@ void CGameHandler::createHole(const int3 & visitablePosition, PlayerColor initia
 {
 	auto createdObject = createNewObject(visitablePosition, Obj::HOLE, 0);
 	newObject(createdObject, initiator);
+}
+
+void CGameHandler::checkSurfaceRequest(const std::string & method, const std::vector<int3> & tiles) const
+{
+	// a 64x64 area; keeps SetTerrainTiles small even after the operation adds neighbours
+	constexpr size_t maxTiles = 4096;
+	if(tiles.size() > maxTiles)
+		throw std::runtime_error(method + ": " + std::to_string(tiles.size()) + " tiles requested, at most " + std::to_string(maxTiles) + " allowed");
+
+	for(const auto & tile : tiles)
+		if(!gameState().isInTheMap(tile))
+			throw std::runtime_error(method + ": tile " + tile.toString() + " is outside the map");
+}
+
+int CGameHandler::applySurfaceChange(const std::string & method, const std::vector<TileSurface> & changes)
+{
+	const CMap & map = gameState().getMap();
+	for(const auto & surface : changes)
+	{
+		const TerrainTile & tile = map.getTile(surface.pos);
+		const TerrainType * terrain = surface.terrain.toEntity(LIBRARY);
+		const bool keepsClass = tile.isWater() == terrain->isWater() && tile.getTerrain()->isPassable() == terrain->isPassable();
+
+		// heroes, boats and other objects can not move between land, water and rock
+		if(!keepsClass && (!tile.blockingObjects.empty() || !tile.visitableObjects.empty()))
+			throw std::runtime_error(method + ": tile " + surface.pos.toString() + " would turn from " + tile.getTerrain()->getJsonKey()
+				+ " into " + terrain->getJsonKey() + " under an object");
+
+		// digging needs passable land
+		if(surface.pos == map.grailPos && (terrain->isWater() || !terrain->isPassable()))
+			throw std::runtime_error(method + ": tile " + surface.pos.toString() + " holds the grail and would turn into " + terrain->getJsonKey());
+	}
+
+	if(changes.empty())
+		return 0;
+
+	SetTerrainTiles pack;
+	pack.tiles = changes;
+	sendAndApply(pack);
+	return changes.size();
+}
+
+int CGameHandler::changeTerrain(const std::vector<int3> & tiles, TerrainId terrain)
+{
+	checkSurfaceRequest("changeTerrain", tiles);
+	if(!terrain.hasValue() || terrain.getNum() >= LIBRARY->terrainTypeHandler->size())
+		throw std::runtime_error("changeTerrain: unknown terrain " + std::to_string(terrain.getNum()));
+
+	return applySurfaceChange("changeTerrain", MapSurfaceChange::computeTerrainChange(gs->getMap(), tiles, terrain, getRandomGenerator()));
+}
+
+int CGameHandler::changeRoads(const std::vector<int3> & tiles, RoadId road)
+{
+	checkSurfaceRequest("changeRoads", tiles);
+	if(road.getNum() < 0 || road.getNum() >= LIBRARY->roadTypeHandler->size())
+		throw std::runtime_error("changeRoads: unknown road " + std::to_string(road.getNum()));
+
+	// no road pictures exist for water and rock
+	if(road != RoadId::NO_ROAD)
+		for(const auto & tile : tiles)
+			if(!gameState().getMap().getTile(tile).isLand() || !gameState().getMap().getTile(tile).getTerrain()->isPassable())
+				throw std::runtime_error("changeRoads: tile " + tile.toString() + " is not passable land");
+
+	return applySurfaceChange("changeRoads", MapSurfaceChange::computeRoadChange(gs->getMap(), tiles, road, getRandomGenerator()));
+}
+
+int CGameHandler::changeRivers(const std::vector<int3> & tiles, RiverId river)
+{
+	checkSurfaceRequest("changeRivers", tiles);
+	if(river.getNum() < 0 || river.getNum() >= LIBRARY->riverTypeHandler->size())
+		throw std::runtime_error("changeRivers: unknown river " + std::to_string(river.getNum()));
+
+	// no river pictures exist for water and rock
+	if(river != RiverId::NO_RIVER)
+		for(const auto & tile : tiles)
+			if(!gameState().getMap().getTile(tile).isLand() || !gameState().getMap().getTile(tile).getTerrain()->isPassable())
+				throw std::runtime_error("changeRivers: tile " + tile.toString() + " is not passable land");
+
+	return applySurfaceChange("changeRivers", MapSurfaceChange::computeRiverChange(gs->getMap(), tiles, river, getRandomGenerator()));
 }
 
 void CGameHandler::newObject(std::shared_ptr<CGObjectInstance> object, PlayerColor initiator)

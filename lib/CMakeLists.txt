@@ -204,6 +204,7 @@ set(lib_MAIN_SRCS
 	mapping/ScenarioMetadata.cpp
 	mapping/HotaScriptConverter.cpp
 	mapping/MapEditUtils.cpp
+	mapping/MapSurfaceChange.cpp
 	mapping/MapIdentifiersH3M.cpp
 	mapping/MapFeaturesH3M.cpp
 	mapping/MapFormatH3M.cpp
@@ -684,6 +685,7 @@ set(lib_MAIN_HEADERS
 	mapping/MapDifficulty.h
 	mapping/HotaScriptConverter.h
 	mapping/MapEditUtils.h
+	mapping/MapSurfaceChange.h
 	mapping/MapIdentifiersH3M.h
 	mapping/MapFeaturesH3M.h
 	mapping/MapFormatH3M.h

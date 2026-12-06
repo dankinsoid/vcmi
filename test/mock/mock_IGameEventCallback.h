@@ -88,6 +88,9 @@ public:
 	const CGObjectInstance * createWanderingMonster(const int3 &, CreatureID, int) override { return nullptr; }
 	void resetRewardableObject(ObjectInstanceID) override {}
 	void razeBuildings(ObjectInstanceID, const std::set<BuildingID> &) override {}
+	int changeTerrain(const std::vector<int3> &, TerrainId) override { return 0; }
+	int changeRoads(const std::vector<int3> &, RoadId) override { return 0; }
+	int changeRivers(const std::vector<int3> &, RiverId) override { return 0; }
 	void setOwner(const CGObjectInstance *, PlayerColor) override {}
 	void changePrimSkill(const CGHeroInstance *, PrimarySkill, si64, ChangeValueMode) override {}
 	void changeSecSkill(const CGHeroInstance *, SecondarySkill, int, ChangeValueMode) override {}
