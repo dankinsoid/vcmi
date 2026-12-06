@@ -149,6 +149,8 @@ void CClient::finishGameplay()
 	//suggest interfaces to finish their stuff (AI should interrupt any bg working threads)
 	for(auto & i : playerint)
 		i.second->finish();
+	for(auto & replaced : replacedInterfaces)
+		replaced->finish();
 }
 
 void CClient::endGame()
@@ -162,6 +164,7 @@ void CClient::endGame()
 
 	CPlayerInterface::battleInt.reset();
 	playerint.clear();
+	replacedInterfaces.clear();
 	battleints.clear();
 	battleCallbacks.clear();
 	playerEnvironments.clear();
@@ -233,14 +236,7 @@ void CClient::initPlayerInterfaces()
 			logNetwork->info("Preparing interface for player %s", color.toString());
 			if(playerInfo.second.isControlledByAI() || settings["session"]["onlyai"].Bool())
 			{
-				bool alliedToHuman = false;
-				for(const auto & allyInfo : gameState().getStartInfo()->playerInfos)
-					if (gameState().getPlayerTeam(allyInfo.first) == gameState().getPlayerTeam(playerInfo.first) && allyInfo.second.isControlledByHuman())
-						alliedToHuman = true;
-
-				auto AiToGive = aiNameForPlayer(playerInfo.second, false, alliedToHuman);
-				logNetwork->info("Player %s will be lead by %s", color.toString(), AiToGive);
-				installNewPlayerInterface(AIFactory::createAdventureAI(AiToGive), color);
+				installAiForPlayer(color);
 			}
 			else
 			{
@@ -367,6 +363,26 @@ void CClient::installObserverInterface(PlayerColor color)
 
 	auto interfacePtr = std::make_shared<CPlayerInterface>(color);
 	installNewPlayerInterface(interfacePtr, color);
+}
+
+void CClient::installAiForPlayer(PlayerColor color)
+{
+	assert(gamestate);
+
+	if(!playerEnvironments.count(color))
+		playerEnvironments[color] = std::make_shared<CPlayerEnvironment>(color, this, std::make_shared<CCallback>(gamestate, color, this));
+
+	if(playerint.count(color))
+		replacedInterfaces.push_back(playerint.at(color));
+
+	bool alliedToHuman = false;
+	for(const auto & allyInfo : gameState().getStartInfo()->playerInfos)
+		if (gameState().getPlayerTeam(allyInfo.first) == gameState().getPlayerTeam(color) && allyInfo.second.isControlledByHuman())
+			alliedToHuman = true;
+
+	auto AiToGive = aiNameForPlayer(gameState().getStartInfo()->playerInfos.at(color), false, alliedToHuman);
+	logNetwork->info("Player %s will be lead by %s", color.toString(), AiToGive);
+	installNewPlayerInterface(AIFactory::createAdventureAI(AiToGive), color);
 }
 
 void CClient::installSpectatorInterface()

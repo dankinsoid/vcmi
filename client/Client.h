@@ -126,6 +126,10 @@ class CClient : public Environment, public IClient, public ClientSession
 {
 	int requestCounter = 1;
 
+	/// Interfaces replaced during the game, finished with the game: a task of a replaced AI may wait
+	/// for the answer to its request, which the network thread receives after the replacing pack
+	std::vector<std::shared_ptr<CGameInterface>> replacedInterfaces;
+
 public:
 	std::unique_ptr<BattleAction> currentBattleAction;
 
@@ -178,6 +182,8 @@ public:
 	/// Creates a callback and a human interface for a single player of the currently installed gamestate.
 	/// Unlike initPlayerInterfaces() this never creates any AI and never talks to the server.
 	void installObserverInterface(PlayerColor color);
+	/// Gives the colour an adventure AI. An interface the colour has stops receiving events and finishes with the game
+	void installAiForPlayer(PlayerColor color);
 
 	/// Adds a human interface that only watches the game, without owning any player.
 	/// Requires session/spectate to be set, see CClient::battleStarted().

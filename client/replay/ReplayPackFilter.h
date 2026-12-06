@@ -45,6 +45,7 @@ class ReplayPackFilter final : public ICPackVisitor
 	void visitQuestionResolved(QuestionResolved & pack) override { markInteractive(); }
 	void visitPlayerStartsTurn(PlayerStartsTurn & pack) override { markInteractive(); }
 	void visitPlayerEndsGame(PlayerEndsGame & pack) override { markInteractive(); }
+	void visitPlayerJoinsGame(PlayerJoinsGame & pack) override { markInteractive(); }
 	void visitPlayerBlocked(PlayerBlocked & pack) override { markInteractive(); }
 	void visitPlayerCheated(PlayerCheated & pack) override { markInteractive(); }
 	void visitTurnTimeUpdate(TurnTimeUpdate & pack) override { markInteractive(); }

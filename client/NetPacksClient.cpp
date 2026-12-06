@@ -47,6 +47,7 @@
 #include "../lib/battle/BattleInfo.h"
 #include "../lib/GameConstants.h"
 #include "../lib/CPlayerState.h"
+#include "../lib/serializer/GameConnection.h"
 
 // TODO: as Tow suggested these template should all be part of CClient
 // This will require rework spectator interface properly though
@@ -485,6 +486,15 @@ void ApplyClientNetPackVisitor::visitPlayerEndsGame(PlayerEndsGame & pack)
 		GAME->onShutdownRequested(settings["session"]["spectate"].Bool()); // if spectator is active ask to close client or not
 		}
 	}
+}
+
+void ApplyClientNetPackVisitor::visitPlayerJoinsGame(PlayerJoinsGame & pack)
+{
+	// getAllClientPlayers reads the lobby copy of the settings; the host hosts every AI colour
+	GAME->server().si->playerInfos[pack.player] = pack.settings;
+
+	if(vstd::contains(GAME->server().getAllClientPlayers(GAME->server().logicConnection->connectionID), pack.player))
+		cl.installAiForPlayer(pack.player);
 }
 
 void ApplyClientNetPackVisitor::visitRemoveBonus(RemoveBonus & pack)
