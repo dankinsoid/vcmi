@@ -102,3 +102,6 @@ Validation, team choice, hero pick and town transfer run on the server; clients 
 - Nullkiller2's day-1 map-reveal cheat is not applied to late players (decided: leave).
 - `resetForRejoin` also clears control history, the scenario event journal and cheat flags.
 - `setOwner` owner checks landed in step 7.
+
+- With all 8 colours taken in the lobby list, joiners got EmptyAI; fixed in c177590e3 (regular AI for joiners).
+- Open: raising a power from `onPlayerEliminated` after a battle sometimes does not prevent victory (suspected order of `checkVictoryLossConditions` after battle or nested `resumeTurnOrder`).
