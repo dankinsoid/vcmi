@@ -206,6 +206,11 @@ void PlayerEndsGame::visitTyped(ICPackVisitor & visitor)
 	visitor.visitPlayerEndsGame(*this);
 }
 
+void PlayerJoinsGame::visitTyped(ICPackVisitor & visitor)
+{
+	visitor.visitPlayerJoinsGame(*this);
+}
+
 void RemoveBonus::visitTyped(ICPackVisitor & visitor)
 {
 	visitor.visitRemoveBonus(*this);

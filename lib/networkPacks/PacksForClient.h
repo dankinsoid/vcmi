@@ -18,6 +18,7 @@
 #include "ObjProperty.h"
 
 #include "../ResourceSet.h"
+#include "../StartInfo.h"
 #include "../TurnTimerInfo.h"
 #include "../bonuses/Bonus.h"
 #include "../gameState/EVictoryLossCheckResult.h"
@@ -588,6 +589,24 @@ struct DLL_LINKAGE PlayerEndsGame : public CPackForClient
 		h & victoryLossCheckResult;
 		h & statistic;
 		h & silentEnd;
+	}
+};
+
+/// AI player that enters a running game in a free colour or in the colour of an eliminated AI.
+/// Its town and hero follow in their own packs
+struct DLL_LINKAGE PlayerJoinsGame : public CPackForClient
+{
+	PlayerColor player;
+	TeamID team;
+	PlayerSettings settings;
+
+	void visitTyped(ICPackVisitor & visitor) override;
+
+	template <typename Handler> void serialize(Handler & h)
+	{
+		h & player;
+		h & team;
+		h & settings;
 	}
 };
 

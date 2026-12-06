@@ -440,6 +440,63 @@ void GameStatePackVisitor::visitPlayerEndsGame(PlayerEndsGame & pack)
 	gs.actingPlayers.erase(pack.player);
 }
 
+void GameStatePackVisitor::visitPlayerJoinsGame(PlayerJoinsGame & pack)
+{
+	if(!pack.player.isValidPlayer())
+		throw std::runtime_error("PlayerJoinsGame: invalid colour " + std::to_string(pack.player.getNum()));
+	if(const auto * existing = gs.tryGetPlayerState(pack.player); existing && existing->status != EPlayerStatus::LOSER)
+		throw std::runtime_error("PlayerJoinsGame: player " + pack.player.toString() + " is still in the game");
+
+	// initialOpts stays as it was, so a restart replays the original game
+	gs.getStartInfo()->playerInfos[pack.player] = pack.settings;
+
+	PlayerInfo & mapPlayer = gs.getMap().players.at(pack.player.getNum());
+	mapPlayer.canComputerPlay = true;
+	mapPlayer.canHumanPlay = false;
+	mapPlayer.team = pack.team;
+
+	// a revived player keeps its object, clients and AI hold pointers to it
+	auto [stateIt, isNewPlayer] = gs.players.try_emplace(pack.player, &gs);
+	PlayerState & state = stateIt->second;
+	if(isNewPlayer)
+	{
+		state.color = pack.player;
+	}
+	else
+		state.resetForRejoin();
+	state.human = false;
+
+	if(isNewPlayer || state.team != pack.team)
+	{
+		if(!isNewPlayer)
+		{
+			TeamState & oldTeam = gs.teams.at(state.team);
+			state.detachFrom(oldTeam);
+			oldTeam.players.erase(pack.player);
+			if(oldTeam.players.empty())
+			{
+				oldTeam.detachFrom(gs.globalEffects);
+				gs.teams.erase(state.team);
+			}
+		}
+
+		auto [teamIt, isNewTeam] = gs.teams.try_emplace(pack.team);
+		TeamState & team = teamIt->second;
+		if(isNewTeam)
+		{
+			team.id = pack.team;
+			team.fogOfWarMap = MapTilesStorage<uint8_t>(gs.getMapSize());
+			team.attachTo(gs.globalEffects);
+			gs.getMap().obelisksVisited[pack.team] = 0;
+		}
+		team.players.insert(pack.player);
+		state.team = pack.team;
+		state.attachTo(team);
+	}
+
+	gs.initPlayerDifficulty(state, CGameState::loadDifficultyConfig());
+}
+
 void GameStatePackVisitor::visitRemoveBonus(RemoveBonus & pack)
 {
 	CBonusSystemNode *node = nullptr;

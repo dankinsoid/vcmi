@@ -11,6 +11,7 @@
 
 #include "CPlayerState.h"
 #include "GameLibrary.h"
+#include "bonuses/BonusSelector.h"
 #include "callback/IGameInfoCallback.h"
 #include "mapObjects/CGHeroInstance.h"
 #include "mapObjects/CGTownInstance.h"
@@ -176,5 +177,26 @@ bool PlayerState::hasEverControlled(ObjectInstanceID objectID) const
 bool PlayerState::wasKeymasterVisited(MapObjectSubID keymasterColor) const
 {
 	return visitedObjectsGlobal.count({Obj::KEYMASTER, keymasterColor}) != 0;
+}
+
+void PlayerState::resetForRejoin()
+{
+	// elimination removes the heroes and makes every other object neutral
+	assert(ownedObjects.empty());
+
+	status = EPlayerStatus::INGAME;
+	daysWithoutCastle.reset();
+	resources = TResources();
+	destroyedObjects.clear();
+	visitedObjects.clear();
+	visitedObjectsGlobal.clear();
+	quests.clear();
+	scenarioEventJournal.clear();
+	battleBonuses.clear();
+	everControlledObjects.clear();
+	cheated = false;
+	enteredWinningCheatCode = false;
+	enteredLosingCheatCode = false;
+	removeBonuses(Selector::all);
 }
 

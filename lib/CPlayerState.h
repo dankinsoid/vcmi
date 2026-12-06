@@ -110,6 +110,10 @@ public:
 	/// True once a hero of this player has visited a keymaster tent of the given colour.
 	bool wasKeymasterVisited(MapObjectSubID keymasterColor) const;
 
+	/// Returns an eliminated player to the game with nothing it gained or did before: no resources, bonuses,
+	/// visits, quests or control history. Keeps the colour, the team and the client-defined settings
+	void resetForRejoin();
+
 	bool checkVanquished() const
 	{
 		return getHeroes().empty() && getTowns().empty();

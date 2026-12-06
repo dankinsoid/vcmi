@@ -68,6 +68,7 @@ public:
 	void visitSetTerrainTiles(SetTerrainTiles & pack) override;
 	void visitPlayerEndsTurn(PlayerEndsTurn & pack) override;
 	void visitPlayerEndsGame(PlayerEndsGame & pack) override;
+	void visitPlayerJoinsGame(PlayerJoinsGame & pack) override;
 	void visitRemoveBonus(RemoveBonus & pack) override;
 	void visitRemoveObject(RemoveObject & pack) override;
 	void visitTryMoveHero(TryMoveHero & pack) override;
