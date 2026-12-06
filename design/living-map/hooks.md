@@ -67,3 +67,7 @@ The runtime layer keeps `showQuestion`, `showRewardsMessage`, `startBattle`; `gr
 
 - `onPlayerTurnStart(game, server, player)` with blocking actions, at `TurnStartRoutine` `Step::Events` (where `handleTurnStartEvents` runs). Trigger: a script needs a turn-start question.
 - `onBattleEnd`, `onHeroMove`. Trigger: raids on towns.
+
+## onPlayerEliminated ordering (aeb79fd82)
+
+Victory and loss checks are suppressed while the loser's objects are released and the `onPlayerEliminated` hooks run; the remaining players are checked once afterwards, so a hook that adds a player keeps the game going.

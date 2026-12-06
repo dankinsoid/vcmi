@@ -104,4 +104,4 @@ Validation, team choice, hero pick and town transfer run on the server; clients 
 - `setOwner` owner checks landed in step 7.
 
 - With all 8 colours taken in the lobby list, joiners got EmptyAI; fixed in c177590e3 (regular AI for joiners).
-- Open: raising a power from `onPlayerEliminated` after a battle sometimes does not prevent victory (suspected order of `checkVictoryLossConditions` after battle or nested `resumeTurnOrder`).
+- Fixed in aeb79fd82: releasing the loser's heroes, or a hook's own object changes before `addPlayer`, re-ran victory checks for everyone, and an idle remaining player won before the new player existed. `CGameHandler::releasingEliminatedPlayer` suppresses those checks until the hooks have run; the check after the hooks covers every remaining player.
