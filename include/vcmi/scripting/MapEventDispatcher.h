@@ -10,45 +10,25 @@
 
 #pragma once
 
-class IGameEventCallback;
+#include "AdventureEventDispatcher.h"
+
 class CGObjectInstance;
 class CGHeroInstance;
 class CGTownInstance;
-class PlayerColor;
-struct ObjectVisitPayload;
 
 namespace scripting
 {
 
-/// Fires the map's script-defined event handlers. The engine holds this behind the abstract interface
+/// Fires the map's script-defined event handlers on top of the hooks. The engine holds this behind the abstract interface
 /// and passes an opaque handler name (stored on the triggering object/event) plus the event context;
 /// how the name maps to a script function is entirely the script's concern.
-class DLL_LINKAGE MapEventDispatcher
+class DLL_LINKAGE MapEventDispatcher : public AdventureEventDispatcher
 {
 public:
-	virtual ~MapEventDispatcher() = default;
-
-	/// Fires a handler. Returns an opaque coroutine handle if the script paused on a blocking action
-	/// (the caller must keep a LuaScriptQuery alive to resume it), or std::nullopt if it ran to completion.
+	/// Fires a handler. Returns a coroutine handle the same way as onObjectVisited.
 	virtual std::optional<int> onObjectVisit(IGameEventCallback & server, const std::string & handler, const CGObjectInstance * object, const CGHeroInstance * hero) = 0;
 	virtual std::optional<int> onPlayerTurnStart(IGameEventCallback & server, const std::string & handler, PlayerColor player) = 0;
 	virtual std::optional<int> onTownTurnStart(IGameEventCallback & server, const std::string & handler, const CGTownInstance * town) = 0;
-
-	/// Hooks with fixed names. A script without the function is skipped. Hooks without a player
-	/// run to completion: blocking actions raise a script error there.
-	virtual void onGameStart(IGameEventCallback & server) = 0;
-	virtual void onDayStart(IGameEventCallback & server) = 0;
-	virtual void onWeekStart(IGameEventCallback & server) = 0;
-	virtual void onPlayerEliminated(IGameEventCallback & server, PlayerColor player) = 0;
-
-	/// Whether the script defines onObjectVisited, so that a visit can skip the hook without starting it.
-	virtual bool handlesObjectVisited() = 0;
-	/// Runs onObjectVisited. Returns a coroutine handle the same way as onObjectVisit.
-	virtual std::optional<int> onObjectVisited(IGameEventCallback & server, const ObjectVisitPayload & visit) = 0;
-
-	/// Resumes a paused coroutine with the player's reply (nullopt for non-dialog children such as combat).
-	/// Returns true if the coroutine finished (its activity may now be removed), false if it paused again.
-	virtual bool resumeCoroutine(IGameEventCallback & server, int coroutineHandle, std::optional<int> answer) = 0;
 };
 
 }

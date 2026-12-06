@@ -106,7 +106,7 @@ void MapObjectVisitActivity::startVisit()
 	if(!scriptHandler.empty() && dispatcher)
 	{
 		gh->runScriptedEvent(*dispatcher, hero->getOwner(), hero->id,
-			[&](scripting::MapEventDispatcher & d){ return d.onObjectVisit(*gh, scriptHandler, object, hero); });
+			[&](scripting::AdventureEventDispatcher &){ return dispatcher->onObjectVisit(*gh, scriptHandler, object, hero); });
 	}
 	else
 	{
@@ -116,7 +116,7 @@ void MapObjectVisitActivity::startVisit()
 
 void MapObjectVisitActivity::runScriptHook()
 {
-	std::vector<scripting::MapEventDispatcher *> dispatchers;
+	std::vector<scripting::AdventureEventDispatcher *> dispatchers;
 	for(auto * dispatcher : gh->gameState().getEventDispatchers())
 		if(dispatcher->handlesObjectVisited())
 			dispatchers.push_back(dispatcher);
@@ -125,7 +125,7 @@ void MapObjectVisitActivity::runScriptHook()
 	if(dispatchers.empty())
 		return;
 
-	auto dispatch = [gh = gh, visit = visitAtStart, object = visitedObject, hero = visitingHero](scripting::MapEventDispatcher & dispatcher) mutable
+	auto dispatch = [gh = gh, visit = visitAtStart, object = visitedObject, hero = visitingHero](scripting::AdventureEventDispatcher & dispatcher) mutable
 	{
 		visit.object = gh->gameInfo().tryGetObj(object);
 		visit.hero = gh->gameInfo().getHero(hero);

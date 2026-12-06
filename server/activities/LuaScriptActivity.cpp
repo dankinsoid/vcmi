@@ -14,9 +14,9 @@
 #include "../CGameHandler.h"
 #include "../../lib/callback/IGameInfoCallback.h"
 
-#include <vcmi/scripting/MapEventDispatcher.h>
+#include <vcmi/scripting/AdventureEventDispatcher.h>
 
-LuaScriptActivity::LuaScriptActivity(CGameHandler * owner, PlayerColor player, scripting::MapEventDispatcher & dispatcher):
+LuaScriptActivity::LuaScriptActivity(CGameHandler * owner, PlayerColor player, scripting::AdventureEventDispatcher & dispatcher):
 	Activity(owner, TYPE),
 	dispatcher(dispatcher)
 {
@@ -60,7 +60,7 @@ void LuaScriptActivity::onChildCompleted(const ActivityPtr & child)
 }
 
 ScriptHookActivity::ScriptHookActivity(CGameHandler * owner, PlayerColor player, ObjectInstanceID visitingHero,
-	std::vector<scripting::MapEventDispatcher *> dispatchers, Dispatch dispatch)
+	std::vector<scripting::AdventureEventDispatcher *> dispatchers, Dispatch dispatch)
 	: Activity(owner, TYPE)
 	, dispatchers(std::move(dispatchers))
 	, dispatch(std::move(dispatch))

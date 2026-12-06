@@ -45,6 +45,7 @@ class UpgradeInfo;
 
 namespace scripting
 {
+class AdventureEventDispatcher;
 class MapEventDispatcher;
 }
 
@@ -214,7 +215,7 @@ public:
 	/// Null when the map has no event script - callers must check.
 	scripting::MapEventDispatcher * getMapEventDispatcher() const { return mapEventDispatcher.get(); }
 	/// Dispatchers that receive the hooks of adventure map scripts, in the order they run.
-	std::vector<scripting::MapEventDispatcher *> getEventDispatchers() const;
+	std::vector<scripting::AdventureEventDispatcher *> getEventDispatchers() const;
 
 	/// Writes map header and start info, in form used by lobby when saved game is selected
 	void saveHeader(BinarySerializer & h) const;

@@ -54,7 +54,7 @@ class IGameServer;
 
 namespace scripting
 {
-class MapEventDispatcher;
+class AdventureEventDispatcher;
 }
 
 class CGameHandler : public Environment, public IGameEventCallback
@@ -145,8 +145,8 @@ public:
 	/// Runs a converted map event handler under a LuaScriptActivity, so that blocking script
 	/// actions can pause and later resume it. `dispatch` calls the dispatcher entry point and
 	/// returns its coroutine handle, empty if the handler finished without pausing.
-	void runScriptedEvent(scripting::MapEventDispatcher & dispatcher, PlayerColor player, ObjectInstanceID visitingHero,
-		const std::function<std::optional<int>(scripting::MapEventDispatcher &)> & dispatch);
+	void runScriptedEvent(scripting::AdventureEventDispatcher & dispatcher, PlayerColor player, ObjectInstanceID visitingHero,
+		const std::function<std::optional<int>(scripting::AdventureEventDispatcher &)> & dispatch);
 	void setScriptVariable(const std::string & scope, const std::string & name, const JsonNode & value) override;
 	void giveResource(PlayerColor player, GameResID which, int val) override;
 	void giveResources(PlayerColor player, const ResourceSet & resources) override;

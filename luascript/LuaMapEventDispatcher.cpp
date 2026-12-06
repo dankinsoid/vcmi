@@ -23,35 +23,22 @@
 #include "../lib/json/JsonNode.h"
 #include "../lib/mapObjects/CGHeroInstance.h"
 #include "../lib/mapObjects/CGObjectInstance.h"
-#include "../lib/mapObjects/CGPandoraBox.h"
 #include "../lib/mapObjects/CGTownInstance.h"
-#include "../lib/scripting/ObjectVisitPayload.h"
 
 namespace scripting
 {
 
 static const std::string INIT = "init";
-static const std::string ON_GAME_START = "onGameStart";
-static const std::string ON_DAY_START = "onDayStart";
-static const std::string ON_WEEK_START = "onWeekStart";
-static const std::string ON_PLAYER_ELIMINATED = "onPlayerEliminated";
-static const std::string ON_OBJECT_VISITED = "onObjectVisited";
 
 LuaMapEventDispatcher::LuaMapEventDispatcher(std::shared_ptr<const LuaScriptInstance> script, const Environment * env, CMap & map, bool runInit)
-	: script(std::move(script))
-	, env(env)
-	, context(this->script->createContext(env))
+	: LuaHookDispatcher(std::move(script), env)
 {
-	context->initialize(); // runs the script chunk so its handler table becomes available
-
 	if(runInit && context->hasFunction(INIT))
 	{
 		api::MapScriptInit setup(map);
 		context->callMethod<void>(INIT, JsonNode(), &setup);
 	}
 }
-
-LuaMapEventDispatcher::~LuaMapEventDispatcher() = default;
 
 // The coroutine runtime returns 0 when a handler ran to completion, or a positive handle when it
 // paused on a blocking action and must be resumed later.
@@ -87,56 +74,6 @@ std::optional<int> LuaMapEventDispatcher::onTownTurnStart(IGameEventCallback & s
 
 	// Town turn events do not host battles. The town garrison holds the creatures that the hero has no room for.
 	return asHandle(context->callFunction<int>("run", handler, town->getOwner(), static_cast<const CGObjectInstance *>(nullptr), town, env->game(), &server, town));
-}
-
-template<typename... Args>
-void LuaMapEventDispatcher::runWithoutPlayer(IGameEventCallback & server, const std::string & hook, Args &&... args)
-{
-	if(!context->hasFunction(hook))
-		return;
-
-	context->callFunction<void>("runWithoutPlayer", hook, env->game(), &server, std::forward<Args>(args)...);
-}
-
-void LuaMapEventDispatcher::onGameStart(IGameEventCallback & server)
-{
-	runWithoutPlayer(server, ON_GAME_START);
-}
-
-void LuaMapEventDispatcher::onDayStart(IGameEventCallback & server)
-{
-	runWithoutPlayer(server, ON_DAY_START);
-}
-
-void LuaMapEventDispatcher::onWeekStart(IGameEventCallback & server)
-{
-	runWithoutPlayer(server, ON_WEEK_START);
-}
-
-void LuaMapEventDispatcher::onPlayerEliminated(IGameEventCallback & server, PlayerColor player)
-{
-	runWithoutPlayer(server, ON_PLAYER_ELIMINATED, player);
-}
-
-bool LuaMapEventDispatcher::handlesObjectVisited()
-{
-	return context->hasFunction(ON_OBJECT_VISITED);
-}
-
-std::optional<int> LuaMapEventDispatcher::onObjectVisited(IGameEventCallback & server, const ObjectVisitPayload & visit)
-{
-	if(!context->hasFunction(ON_OBJECT_VISITED))
-		return std::nullopt;
-
-	// startBattle replaces the garrison of its host, so only an event or a Pandora's Box may host it
-	const auto * host = dynamic_cast<const CGPandoraBox *>(visit.object);
-
-	return asHandle(context->callFunction<int>("run", ON_OBJECT_VISITED, visit.player, static_cast<const CGObjectInstance *>(host), static_cast<const CGTownInstance *>(nullptr), env->game(), &server, visit));
-}
-
-bool LuaMapEventDispatcher::resumeCoroutine(IGameEventCallback & server, int coroutineHandle, std::optional<int> answer)
-{
-	return context->callFunction<int>("resume", coroutineHandle, answer) == 0;
 }
 
 }

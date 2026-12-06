@@ -3,6 +3,7 @@ include_directories(${CMAKE_HOME_DIRECTORY} ${CMAKE_HOME_DIRECTORY}/include ${CM
 set(lualib_SRCS
 		StdInc.cpp
 		LuaReference.cpp
+		LuaAdventureEventDispatcher.cpp
 		LuaMapEventDispatcher.cpp
 		LuaModule.cpp
 		LuaScriptInstance.cpp
@@ -65,6 +66,7 @@ set(lualib_HDRS
 		StdInc.h
 		LuaCallWrapper.h
 		LuaReference.h
+		LuaAdventureEventDispatcher.h
 		LuaMapEventDispatcher.h
 		LuaModule.h
 		LuaBattleActionType.h

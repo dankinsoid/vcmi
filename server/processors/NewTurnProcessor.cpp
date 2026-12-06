@@ -63,7 +63,7 @@ void NewTurnProcessor::handleTimeEvents(PlayerColor color)
 		if (auto * dispatcher = gameHandler->gameState().getMapEventDispatcher(); dispatcher && !event.scriptHandler.empty())
 		{
 			gameHandler->runScriptedEvent(*dispatcher, color, {},
-				[&](scripting::MapEventDispatcher & d){ return d.onPlayerTurnStart(*gameHandler, event.scriptHandler, color); });
+				[&](scripting::AdventureEventDispatcher &){ return dispatcher->onPlayerTurnStart(*gameHandler, event.scriptHandler, color); });
 			continue;
 		}
 
@@ -116,7 +116,7 @@ void NewTurnProcessor::handleTownEvents(const CGTownInstance * town)
 		if (auto * dispatcher = gameHandler->gameState().getMapEventDispatcher(); dispatcher && !event.scriptHandler.empty())
 		{
 			gameHandler->runScriptedEvent(*dispatcher, player, {},
-				[&](scripting::MapEventDispatcher & d){ return d.onTownTurnStart(*gameHandler, event.scriptHandler, town); });
+				[&](scripting::AdventureEventDispatcher &){ return dispatcher->onTownTurnStart(*gameHandler, event.scriptHandler, town); });
 			continue;
 		}
 

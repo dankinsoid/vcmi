@@ -1172,8 +1172,8 @@ void CGameHandler::showScriptDialog(BlockingDialog * iw)
 	sendAndApply(*iw);
 }
 
-void CGameHandler::runScriptedEvent(scripting::MapEventDispatcher & dispatcher, PlayerColor player, ObjectInstanceID visitingHero,
-	const std::function<std::optional<int>(scripting::MapEventDispatcher &)> & dispatch)
+void CGameHandler::runScriptedEvent(scripting::AdventureEventDispatcher & dispatcher, PlayerColor player, ObjectInstanceID visitingHero,
+	const std::function<std::optional<int>(scripting::AdventureEventDispatcher &)> & dispatch)
 {
 	// The script may pause on a blocking action. LuaScriptActivity keeps its coroutine alive
 	// between resumptions and stays on the stack, blocking the end of the event, until the
