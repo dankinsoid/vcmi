@@ -82,6 +82,8 @@ public:
 	virtual void tileHidden(const FowTilesType &pos){};
 	virtual void tileRevealed(const FowTilesType &pos){};
 	virtual void newObject(const CGObjectInstance * obj){}; //eg. ship built in shipyard
+	/// Terrain, river or road of the tiles changed
+	virtual void terrainChanged(const std::set<int3> & tiles){};
 	virtual void availableArtifactsChanged(const CGBlackMarket *bm = nullptr){}; //bm may be nullptr, then artifacts are changed in the global pool (used by merchants in towns)
 	virtual void centerView (int3 pos, int focusTime){};
 	virtual void availableCreaturesChanged(const CGDwelling *town){};

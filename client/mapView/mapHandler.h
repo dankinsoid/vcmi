@@ -54,6 +54,7 @@ public:
 	void onBeforeHeroDisembark(const CGHeroInstance * obj, const int3 & from, const int3 & dest);
 	void onAfterHeroDisembark(const CGHeroInstance * obj, const int3 & from, const int3 & dest);
 	void onHeroMoved(const CGHeroInstance * obj, const int3 & from, const int3 & dest);
+	void onTerrainChanged(const std::set<int3> & tiles);
 
 	/// Add object to receive notifications on any changes in visible map state
 	void addMapObserver(IMapObjectObserver * observer);

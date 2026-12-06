@@ -149,6 +149,7 @@ protected: // Call-ins from server, should not be called directly, but only via 
 	void tileHidden(const FowTilesType &pos) override; //called when given tiles become hidden under fog of war
 	void tileRevealed(const FowTilesType &pos) override; //called when fog of war disappears from given tiles
 	void newObject(const CGObjectInstance * obj) override;
+	void terrainChanged(const std::set<int3> & tiles) override;
 	void availableArtifactsChanged(const CGBlackMarket *bm = nullptr) override; //bm may be nullptr, then artifacts are changed in the global pool (used by merchants in towns)
 	void yourTurn(QuestionID questionID) override;
 	void availableCreaturesChanged(const CGDwelling *town) override;

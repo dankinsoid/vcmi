@@ -113,6 +113,9 @@ public:
 	/// invalidates cache of specified object
 	void invalidate(const std::shared_ptr<IMapRendererContext> & context, const ObjectInstanceID & object);
 
+	/// invalidates cache of tiles whose terrain, river or road changed
+	void invalidate(const std::set<int3> & tiles);
+
 	/// updates internal terrain cache according to provided time delta
 	/// True when update() already ran this frame and the view still shows the same tiles. A scroll
 	/// in between brings tiles into view whose cache slots were never filled for them.

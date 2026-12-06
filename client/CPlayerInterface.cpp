@@ -1223,6 +1223,12 @@ void CPlayerInterface::tileRevealed(const FowTilesType &pos)
 	adventureInt->onMapTilesChanged(pos);
 }
 
+void CPlayerInterface::terrainChanged(const std::set<int3> & tiles)
+{
+	EVENT_HANDLER_CALLED_BY_CLIENT;
+	adventureInt->onMapTilesChanged(tiles);
+}
+
 void CPlayerInterface::tileHidden(const FowTilesType &pos)
 {
 	EVENT_HANDLER_CALLED_BY_CLIENT;

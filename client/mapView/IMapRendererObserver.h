@@ -48,4 +48,7 @@ public:
 
 	virtual void onBeforeHeroDisembark(const CGHeroInstance * obj, const int3 & from, const int3 & dest) = 0;
 	virtual void onAfterHeroDisembark(const CGHeroInstance * obj, const int3 & from, const int3 & dest) = 0;
+
+	/// Terrain, river or road of the tiles changed
+	virtual void onTerrainChanged(const std::set<int3> & tiles){};
 };

@@ -164,6 +164,12 @@ void CMapHandler::onHeroMoved(const CGHeroInstance * obj, const int3 & from, con
 		observer->onHeroMoved(obj, from, dest);
 }
 
+void CMapHandler::onTerrainChanged(const std::set<int3> & tiles)
+{
+	for(auto * observer : observers)
+		observer->onTerrainChanged(tiles);
+}
+
 void CMapHandler::addMapObserver(IMapObjectObserver * object)
 {
 	observers.push_back(object);

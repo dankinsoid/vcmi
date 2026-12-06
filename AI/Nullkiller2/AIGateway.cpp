@@ -360,6 +360,21 @@ void AIGateway::newObject(const CGObjectInstance * obj)
 		memorizeVisitableObj(obj, nullkiller->memory, nullkiller->dangerHitMap, playerID, cc);
 }
 
+void AIGateway::terrainChanged(const std::set<int3> & tiles)
+{
+	LOG_TRACE(logAi);
+	if(!nullkiller)
+		return;
+
+	// enemy threats and tile owners come from paths, which the terrain changes
+	nullkiller->invalidatePathfinderData();
+	nullkiller->dangerHitMap->resetHitmap();
+	nullkiller->dangerHitMap->resetTileOwners();
+
+	if(nullkiller->baseGraph && nullkiller->isObjectGraphAllowed())
+		nullkiller->baseGraph.reset();
+}
+
 //to prevent AI from accessing objects that got deleted while they became invisible (Cover of Darkness, enemy hero moved etc.) below code allows AI to know deletion of objects out of sight
 //see: RemoveObject::applyFirstCl, to keep AI "not cheating" do not use advantage of this and use this function just to prevent crashes
 void AIGateway::objectRemoved(const CGObjectInstance * obj, const PlayerColor & initiator)

@@ -481,6 +481,11 @@ void MapViewController::onAfterHeroDisembark(const CGHeroInstance * obj, const i
 	addObject(obj);
 }
 
+void MapViewController::onTerrainChanged(const std::set<int3> & tiles)
+{
+	view->invalidate(tiles);
+}
+
 void MapViewController::onObjectFadeIn(const CGObjectInstance * obj, const PlayerColor & initiator)
 {
 	assert(!hasOngoingAnimations());

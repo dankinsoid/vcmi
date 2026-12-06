@@ -1145,6 +1145,18 @@ void ApplyClientNetPackVisitor::visitCenterView(CenterView & pack)
 	callInterfaceIfPresent(cl, pack.player, &IGameEventsReceiver::centerView, pack.pos, pack.focusTime);
 }
 
+void ApplyClientNetPackVisitor::visitSetTerrainTiles(SetTerrainTiles & pack)
+{
+	std::set<int3> tiles;
+	for(const auto & surface : pack.tiles)
+		tiles.insert(surface.pos);
+
+	logNetwork->debug("Terrain of %d tiles changed", tiles.size());
+	callAllInterfaces(cl, &CGameInterface::invalidatePaths);
+	GAME->map().onTerrainChanged(tiles);
+	callAllInterfaces(cl, &IGameEventsReceiver::terrainChanged, tiles);
+}
+
 void ApplyClientNetPackVisitor::visitNewObject(NewObject & pack)
 {
 	callAllInterfaces(cl, &CGameInterface::invalidatePaths);

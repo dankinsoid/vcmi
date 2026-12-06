@@ -131,6 +131,30 @@ void MapViewCache::invalidate(const std::shared_ptr<IMapRendererContext> & conte
 	}
 }
 
+void MapViewCache::invalidate(const std::set<int3> & tiles)
+{
+	if(terrainChecksum.num_elements() == 0)
+		return;
+
+	const auto invalidateTile = [this](const int3 & tile)
+	{
+		if(tile.z != cachedLevel)
+			return;
+
+		auto & entry = terrainChecksum[(terrainChecksum.shape()[0] + tile.x) % terrainChecksum.shape()[0]][(terrainChecksum.shape()[1] + tile.y) % terrainChecksum.shape()[1]];
+		if(entry.tileX == tile.x && entry.tileY == tile.y)
+			entry = TileChecksum{};
+	};
+
+	// the checksum of non-animated terrain is constant, so a changed tile is redrawn only after its entry is reset
+	for(const auto & tile : tiles)
+	{
+		invalidateTile(tile);
+		// MapRendererRoad draws the road of a tile also on the tile below
+		invalidateTile(tile + int3(0, 1, 0));
+	}
+}
+
 /// Terrain animation is unstaggered, so every animated tile goes dirty on the same frame. Drawing
 /// them all at once overruns the frame, so the burst is spread over this many frames.
 static constexpr int animationCatchUpFrames = 4;
