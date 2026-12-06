@@ -21,6 +21,7 @@
 #include "../../lib/mapObjects/CGHeroInstance.h"
 #include "../../lib/mapObjects/CGTownInstance.h"
 #include "../../lib/mapObjects/ObjectTemplate.h"
+#include "../../lib/networkPacks/PacksForClient.h"
 #include "../../lib/serializer/CMemorySerializer.h"
 
 namespace
@@ -326,4 +327,19 @@ TEST_F(RuntimeTownTest, savedGameKeepsCreatedTowns)
 	EXPECT_EQ(loaded->creatures, town->creatures);
 	EXPECT_EQ(MetaString::createFromTextID(loaded->getNameTextID()).toString(loadedState->getMap().texts.get()), "Saved");
 	EXPECT_EQ(loadedState->getPlayerState(PLAYER)->getTowns().size(), 1u);
+}
+
+TEST_F(RuntimeTownTest, clientCopyOfACreatedTownKeepsBuildingBonuses)
+{
+	startGame(baseMap());
+	const auto * town = gameHandler->createTown(options(FactionID::CASTLE, int3(20, 20, 0)));
+	// the village hall keeps defenders from retreating
+	ASSERT_LT(town->valOfBonuses(BonusType::BATTLE_CAN_FLEE), 0);
+
+	NewObject pack;
+	pack.newObject = map()->objects.at(town->id.getNum());
+	const auto received = CMemorySerializer::deepCopy(pack, gameState().get());
+	const auto * receivedTown = dynamic_cast<const CGTownInstance *>(received->newObject.get());
+	ASSERT_NE(receivedTown, nullptr);
+	EXPECT_EQ(receivedTown->valOfBonuses(BonusType::BATTLE_CAN_FLEE), town->valOfBonuses(BonusType::BATTLE_CAN_FLEE));
 }

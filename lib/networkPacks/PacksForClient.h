@@ -900,7 +900,12 @@ struct DLL_LINKAGE NewObject : public CPackForClient
 
 	template <typename Handler> void serialize(Handler & h)
 	{
+		// the object arrives whole, as in a saved game: its bonuses are exported and its units attached on load
+		const bool loadingGamestate = h.loadingGamestate;
+		if(!h.saving)
+			h.loadingGamestate = true;
 		h & newObject;
+		h.loadingGamestate = loadingGamestate;
 		h & initiator;
 	}
 };
