@@ -1403,6 +1403,8 @@ protected:
 	void startGame(TinyH3M::TinyH3MBuilder builder)
 	{
 		MapScriptHookTest::startGame(std::move(builder));
+		// the rolled grail may lie under an object the test places
+		gameState()->getMap().grailPos = int3(0, 35, 0);
 		dispatcher = gameState()->getMapEventDispatcher();
 		hero = findHeroByOwner(PLAYER);
 		ASSERT_NE(dispatcher, nullptr);

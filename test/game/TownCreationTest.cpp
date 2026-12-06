@@ -110,6 +110,8 @@ protected:
 		startWithMap(std::move(builder));
 		server = std::make_unique<GameHandlerTestServer>(gameState(), PLAYER);
 		gameHandler = std::make_unique<CGameHandler>(*server, gameState());
+		// the rolled grail may lie under a town the test places
+		gameState()->getMap().grailPos = int3(0, 35, 0);
 	}
 
 	static TinyH3M::TinyH3MBuilder baseMap()
