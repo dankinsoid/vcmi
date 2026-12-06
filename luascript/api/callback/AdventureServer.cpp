@@ -292,7 +292,7 @@ void AdventureServerProxy::registerMethods(MethodRegistrar & R)
 		"Rewards, guards and other contents are rolled the same way as for an object placed by the map. "
 		"A monster type places a wandering monster of a random size, as createWanderingMonster. Errors when "
 		"a tile of the object is outside the map, occupied or holds the grail, when the type has no picture for the terrain, "
-		"and for types that only maps can place: towns, heroes, prisons, quest guards, random objects, "
+		"and for types that only maps can place: towns (see createTown), heroes, prisons, quest guards, random objects, "
 		"artifacts, teleporters and obelisks.");
 	R.function<&AdventureServerProxy::createWanderingMonster>("createWanderingMonster",
 		{
