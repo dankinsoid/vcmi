@@ -123,6 +123,7 @@ set(lualib_HDRS
 		api/Enums.h
 		api/FieldDocRegistrar.h
 		api/LuaComponent.h
+		api/LuaPlayerOptions.h
 		api/LuaTownOptions.h
 		api/LuaMetaString.h
 		api/callback/AdventureServer.h

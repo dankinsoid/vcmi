@@ -40,6 +40,7 @@ Auto-generated from C++ host bindings via `vcmiserver --export-lua-docs`. Do not
 - [MetaStringStep](MetaStringStep.md)
 - [ObjectVisit](ObjectVisit.md)
 - [Obstacle](Obstacle.md)
+- [PlayerOptions](PlayerOptions.md)
 - [ResourceType](ResourceType.md)
 - [Services](Services.md)
 - [Skill](Skill.md)

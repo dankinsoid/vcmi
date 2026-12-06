@@ -16,18 +16,21 @@
 #include "../../LuaStack.h"
 
 #include "../LuaComponent.h"
+#include "../LuaPlayerOptions.h"
 #include "../LuaTownOptions.h"
 #include "../../../lib/GameLibrary.h"
 #include "../LuaMetaString.h"
 
 #include <vcmi/Artifact.h>
 #include <vcmi/Creature.h>
+#include <vcmi/Faction.h>
 #include <vcmi/ResourceType.h>
 #include <vcmi/Skill.h>
 #include <vcmi/spells/Spell.h>
 
 #include "../../../lib/bonuses/Bonus.h"
 #include "../../../lib/callback/IGameInfoCallback.h"
+#include "../../../lib/callback/NewPlayerOptions.h"
 #include "../../../lib/callback/TownCreationOptions.h"
 #include "../../../lib/constants/Enumerations.h"
 #include "../../../lib/entities/building/CBuilding.h"
@@ -316,6 +319,20 @@ void AdventureServerProxy::registerMethods(MethodRegistrar & R)
 		"already has one, and shows its area to the owner. Errors when the faction has no town, when a tile of the "
 		"town is outside the map, occupied or holds the grail, on water and rock, for a player that is not in the game, "
 		"for a building the faction does not have, and for more than 7 garrison stacks or a stack without units.");
+	R.function<&AdventureServerProxy::addPlayer>("addPlayer",
+		{
+			{"player",  "Colour of the new player, one of ENUM.PlayerColor: a colour nobody plays, see Game:getPlayerStatus, "
+				"or the colour of an eliminated AI player."},
+			{"options", "Town, faction, team and hero of the new player."}
+		},
+		{"The hero standing in the town, or nil when options.hero is false or no hero is left to hire."},
+		"Brings an AI player into the game. It gets the town as with a capture, the starting resources of an AI "
+		"player at the difficulty of the game and its first turn on the next day, or on the day that starts when added "
+		"in onGameStart, onDayStart or onWeekStart. "
+		"An eliminated player starts anew, without what it had before. Gaining the town counts for the victory "
+		"conditions of the map. Errors for a colour that is in the game, was played by a human or is not a player "
+		"colour, for a town that is owned or, with a hero, has a visiting hero, for a team of a player not in the "
+		"game and for a faction without towns.");
 	R.function<&AdventureServerProxy::resetObject>("resetObject",
 		{{"target", "Object whose rewards are restored, such as a creature bank or a windmill."}}, {},
 		"Rolls new rewards and guards for an object, as its periodic reset does, and forgets which heroes and "
@@ -769,6 +786,24 @@ const CGTownInstance * AdventureServerProxy::createTown(IGameEventCallback & obj
 		}
 	}
 	return object.createTown(request);
+}
+
+const CGHeroInstance * AdventureServerProxy::addPlayer(IGameEventCallback & object, PlayerColor player, const LuaPlayerOptions & options)
+{
+	if(!options.town)
+		throw std::runtime_error("addPlayer: options.town is not a town");
+
+	NewPlayerOptions request;
+	request.town = options.town->id;
+	if(options.faction)
+	{
+		if(!*options.faction)
+			throw std::runtime_error("addPlayer: options.faction is not a faction");
+		request.faction = (*options.faction)->getId();
+	}
+	request.team = options.team;
+	request.hero = options.hero;
+	return object.addPlayer(player, request);
 }
 
 void AdventureServerProxy::resetObject(IGameEventCallback & object, const CGObjectInstance & target)

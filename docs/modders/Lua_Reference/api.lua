@@ -229,6 +229,12 @@ function AdventureServer:createWanderingMonster(creature, count, x, y, z) end
 ---@return TownInstance # The new town.
 function AdventureServer:createTown(faction, x, y, z, options) end
 
+---Brings an AI player into the game. It gets the town as with a capture, the starting resources of an AI player at the difficulty of the game and its first turn on the next day, or on the day that starts when added in onGameStart, onDayStart or onWeekStart. An eliminated player starts anew, without what it had before. Gaining the town counts for the victory conditions of the map. Errors for a colour that is in the game, was played by a human or is not a player colour, for a town that is owned or, with a hero, has a visiting hero, for a team of a player not in the game and for a faction without towns.
+---@param player integer # Colour of the new player, one of ENUM.PlayerColor: a colour nobody plays, see Game:getPlayerStatus, or the colour of an eliminated AI player.
+---@param options PlayerOptions # Town, faction, team and hero of the new player.
+---@return HeroInstance # The hero standing in the town, or nil when options.hero is false or no hero is left to hire.
+function AdventureServer:addPlayer(player, options) end
+
 ---Rolls new rewards and guards for an object, as its periodic reset does, and forgets which heroes and players visited it. Errors for objects whose rewards come from the map instead of their type, such as Pandora's Box, events and seer huts, and for objects without rewards.
 ---@param target MapObject # Object whose rewards are restored, such as a creature bank or a windmill.
 function AdventureServer:resetObject(target) end
@@ -1425,6 +1431,8 @@ local PlayerColor = {
 ---Whether a player is still playing, has won, or has lost.
 ---@enum PlayerStatus
 local PlayerStatus = {
+    ---No player has this colour, so AdventureServer:addPlayer may bring one in.
+    none = -1,
     ---Player is still playing.
     ingame = 0,
     ---Player has been defeated and is out of the game.
@@ -1865,6 +1873,14 @@ function Obstacle:getPosition() end
 ---Returns the Spell that created this obstacle, or nil for non-spell obstacles.
 ---@return Spell
 function Obstacle:getSpell() end
+
+---Settings of an AI player brought into the game by AdventureServer:addPlayer.
+---@class PlayerOptions
+---@field town TownInstance # Neutral town the player gets as a capture. Required.
+---@field faction Faction? # Faction of the heroes the player's tavern offers, as returned by Services:getFactionByName. Default: the faction of the town.
+---@field team integer? # Player in the game whose team the new player joins, one of ENUM.PlayerColor; its allies see what the new player sees. Default: a team allied with nobody, or the old team of an eliminated player that was alone in it, with the map it explored.
+---@field hero boolean # Whether a hero native to the faction with a full army stands in the town, for free. Default: true.
+local PlayerOptions = {}
 
 ---A resource definition (wood, ore, gold, ...). Obtained from Services:getResourceByName and passed to the calls that add or read a player's resources.
 ---@class ResourceType

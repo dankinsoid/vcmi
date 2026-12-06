@@ -151,6 +151,7 @@ EnumGroup<PlayerColor> Enums::exportPlayerColor() const
 EnumGroup<EPlayerStatus> Enums::exportPlayerStatus() const
 {
 	return {{
+		{ "none",   EPlayerStatus::WRONG,  "No player has this colour, so AdventureServer:addPlayer may bring one in." },
 		{ "ingame", EPlayerStatus::INGAME, "Player is still playing." },
 		{ "loser",  EPlayerStatus::LOSER,  "Player has been defeated and is out of the game." },
 		{ "winner", EPlayerStatus::WINNER, "Player has won the game." },

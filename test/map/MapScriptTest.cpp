@@ -1035,6 +1035,51 @@ return Map
 )lua";
 }
 
+/// Brings players into the game and revives an eliminated one.
+constexpr auto PLAYER_SCRIPT = R"lua(
+local Map = {}
+
+local function try(server, method, ...)
+	local ok, message = pcall(server[method], server, ...)
+	return ok and "ok" or tostring(message)
+end
+
+local function firstNeutralTown(game)
+	for _, town in ipairs(game:getTowns()) do
+		if town:getOwner() == ENUM.PlayerColor.neutral then
+			return town
+		end
+	end
+end
+
+function Map:addFreePlayer(game, server, object, hero)
+	local wasFree = game:getPlayerStatus(2) == ENUM.PlayerStatus.none
+	local newHero = server:addPlayer(2, {town = game:getTownByObject(object), faction = LIBRARY:getFactionByName("castle")})
+	server:setMapVariable("added", {
+		wasFree = wasFree,
+		status = game:getPlayerStatus(2),
+		hero = newHero:getId(),
+		heroOwner = newHero:getOwner(),
+	})
+end
+
+function Map:rejectPlayers(game, server, object, hero)
+	local town = game:getTownByObject(object)
+	server:setMapVariable("playerErrors", {
+		try(server, "addPlayer", 0, {town = town}),
+		try(server, "addPlayer", 2, {}),
+		try(server, "addPlayer", 2, {town = town, team = 5}),
+	})
+end
+
+function Map:onPlayerEliminated(game, server, player)
+	local hero = server:addPlayer(player, {town = firstNeutralTown(game), hero = false})
+	server:setMapVariable("revived", hero == nil)
+end
+
+return Map
+)lua";
+
 class MapScriptHookTest : public TinyMapGameTest
 {
 protected:
@@ -1107,6 +1152,77 @@ TEST_F(MapScriptHookTest, eliminationHookReceivesTheLosingPlayerOnly)
 	ASSERT_EQ(gameState()->getPlayerState(enemy)->status, EPlayerStatus::LOSER);
 	ASSERT_EQ(gameState()->getPlayerState(PLAYER)->status, EPlayerStatus::WINNER);
 	EXPECT_EQ(events(), (std::vector<std::string>{"eliminated1"})) << "the winner is not reported as eliminated";
+}
+
+class MapScriptPlayerTest : public MapScriptHookTest
+{
+protected:
+	void configurePlayer(PlayerSettings & settings) const override
+	{
+		if(settings.color == ENEMY)
+			settings.connectedPlayerIDs.clear();
+	}
+
+	void startGame(const int3 & townPosition)
+	{
+		auto builder = MapScriptTest::baseMap(EMapFormat::SOD, PLAYER_SCRIPT);
+		builder.playerActive(ENEMY).hero({20, 5, 0}, HeroTypeID(1), ENEMY);
+		builder.town(townPosition, FactionID::NECROPOLIS, PlayerColor::NEUTRAL);
+		MapScriptHookTest::startGame(std::move(builder));
+		gameState()->getMap().grailPos = int3(0, 35, 0);
+		town = findFirst<CGTownInstance>();
+		ASSERT_NE(town, nullptr);
+	}
+
+	const PlayerColor ENEMY = PlayerColor(1);
+	CGTownInstance * town = nullptr;
+};
+
+TEST_F(MapScriptPlayerTest, scriptAddsAPlayerInAFreeColour)
+{
+	startGame({20, 20, 0});
+
+	gameState()->getMapEventDispatcher()->onObjectVisit(*gameHandler, "addFreePlayer", town, findHeroByOwner(PLAYER));
+
+	const auto & added = variable("added");
+	ASSERT_FALSE(added.isNull()) << "the handler must run to the end";
+	EXPECT_TRUE(added["wasFree"].Bool());
+	EXPECT_EQ(added["status"].Integer(), static_cast<int>(EPlayerStatus::INGAME));
+	EXPECT_EQ(added["heroOwner"].Integer(), 2);
+	EXPECT_EQ(town->getOwner(), PlayerColor(2));
+	EXPECT_EQ(gameState()->getStartInfo()->getIthPlayersSettings(PlayerColor(2)).castle, FactionID::CASTLE);
+	EXPECT_EQ(gameState()->getHero(ObjectInstanceID(added["hero"].Integer()))->getOwner(), PlayerColor(2));
+}
+
+TEST_F(MapScriptPlayerTest, scriptErrorsNameTheReason)
+{
+	startGame({20, 20, 0});
+
+	gameState()->getMapEventDispatcher()->onObjectVisit(*gameHandler, "rejectPlayers", town, findHeroByOwner(PLAYER));
+
+	const auto & errors = variable("playerErrors").Vector();
+	const std::vector<std::string> expected = {
+		"is still in the game",
+		"options.town is not a town",
+		"is not the team of another player in the game",
+	};
+	ASSERT_EQ(errors.size(), expected.size());
+	for(size_t i = 0; i < expected.size(); ++i)
+		EXPECT_THAT(errors[i].String(), ::testing::HasSubstr(expected[i]));
+	EXPECT_FALSE(gameState()->tryGetPlayerState(PlayerColor(2)));
+}
+
+TEST_F(MapScriptPlayerTest, revivalOnEliminationKeepsTheGameGoing)
+{
+	startGame({20, 20, 0});
+
+	gameHandler->removeObject(findHeroByOwner(ENEMY), PLAYER);
+
+	EXPECT_TRUE(variable("revived").Bool());
+	EXPECT_EQ(gameState()->getPlayerStatus(ENEMY), EPlayerStatus::INGAME);
+	EXPECT_EQ(gameState()->getPlayerStatus(PLAYER), EPlayerStatus::INGAME) << "the other player has an enemy left";
+	EXPECT_EQ(town->getOwner(), ENEMY);
+	EXPECT_NE(server->getState(), EServerState::SHUTDOWN);
 }
 
 TEST_F(MapScriptHookTest, hookWithoutPlayerRefusesToAskAQuestion)

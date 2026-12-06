@@ -270,6 +270,15 @@ Places a new town and lets every player know about it. The town gets what a town
 
 - returns [`TownInstance`](TownInstance.md) — The new town.
 
+### addPlayer
+
+Brings an AI player into the game. It gets the town as with a capture, the starting resources of an AI player at the difficulty of the game and its first turn on the next day, or on the day that starts when added in onGameStart, onDayStart or onWeekStart. An eliminated player starts anew, without what it had before. Gaining the town counts for the victory conditions of the map. Errors for a colour that is in the game, was played by a human or is not a player colour, for a town that is owned or, with a hero, has a visiting hero, for a team of a player not in the game and for a faction without towns.
+
+- param `player`: `integer` — Colour of the new player, one of ENUM.PlayerColor: a colour nobody plays, see Game:getPlayerStatus, or the colour of an eliminated AI player.
+- param `options`: [`PlayerOptions`](PlayerOptions.md) — Town, faction, team and hero of the new player.
+
+- returns [`HeroInstance`](HeroInstance.md) — The hero standing in the town, or nil when options.hero is false or no hero is left to hire.
+
 ### resetObject
 
 Rolls new rewards and guards for an object, as its periodic reset does, and forgets which heroes and players visited it. Errors for objects whose rewards come from the map instead of their type, such as Pandora's Box, events and seer huts, and for objects without rewards.
