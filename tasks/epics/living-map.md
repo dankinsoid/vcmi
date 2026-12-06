@@ -24,7 +24,7 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
   - [x] 1. Map read API: commits 5d73f2c29..d5e4850af on `living-map`, `MapScriptTest` 21/21, headless runtime check passed
   - [x] 2. Hooks in the map-script dispatcher: commits 63dffc52a..a6889a37c, `MapScriptHookTest` 8 tests, full suite 1555 pass, 141-day headless run
   - [x] 3. Map write API: commits c362df199..2ee0eaedd. `createObject` rejects artifacts, scrolls, teleporters, obelisks, quest guards and map-only types; `resetObject` rejects map-configured rewards (Pandora, events, seer huts). Headless run to day 38 and save/load mid-game kept created objects
-  - [ ] 4. `adventureEvent` mod script type — agent running
+  - [x] 4. `adventureEvent` mod script type: commits fa1144f69..d3c7b04a1. Hook-only `AdventureEventDispatcher` base; variables scoped to the calling script; clients build no adventure contexts. Headless runs on SoD Arrogance (147 days), a random map (99 days) and save/load
   - [ ] 5. Sample mod: unquiet land and ruins
 - [ ] Play-test for several days, fix what comes up; then decide on PRs
 
@@ -43,6 +43,7 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
 - 2026-12-05 Implementation plan approved; steps run sequentially. PRs only after the user has played the slice for several days.
 - 2026-12-06 `MapObject:getTypeName`/`getSubtypeName` return scoped json keys (`core:creatureBank`, `core:cyclopsStockpile`), the form `createObject` accepts.
 - 2026-12-06 Turn-start town visits stay reported as visits; dispatcher interface split deferred to PR 4.
+- 2026-12-06 Test HOME keeps its own copy of `Maps`: a symlink let a test map leak into the user's data dir.
 - 2026-12-05 Living-map scripts must work on existing maps (H3 `.h3m`, user maps), not only on newly generated ones.
 
 ## Open questions
@@ -61,6 +62,8 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
 - Discord discussion with IvanSavenko. Trigger: the first slice's API shape is designed.
 - GUI spectator crash at battle end: `StackQueue::StackBox` redrawn after `BattleInterface` is destroyed (hypothesis: `pendingRedraws` from 321fb040d). Upstream bug, not ours. Trigger: we need watched battles in AI-only runs. Crash reports in `thr_xkebdyvarj/vcmi-home/runs/`.
 - Conan cache `~/.conan2` (436 MB) lives outside the worktree. Trigger: removing the worktree; delete it too.
+- `ModDescription::affectsGameplay` ignored `scripts` (fixed in fa1144f69) and still ignores `bonuses` and `battleActions`. Upstream-worthy as a separate fix. Trigger: preparing PRs.
+- Variable scoping changes semantics for pool scripts of mods (spells, battle events): they read their mod scope, not the map scope. No script in the repo relied on it. Trigger: PR 4 review.
 - Timer API (call a handler in N days, repeat), stored in map variables, like ERM `TM`. Trigger: a script needs scheduling that `onDayStart` cannot express cleanly.
 - JSON filters for hooks (e.g. visits of towns only). Trigger: profiling shows `onObjectVisited` slows AI turns.
 - Raids on towns by real armies. Trigger: the first-slice Lua API is in place.
