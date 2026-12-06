@@ -59,6 +59,7 @@ set(test_SRCS
 		serializer/BattleActionSerializationTest.cpp
 		serializer/SaveFileTest.cpp
 
+		map/AdventureEventScriptTest.cpp
 		map/CMapEditManagerTest.cpp
 		map/CMapFormatTest.cpp
 		map/CGArtifactRegressionTest.cpp

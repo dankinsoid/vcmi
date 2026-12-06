@@ -1,0 +1,17 @@
+{
+	"logger" : {
+		"implements" : "adventureEvent",
+		"script" : "adventure/logger",
+		"patches" : [ ],
+		"schema" : {
+			"required" : [ "label", "step", "ask" ],
+			"properties" : {
+				"label" : { "type" : "string" },
+				"step" : { "type" : "number", "minimum" : 0 },
+				"ask" : { "type" : "boolean" }
+			},
+			"additionalProperties" : false
+		},
+		"parameters" : { "label" : "first", "step" : 1, "ask" : true }
+	}
+}

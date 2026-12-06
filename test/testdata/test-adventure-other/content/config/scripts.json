@@ -1,0 +1,29 @@
+{
+	"logger" : {
+		"implements" : "adventureEvent",
+		"script" : "adventure/logger",
+		"patches" : [ ],
+		"schema" : {
+			"required" : [ "label", "step", "ask" ],
+			"properties" : {
+				"label" : { "type" : "string" },
+				"step" : { "type" : "number", "minimum" : 0 },
+				"ask" : { "type" : "boolean" }
+			},
+			"additionalProperties" : false
+		},
+		"parameters" : { "label" : "other", "step" : 2, "ask" : false }
+	},
+	"broken" : {
+		"implements" : "adventureEvent",
+		"script" : "adventure/logger",
+		"patches" : [ ],
+		"schema" : {
+			"properties" : {
+				"step" : { "type" : "number", "minimum" : 0 }
+			},
+			"additionalProperties" : false
+		},
+		"parameters" : { "step" : -1 }
+	}
+}

@@ -1,0 +1,10 @@
+{
+	"name" : "VCMI test adventure scripts",
+	"description" : "Test-only mod with an adventure event script",
+	"version" : "1.0",
+	"author" : "VCMI Team",
+	"contact" : "",
+	"modType" : "Mechanics",
+	"keepDisabled" : true,
+	"scripts" : [ "config/scripts.json" ]
+}

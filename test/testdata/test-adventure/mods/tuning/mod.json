@@ -1,0 +1,9 @@
+{
+	"name" : "VCMI test adventure script tuning",
+	"description" : "Test-only submod that patches a parameter of its parent's script",
+	"version" : "1.0",
+	"author" : "VCMI Team",
+	"contact" : "",
+	"modType" : "Mechanics",
+	"scripts" : [ "config/scripts.json" ]
+}

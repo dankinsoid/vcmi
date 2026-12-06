@@ -1,0 +1,5 @@
+{
+	"test-adventure:logger" : {
+		"parameters" : { "step" : 10 }
+	}
+}
