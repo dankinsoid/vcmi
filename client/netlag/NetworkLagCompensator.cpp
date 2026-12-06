@@ -178,6 +178,12 @@ bool NetworkLagCompensator::hasBothPlayersAtSameConnection(PlayerColor left, Pla
 	return false; // TODO?
 }
 
+void NetworkLagCompensator::addAiPlayer(const PlayerSettings & settings)
+{
+	// predicted requests never run adventure scripts, the only source of new players
+	throw std::runtime_error("NetworkLagCompensator: a new player joined during a predicted request");
+}
+
 void NetworkLagCompensator::applyPack(CPackForClient & pack)
 {
 	PackRollbackGeneratorVisitor visitor(*gameState);

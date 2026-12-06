@@ -43,6 +43,7 @@
 #include "../lib/battle/BattleInfo.h"
 #include "../lib/bonuses/BonusParameters.h"
 #include "../lib/callback/GameRandomizer.h"
+#include "../lib/callback/NewPlayerOptions.h"
 #include "../lib/callback/TownCreationOptions.h"
 #include "../lib/campaign/CampaignState.h"
 
@@ -104,6 +105,8 @@
 
 #include "../lib/spells/CSpell.h"
 #include "../lib/spells/CSpellHandler.h"
+
+#include "../lib/texts/CGeneralTextHandler.h"
 
 #include <vstd/RNG.h>
 #include <vstd/CLoggerBase.h>
@@ -4962,6 +4965,85 @@ const CGTownInstance * CGameHandler::createTown(const TownCreationOptions & opti
 		town->onTownCaptured(*this, options.owner);
 
 	return town.get();
+}
+
+const CGHeroInstance * CGameHandler::addPlayer(PlayerColor player, const NewPlayerOptions & options)
+{
+	if(!player.isValidPlayer())
+		throw std::runtime_error("addPlayer: colour " + std::to_string(player.getNum()) + " is not a player colour");
+
+	const std::string description = "addPlayer: player " + player.toString();
+	const PlayerState * existing = gameInfo().tryGetPlayerState(player);
+	if(existing)
+	{
+		if(existing->status != EPlayerStatus::LOSER)
+			throw std::runtime_error(description + " is still in the game");
+		// the client of a human player keeps its interface for the colour and the lobby maps the colour to it
+		if(!gameInfo().getStartInfo()->getIthPlayersSettings(player).isControlledByAI())
+			throw std::runtime_error(description + " was played by a human");
+	}
+
+	const CGTownInstance * town = gameInfo().getTown(options.town);
+	if(!town)
+		throw std::runtime_error(description + ": object " + std::to_string(options.town.getNum()) + " is not a town");
+	if(town->getOwner() != PlayerColor::NEUTRAL)
+		throw std::runtime_error(description + ": town " + town->instanceName + " is not neutral");
+	if(options.hero && town->getVisitingHero())
+		throw std::runtime_error(description + ": a hero visits town " + town->instanceName + ", so the new hero has no place");
+
+	const FactionID faction = options.faction.value_or(town->getFactionID());
+	if(!faction.hasValue() || faction.getNum() >= LIBRARY->townh->size() || !faction.toFaction()->hasTown())
+		throw std::runtime_error(description + ": faction " + std::to_string(faction.getNum()) + " has no town");
+
+	TeamID team;
+	if(options.team)
+	{
+		if(*options.team == player || !options.team->isValidPlayer() || gameInfo().getPlayerStatus(*options.team) != EPlayerStatus::INGAME)
+			throw std::runtime_error(description + ": team of " + std::to_string(options.team->getNum()) + " is not the team of another player in the game");
+		team = gameInfo().getPlayerState(*options.team)->team;
+	}
+	else if(existing && gameState().teams.at(existing->team).players == std::set<PlayerColor>{player})
+	{
+		// keeps the explored map
+		team = existing->team;
+	}
+	else
+	{
+		team = TeamID(0);
+		// at most 7 other teams exist
+		while(gameState().teams.count(team))
+			team.advance(1);
+	}
+
+	PlayerJoinsGame joinPack;
+	joinPack.player = player;
+	joinPack.team = team;
+	joinPack.settings.color = player;
+	joinPack.settings.castle = faction;
+	joinPack.settings.name = LIBRARY->generaltexth->allTexts[468]; // Computer
+	joinPack.settings.compOnly = true;
+	sendAndApply(joinPack);
+
+	gameServer().addAiPlayer(joinPack.settings);
+	turnTimerHandler->onGameplayStart(player);
+	heroPool->onNewWeek(player);
+
+	// before the first day the player takes its turn on day 1 with everyone else
+	if(gameState().day == 0)
+		turnOrder->addPlayer(player);
+	else
+		turnOrder->addPlayerForNextDay(player);
+
+	// the first victory and loss check of the player runs in the transfer, after it owns the town
+	town->onTownCaptured(*this, player);
+
+	if(!options.hero)
+		return nullptr;
+
+	const CGHeroInstance * hero = heroPool->recruitFreeHero(player, *town);
+	if(!hero)
+		logGlobal->warn("%s joined the game without a hero: the hero pool is empty", description);
+	return hero;
 }
 
 void CGameHandler::createBoat(const int3 & visitablePosition, BoatId type, PlayerColor initiator)

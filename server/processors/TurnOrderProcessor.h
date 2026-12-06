@@ -92,6 +92,9 @@ public:
 	/// Add new player to handle (e.g. on game start)
 	void addPlayer(PlayerColor which);
 
+	/// Add a player that joined the running game; its first turn is on the next day
+	void addPlayerForNextDay(PlayerColor which);
+
 	/// NetPack call-in
 	bool onPlayerEndsTurn(PlayerColor which);
 

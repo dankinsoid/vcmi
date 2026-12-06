@@ -55,6 +55,7 @@ public:
 	bool isPlayerHost(const PlayerColor &) const override { return true; }
 	bool hasPlayerAt(PlayerColor, GameConnectionID) const override { return true; }
 	bool hasBothPlayersAtSameConnection(PlayerColor, PlayerColor) const override { return true; }
+	void addAiPlayer(const PlayerSettings &) override {}
 	void sendPack(CPackForClient &, GameConnectionID) override {}
 	void applyPack(CPackForClient & pack) override;
 

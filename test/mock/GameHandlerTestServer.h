@@ -30,6 +30,7 @@ public:
 	bool isPlayerHost(const PlayerColor & color) const override;
 	bool hasPlayerAt(PlayerColor player, GameConnectionID connectionID) const override;
 	bool hasBothPlayersAtSameConnection(PlayerColor left, PlayerColor right) const override;
+	void addAiPlayer(const PlayerSettings & settings) override;
 	void applyPack(CPackForClient & pack) override;
 	void sendPack(CPackForClient & pack, GameConnectionID connectionID) override;
 
@@ -44,6 +45,12 @@ public:
 
 	/// Number of battles whose result the server actually applied.
 	int battlesConfirmed = 0;
+
+	/// Colours of the AI players that joined the running game, in order.
+	std::vector<PlayerColor> addedAiPlayers;
+
+	/// Receives every pack after the server state, through serialization, as a client does.
+	std::shared_ptr<CGameState> clientState;
 
 private:
 	EServerState state = EServerState::LOBBY;

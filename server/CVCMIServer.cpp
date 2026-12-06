@@ -1355,6 +1355,12 @@ bool CVCMIServer::hasBothPlayersAtSameConnection(PlayerColor left, PlayerColor r
 	return false;
 }
 
+void CVCMIServer::addAiPlayer(const PlayerSettings & settings)
+{
+	assert(settings.isControlledByAI());
+	si->playerInfos[settings.color] = settings;
+}
+
 void CVCMIServer::applyPack(CPackForClient & pack)
 {
 	logNetwork->trace("\tSending to all clients: %s", typeid(pack).name());

@@ -28,6 +28,7 @@ struct TeleportDialog;
 struct BlockingDialog;
 struct StackLocation;
 struct TownCreationOptions;
+struct NewPlayerOptions;
 
 class CStackBasicDescriptor;
 class ResourceSet;
@@ -88,6 +89,10 @@ public:
 	/// Places a town initialized as a map town and gives it to the owner as a capture does. Throws
 	/// std::runtime_error if the options are invalid or the town does not fit there
 	virtual const CGTownInstance * createTown(const TownCreationOptions & options) = 0;
+	/// Brings an AI player into the game in a free colour or in the colour of an eliminated AI and gives
+	/// it the town as a capture. Returns the hero standing in the town, nullptr without one. Throws
+	/// std::runtime_error if the colour or the options are invalid
+	virtual const CGHeroInstance * addPlayer(PlayerColor player, const NewPlayerOptions & options) = 0;
 	/// Generates new rewards and guards of an object configured by its type and forgets its visitors
 	virtual void resetRewardableObject(ObjectInstanceID object) = 0;
 	/// Removes built buildings from a town, without counting them as the town's daily demolition

@@ -13,6 +13,7 @@
 
 class PlayerColor;
 struct CPackForClient;
+struct PlayerSettings;
 
 enum class EServerState : ui8
 {
@@ -32,6 +33,8 @@ public:
 	virtual bool isPlayerHost(const PlayerColor & color) const = 0;
 	virtual bool hasPlayerAt(PlayerColor player, GameConnectionID connectionID) const = 0;
 	virtual bool hasBothPlayersAtSameConnection(PlayerColor left, PlayerColor right) const = 0;
+	/// Lists an AI player that joined the running game in the lobby settings, so the host may act for it
+	virtual void addAiPlayer(const PlayerSettings & settings) = 0;
 	virtual void applyPack(CPackForClient & pack) = 0;
 	virtual void sendPack(CPackForClient & pack, GameConnectionID connectionID) = 0;
 };

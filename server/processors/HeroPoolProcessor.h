@@ -15,6 +15,8 @@ enum class TavernHeroSlot : int8_t;
 enum class TavernSlotRole : int8_t;
 class PlayerColor;
 class CGHeroInstance;
+class CGObjectInstance;
+class CGTownInstance;
 class HeroTypeID;
 class ObjectInstanceID;
 class CHeroClass;
@@ -48,6 +50,9 @@ class HeroPoolProcessor : boost::noncopyable
 
 	TavernHeroSlot selectSlotForRole(const PlayerColor & player, TavernSlotRole roleID);
 
+	/// Puts a hero of the player's tavern at the entrance of the object and fills the slot it leaves
+	void placeRecruitedHero(const CGObjectInstance & tavern, const CGHeroInstance & hero, const PlayerColor & player, const HeroTypeID & nextHero);
+
 public:
 	HeroPoolProcessor(CGameHandler * gameHandler);
 
@@ -58,6 +63,10 @@ public:
 
 	/// Incoming net pack handling
 	bool hireHero(const ObjectInstanceID & objectID, const HeroTypeID & hid, const PlayerColor & player, const HeroTypeID & nextHero);
+
+	/// Gives the player the hero of the first tavern slot for free, standing in the town without visiting it.
+	/// Returns nullptr when the tavern of the player is empty
+	const CGHeroInstance * recruitFreeHero(const PlayerColor & player, const CGTownInstance & town);
 
 	template <typename Handler> void serialize(Handler &h)
 	{

@@ -230,27 +230,7 @@ bool HeroPoolProcessor::hireHero(const ObjectInstanceID & objectID, const HeroTy
 		gameHandler->complain("Hero is not available for hiring!");
 		return false;
 	}
-	const auto targetPos = mapObject->visitablePos();
-
-	HeroRecruited hr;
-	hr.tid = mapObject->id;
-	hr.hid = recruitedHero->getHeroTypeID();
-	hr.player = player;
-	hr.tile = recruitedHero->convertFromVisitablePos(targetPos );
-	if(gameHandler->gameInfo().getTile(targetPos)->isWater() && !recruitedHero->inBoat())
-	{
-		//Create a new boat for hero
-		gameHandler->createBoat(targetPos, recruitedHero->getBoatType(), player);
-		hr.boatId = gameHandler->gameInfo().getTopObj(targetPos)->id;
-	}
-
-	// apply netpack -> this will remove hired hero from pool
-	gameHandler->sendAndApply(hr);
-
-	if(recruitableHeroes[0] == recruitedHero)
-		selectNewHeroForSlot(player, TavernHeroSlot::NATIVE, false, false, nextHero);
-	else
-		selectNewHeroForSlot(player, TavernHeroSlot::RANDOM, false, false, nextHero);
+	placeRecruitedHero(*mapObject, *recruitedHero, player, nextHero);
 
 	gameHandler->giveResource(player, EGameResID::GOLD, -GameConstants::HERO_GOLD_COST);
 
@@ -260,6 +240,44 @@ bool HeroPoolProcessor::hireHero(const ObjectInstanceID & objectID, const HeroTy
 	// If new hero has scouting he might reveal more terrain than we saw before
 	gameHandler->changeFogOfWar(recruitedHero->getSightCenter(), recruitedHero->getSightRadius(), player, ETileVisibility::REVEALED);
 	return true;
+}
+
+void HeroPoolProcessor::placeRecruitedHero(const CGObjectInstance & tavern, const CGHeroInstance & hero, const PlayerColor & player, const HeroTypeID & nextHero)
+{
+	const auto recruitableHeroes = gameHandler->gameState().heroesPool->getHeroesFor(player);
+	const auto targetPos = tavern.visitablePos();
+
+	HeroRecruited hr;
+	hr.tid = tavern.id;
+	hr.hid = hero.getHeroTypeID();
+	hr.player = player;
+	hr.tile = hero.convertFromVisitablePos(targetPos);
+	if(gameHandler->gameInfo().getTile(targetPos)->isWater() && !hero.inBoat())
+	{
+		//Create a new boat for hero
+		gameHandler->createBoat(targetPos, hero.getBoatType(), player);
+		hr.boatId = gameHandler->gameInfo().getTopObj(targetPos)->id;
+	}
+
+	// apply netpack -> this will remove hired hero from pool
+	gameHandler->sendAndApply(hr);
+
+	if(recruitableHeroes[0] == &hero)
+		selectNewHeroForSlot(player, TavernHeroSlot::NATIVE, false, false, nextHero);
+	else
+		selectNewHeroForSlot(player, TavernHeroSlot::RANDOM, false, false, nextHero);
+}
+
+const CGHeroInstance * HeroPoolProcessor::recruitFreeHero(const PlayerColor & player, const CGTownInstance & town)
+{
+	const auto recruitableHeroes = gameHandler->gameState().heroesPool->getHeroesFor(player);
+	if(recruitableHeroes.empty())
+		return nullptr;
+
+	const CGHeroInstance * hero = recruitableHeroes.front();
+	placeRecruitedHero(town, *hero, player, HeroTypeID::NONE);
+	gameHandler->changeFogOfWar(hero->getSightCenter(), hero->getSightRadius(), player, ETileVisibility::REVEALED);
+	return hero;
 }
 
 std::vector<const CHeroClass *> HeroPoolProcessor::findAvailableClassesFor(const PlayerColor & player) const

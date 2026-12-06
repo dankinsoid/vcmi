@@ -52,6 +52,7 @@ set(test_SRCS
 		game/UniversityTest.cpp
 		game/MovementCostTest.cpp
 		game/SaveGameTest.cpp
+		game/PlayerJoinTest.cpp
 		game/TownCreationTest.cpp
 		game/VictoryLossTest.cpp
 

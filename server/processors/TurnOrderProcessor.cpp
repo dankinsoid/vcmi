@@ -381,6 +381,12 @@ void TurnOrderProcessor::addPlayer(PlayerColor which)
 	awaitingPlayers.insert(which);
 }
 
+void TurnOrderProcessor::addPlayerForNextDay(PlayerColor which)
+{
+	// doStartNewDay swaps acted players into awaiting ones after onNewTurn, so during the start of a day this is that day
+	actedPlayers.insert(which);
+}
+
 void TurnOrderProcessor::removePlayer(PlayerColor which)
 {
 	awaitingPlayers.erase(which);

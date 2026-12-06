@@ -12,6 +12,7 @@
 
 #include "../../lib/gameState/CGameState.h"
 #include "../../lib/networkPacks/PacksForClientBattle.h"
+#include "../../lib/serializer/CMemorySerializer.h"
 
 GameHandlerTestServer::GameHandlerTestServer(std::shared_ptr<CGameState> gameState)
 	: gameState(std::move(gameState))
@@ -50,6 +51,11 @@ bool GameHandlerTestServer::hasBothPlayersAtSameConnection(PlayerColor, PlayerCo
 	return false;
 }
 
+void GameHandlerTestServer::addAiPlayer(const PlayerSettings & settings)
+{
+	addedAiPlayers.push_back(settings.color);
+}
+
 void GameHandlerTestServer::applyPack(CPackForClient & pack)
 {
 	// Record the packs that carry the client-facing activity contract, so that tests can
@@ -72,8 +78,16 @@ void GameHandlerTestServer::applyPack(CPackForClient & pack)
 	if(dynamic_cast<const BattleResultAccepted *>(&pack))
 		battlesConfirmed++;
 
+	// the server sends a pack before it applies it
+	std::unique_ptr<CPackForClient> received;
+	if(clientState)
+		received = CMemorySerializer::deepCopy(pack, clientState.get());
+
 	if(gameState)
 		gameState->apply(pack);
+
+	if(received)
+		clientState->apply(*received);
 }
 
 void GameHandlerTestServer::sendPack(CPackForClient &, GameConnectionID)
