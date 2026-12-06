@@ -482,47 +482,48 @@ void CGameState::initGlobalBonuses()
 void CGameState::initDifficulty()
 {
 	logGlobal->debug("\tLoading difficulty settings");
-	JsonNode config = JsonUtils::assembleFromFiles("config/difficulty.json");
-	config.setModScope(ModScope::scopeGame()); // FIXME: should be set to actual mod
-
-	const JsonNode & difficultyAI(config["ai"][GameConstants::DIFFICULTY_NAMES[scenarioOps->difficulty]]);
-	const JsonNode & difficultyHuman(config["human"][GameConstants::DIFFICULTY_NAMES[scenarioOps->difficulty]]);
-	const bool isTutorialScenario = boost::iequals(scenarioOps->mapname, "Maps/Tutorial");
-
-	auto setDifficulty = [this, &config, isTutorialScenario](PlayerState & state, const JsonNode & json)
-	{
-		InstantIdentifierResolver resolver(*LIBRARY->identifiers());
-
-		//set starting resources
-		if (isTutorialScenario && state.human)
-			state.resources.resolveFromJson(config["tutorial"]["resources"], resolver);
-		else
-			state.resources.resolveFromJson(json["resources"], resolver);
-
-		//handicap
-		const PlayerSettings &ps = scenarioOps->getIthPlayersSettings(state.color);
-		state.resources += ps.handicap.startBonus;
-
-		//set global bonuses
-		for(auto & jsonBonus : json["globalBonuses"].Vector())
-			if(auto bonus = JsonUtils::parseBonus(jsonBonus, resolver))
-				state.addNewBonus(bonus);
-
-		//set battle bonuses
-		for(auto & jsonBonus : json["battleBonuses"].Vector())
-			if(auto bonus = JsonUtils::parseBonus(jsonBonus, resolver))
-				state.battleBonuses.push_back(*bonus);
-
-	};
+	const JsonNode config = loadDifficultyConfig();
 
 	for (auto & elem : players)
-	{
-		PlayerState &p = elem.second;
-		setDifficulty(p, p.human ? difficultyHuman : difficultyAI);
-	}
+		initPlayerDifficulty(elem.second, config);
 
 	if (campaign)
 		campaign->initStartingResources();
+}
+
+JsonNode CGameState::loadDifficultyConfig()
+{
+	JsonNode config = JsonUtils::assembleFromFiles("config/difficulty.json");
+	config.setModScope(ModScope::scopeGame()); // FIXME: should be set to actual mod
+	return config;
+}
+
+void CGameState::initPlayerDifficulty(PlayerState & state, const JsonNode & config)
+{
+	const std::string & difficultyName = GameConstants::DIFFICULTY_NAMES[scenarioOps->difficulty];
+	const JsonNode & json = config[state.human ? "human" : "ai"][difficultyName];
+	const bool isTutorialScenario = boost::iequals(scenarioOps->mapname, "Maps/Tutorial");
+	InstantIdentifierResolver resolver(*LIBRARY->identifiers());
+
+	//set starting resources
+	if (isTutorialScenario && state.human)
+		state.resources.resolveFromJson(config["tutorial"]["resources"], resolver);
+	else
+		state.resources.resolveFromJson(json["resources"], resolver);
+
+	//handicap
+	const PlayerSettings &ps = scenarioOps->getIthPlayersSettings(state.color);
+	state.resources += ps.handicap.startBonus;
+
+	//set global bonuses
+	for(auto & jsonBonus : json["globalBonuses"].Vector())
+		if(auto bonus = JsonUtils::parseBonus(jsonBonus, resolver))
+			state.addNewBonus(bonus);
+
+	//set battle bonuses
+	for(auto & jsonBonus : json["battleBonuses"].Vector())
+		if(auto bonus = JsonUtils::parseBonus(jsonBonus, resolver))
+			state.battleBonuses.push_back(*bonus);
 }
 
 void CGameState::initGrailPosition(vstd::RNG & randomGenerator)

@@ -128,6 +128,9 @@ public:
 	HeroTypeID pickNextHeroType(vstd::RNG & randomGenerator, const PlayerColor & owner);
 	/// Replaces BuildingID::DEFAULT with the starting buildings, keeps only buildings the faction defines and rolls mage guild spells
 	void initTown(CGTownInstance & town, vstd::RNG & randomGenerator) const;
+	static JsonNode loadDifficultyConfig();
+	/// Sets the starting resources and the bonuses of the difficulty, from config/difficulty.json
+	void initPlayerDifficulty(PlayerState & state, const JsonNode & config);
 	/// Random name of the faction outside usedNames; another faction's name once all of this faction are used
 	std::string pickTownName(FactionID faction, const std::set<std::string> & usedNames, vstd::RNG & randomGenerator) const;
 
