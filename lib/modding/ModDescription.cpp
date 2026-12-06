@@ -252,6 +252,7 @@ bool ModDescription::affectsGameplay() const
 		"rivers",
 		"roads",
 		"rumors",
+		"scripts",
 		"settings",
 		"skills",
 		"spells",
