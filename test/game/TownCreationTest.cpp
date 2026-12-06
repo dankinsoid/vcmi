@@ -286,6 +286,7 @@ TEST_F(RuntimeTownTest, rejectsInvalidRequests)
 		{request([](auto & o){ o.visitablePosition = int3(7, 7, 0); }), "towns need passable land"},
 		{request([this](auto & o){ o.visitablePosition = findHeroByOwner(PLAYER)->visitablePos(); }), "is occupied"},
 		{request([](auto & o){ o.visitablePosition = int3(1, 1, 0); }), "outside the map"},
+		{request([](auto & o){ o.visitablePosition = int3(35, 20, 0); }), "outside the map"},
 		{request([](auto & o){ o.owner = PlayerColor(2); }), "is neither neutral nor a player in the game"},
 		{request([](auto & o){ o.buildings = std::vector<BuildingID>{BuildingID::DEFAULT}; }), "has no building"},
 		{request([](auto & o){ o.buildings = std::vector<BuildingID>{BuildingID(150)}; }), "has no building"},

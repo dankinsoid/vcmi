@@ -244,7 +244,7 @@ void CTownInstanceConstructor::initializeObject(CGTownInstance * obj) const
 
 void CTownInstanceConstructor::randomizeObject(CGTownInstance * object, IGameRandomizer & gameRandomizer) const
 {
-	auto templ = getOverride(object->cb->getTile(object->pos)->getTerrainID(), object);
+	auto templ = getOverride(object->cb->getTile(object->visitablePos())->getTerrainID(), object);
 	if(templ)
 		object->appearance = templ;
 }
