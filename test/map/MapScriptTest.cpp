@@ -1305,6 +1305,17 @@ function Map:removeThenUse(game, server, object, hero)
 	})
 end
 
+function Map:setOwners(game, server, object, hero)
+	local town = game:getTownByObject(object)
+	server:setMapVariable("ownerErrors", {
+		try(server, "setOwner", hero, ENUM.PlayerColor.neutral),
+		try(server, "setOwner", town, ENUM.PlayerColor.blue),
+		try(server, "setOwner", town, 100),
+	})
+	server:setMapVariable("ownerAfterErrors", town:getOwner())
+	server:setOwner(town, ENUM.PlayerColor.neutral)
+end
+
 return Map
 )lua";
 }
@@ -1493,4 +1504,24 @@ TEST_F(MapScriptWriteTest, removedObjectErrorsWhenUsed)
 	ASSERT_EQ(errors.size(), 3u) << "the handler must run to the end";
 	for(const auto & error : errors)
 		EXPECT_NE(error.String().find("was removed from the map"), std::string::npos) << error.String();
+}
+
+TEST_F(MapScriptWriteTest, setOwnerAcceptsTownsAndRejectsHeroesAndAbsentPlayers)
+{
+	auto builder = MapScriptTest::baseMap(EMapFormat::SOD, WRITE_MAP_SCRIPT);
+	builder.town({10, 10, 0}, FactionID::CASTLE, PLAYER);
+	startGame(std::move(builder));
+
+	auto * town = findFirst<CGTownInstance>();
+	ASSERT_NE(town, nullptr);
+	run("setOwners", town);
+
+	const auto & errors = variable("ownerErrors").Vector();
+	ASSERT_EQ(errors.size(), 3u) << "the handler must run to the end";
+	EXPECT_NE(errors.at(0).String().find("is a hero"), std::string::npos) << errors.at(0).String();
+	EXPECT_NE(errors.at(1).String().find("is neither neutral nor a player in the game"), std::string::npos) << errors.at(1).String();
+	EXPECT_NE(errors.at(2).String().find("is neither neutral nor a player in the game"), std::string::npos) << errors.at(2).String();
+	EXPECT_EQ(variable("ownerAfterErrors").Integer(), PLAYER.getNum()) << "rejected calls change nothing";
+	EXPECT_EQ(town->getOwner(), PlayerColor::NEUTRAL);
+	EXPECT_EQ(hero->getOwner(), PLAYER);
 }

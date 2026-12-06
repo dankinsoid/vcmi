@@ -82,10 +82,10 @@ Adds or removes a single resource for one player.
 
 ### setOwner
 
-Transfers ownership of a map object to another player. For a town or mine this immediately moves its income and control; it does not move any garrisoned army or visiting hero.
+Transfers ownership of a map object to another player. For a town or mine this immediately moves its income and control; it does not move any garrisoned army or visiting hero. Errors for heroes and for players that are not in the game.
 
-- param `object`: [`MapObject`](MapObject.md) — Map object whose owner changes, such as a town, mine or dwelling.
-- param `owner`: `integer` — New owner. Pass the neutral player to make the object unowned.
+- param `object`: [`MapObject`](MapObject.md) — Map object whose owner changes, such as a town, mine or dwelling. Heroes are rejected.
+- param `owner`: `integer` — New owner: a player still in the game, or the neutral player to make the object unowned.
 
 ### grantSpell
 

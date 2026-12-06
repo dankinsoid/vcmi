@@ -91,9 +91,9 @@ function AdventureServer:giveExperience(hero, amount) end
 ---@param amount integer # How much to add. Use a negative number to take resources away; the treasury is clamped at zero and never goes negative.
 function AdventureServer:giveResource(player, resource, amount) end
 
----Transfers ownership of a map object to another player. For a town or mine this immediately moves its income and control; it does not move any garrisoned army or visiting hero.
----@param object MapObject # Map object whose owner changes, such as a town, mine or dwelling.
----@param owner integer # New owner. Pass the neutral player to make the object unowned.
+---Transfers ownership of a map object to another player. For a town or mine this immediately moves its income and control; it does not move any garrisoned army or visiting hero. Errors for heroes and for players that are not in the game.
+---@param object MapObject # Map object whose owner changes, such as a town, mine or dwelling. Heroes are rejected.
+---@param owner integer # New owner: a player still in the game, or the neutral player to make the object unowned.
 function AdventureServer:setOwner(object, owner) end
 
 ---Teaches a spell to a hero, writing it into the hero's spellbook. The hero needs a spellbook for the spell to be usable in battle. Teaching a spell the hero already knows does nothing.

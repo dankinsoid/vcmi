@@ -26,6 +26,7 @@
 #include <vcmi/spells/Spell.h>
 
 #include "../../../lib/bonuses/Bonus.h"
+#include "../../../lib/callback/IGameInfoCallback.h"
 #include "../../../lib/constants/Enumerations.h"
 #include "../../../lib/entities/building/CBuilding.h"
 #include "../../../lib/entities/faction/CTown.h"
@@ -127,11 +128,12 @@ void AdventureServerProxy::registerMethods(MethodRegistrar & R)
 		"Adds or removes a single resource for one player.");
 	R.function<&AdventureServerProxy::setOwner>("setOwner",
 		{
-			{"object", "Map object whose owner changes, such as a town, mine or dwelling."},
-			{"owner",  "New owner. Pass the neutral player to make the object unowned."}
+			{"object", "Map object whose owner changes, such as a town, mine or dwelling. Heroes are rejected."},
+			{"owner",  "New owner: a player still in the game, or the neutral player to make the object unowned."}
 		}, {},
 		"Transfers ownership of a map object to another player. For a town or mine this immediately moves its income "
-		"and control; it does not move any garrisoned army or visiting hero.");
+		"and control; it does not move any garrisoned army or visiting hero. Errors for heroes and for "
+		"players that are not in the game.");
 	R.function<&AdventureServerProxy::grantSpell>("grantSpell",
 		{
 			{"hero",  "Hero that learns the spell."},
@@ -450,6 +452,14 @@ void AdventureServerProxy::giveExperience(IGameEventCallback & object, const CGH
 
 void AdventureServerProxy::setOwner(IGameEventCallback & object, const CGObjectInstance & target, PlayerColor owner)
 {
+	// the OWNER pack keeps a hero attached to the bonus node of its previous owner, and a hero can not be neutral
+	if(dynamic_cast<const CGHeroInstance *>(&target))
+		throw std::runtime_error("setOwner: object '" + target.instanceName + "' is a hero; heroes can not change owner");
+
+	// apply of the OWNER pack needs the player state of the new owner, and clients already have the pack by then
+	if(owner != PlayerColor::NEUTRAL && (!owner.isValidPlayer() || target.cb->getPlayerStatus(owner) != EPlayerStatus::INGAME))
+		throw std::runtime_error("setOwner: owner " + std::to_string(owner.getNum()) + " is neither neutral nor a player in the game");
+
 	object.setOwner(&target, owner);
 }
 
