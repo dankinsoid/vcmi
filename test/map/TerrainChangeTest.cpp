@@ -19,6 +19,7 @@
 #include "../../lib/mapObjects/CGHeroInstance.h"
 #include "../../lib/mapping/MapSurfaceChange.h"
 #include "../../lib/networkPacks/PacksForClient.h"
+#include "../../lib/serializer/CMemorySerializer.h"
 
 namespace
 {
@@ -196,4 +197,34 @@ TEST_F(TerrainChangeTest, applyKeepsObjectsAndWindsAndUpdatesGuards)
 	EXPECT_EQ(heroTile.extTileFlags, 128 | 1) << "Favourable Winds come from objects and stay";
 	EXPECT_EQ(heroTile.visitableObjects, heroObjects);
 	EXPECT_FALSE(gameState()->guardingCreaturePosition(guarded).isValid()) << "a land monster does not guard water";
+}
+
+TEST_F(TerrainChangeTest, savedGameKeepsTheChangedSurface)
+{
+	gameHandler->changeTerrain(square(int3(14, 14, 0), 3), ETerrainId::WATER);
+	gameHandler->changeTerrain(square(int3(24, 10, 0), 2), ETerrainId::LAVA);
+	gameHandler->changeRoads({int3(10, 12, 0), int3(11, 12, 0), int3(12, 12, 0)}, RoadId::GRAVEL_ROAD);
+	gameHandler->changeRivers({int3(28, 20, 0), int3(28, 21, 0)}, RiverId::LAVA_RIVER);
+	const auto changed = surfaceOfLevel(0);
+
+	CMemorySerializer save;
+	gameState()->saveGame(save.oser);
+	CMemorySerializer load(save.extractBuffer());
+	auto loadedState = std::make_shared<CGameState>();
+	loadedState->preInit(LIBRARY);
+	load.iser.cb = loadedState.get();
+	loadedState->loadGame(load.iser);
+
+	const CMap & loadedMap = loadedState->getMap();
+	size_t differences = 0;
+	for(const auto & surface : changed)
+	{
+		const TerrainTile & tile = loadedMap.getTile(surface.pos);
+		const TileSurface loaded{surface.pos, tile.terrainType, tile.terView, tile.riverType, tile.riverDir, tile.roadType, tile.roadDir, tile.extTileFlags};
+		if(loaded != surface)
+			++differences;
+	}
+	EXPECT_EQ(differences, 0u);
+	EXPECT_TRUE(loadedMap.getTile(int3(15, 15, 0)).isWater());
+	EXPECT_EQ(loadedMap.getTile(int3(11, 12, 0)).getRoadID(), RoadId::GRAVEL_ROAD);
 }
