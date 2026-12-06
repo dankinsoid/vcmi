@@ -104,3 +104,12 @@ Why neutral in `NewObject` and the owner after: OWNER apply (`GameStatePackVisit
 - `CGameState::initTown` unit tests: default preset, hordes, shipyard without water, spells by level.
 - `createTown` binding tests in `MapScriptTest` style: rejects, options.
 - Headless: create neutral and owned towns, give a town to a player without towns at day 6, AI capture, mage guild purchase (the crash path), save/load mid-game.
+
+## Implementation notes (step 8, commits 751de6227..76cacbb91)
+
+- `randomizeObject` failed twice: setup ran before the position was set, and it read the anchor tile, which is outside the map when the gate is at the right edge. It reads the gate tile now.
+- `NewObject` delivered objects to clients without their exported bonuses (no village hall no-retreat bonus → AI retreat loop in a siege). Fixed by deserializing with `loadingGamestate=true`; affects every runtime object, so it is a separate upstream PR.
+- Garrison stacks are `{creature = ..., count = ...}`; for requirements with alternatives the first is built; runtime names exclude all map town names; a shipyard without water is dropped.
+- All core town pictures share one blocked-tile shape and gate offset.
+- `CGTownInstance::onTownCaptured` is public. Giving a town on a map with a capture victory condition can win the game at once, as a real capture does.
+- `TownCreationTest.mapTownsInitializeAsRecorded` must be re-recorded when town or spell configs change.

@@ -29,8 +29,8 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
 - [ ] Second slice (approved 2026-12-06; endless-game/resource quick fix skipped by the user):
   - [x] 6. Design: `design/living-map/terrain.md`, `towns.md`, `players.md`. Obstacles: `removeObject` works; `createObject` works but always picks the first template
   - [x] 7. Binding fixes + terrain: commits 2eca4bbfe..62d7a46d4. 154-day headless run: 744 terrain packs, client tiles match server (5005/0), AI unaffected. GUI rendering not yet seen by eye
-  - [ ] 8. Runtime town creation — agent running
-  - [ ] 9. New players (free or eliminated colour with AI)
+  - [x] 8. Runtime towns: commits 751de6227..76cacbb91. 201-day headless run, AI captures, develops and buys mage guilds in created towns; a gifted town stops the 7-day countdown
+  - [ ] 9. New players (free or eliminated colour with AI) — agent running
   - [ ] 10. Mod rework: visible events built on 7-9
 - [~] Play-test for several days, fix what comes up; then decide on PRs. First session 2026-12-06 (small map "Близнецы", 33 days): changes went unnoticed — spawns happen out of sight and look like ordinary objects; resource refills too generous; the game ended on victory before anything showed. Left: next slice (see Open questions)
 
@@ -83,6 +83,8 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
 - `TownInstance` exposes no garrison, so decay counts only weeks as neutral. Trigger: decay of guarded neutral towns feels wrong in play.
 - Ruins look exists only for the 9 SoD factions (WoG `AVC<faction>4`, Inferno stage 3, copied into the mod; attribution needed if published). Trigger: playing with other factions or publishing.
 - `setOwner` rejects heroes: the OWNER pack leaves the hero on its old owner's bonus node and appearance. Trigger: a script needs to transfer heroes (needs a GiveHero-based path).
+- `NewObject` bonus-export fix (1890f341c) goes upstream as its own PR, not inside the towns PR. Trigger: preparing PRs.
+- Nullkiller retries a refused retreat forever (seen as an endless "Cannot retreat!" loop). Upstream AI bug. Trigger: seen again in play or preparing PRs.
 - Raids on towns by real armies. Trigger: the first-slice Lua API is in place.
 - Seasons: player bonuses and a week-type hook. Trigger: first slice playable.
 - Area regeneration for any area, not only cleared ones, at a frequency the script sets. Trigger: first slice playable; needs zone or area data on existing maps.
