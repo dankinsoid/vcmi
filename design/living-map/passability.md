@@ -20,3 +20,12 @@ A change touches a window (changed tiles plus a margin of 1-2 tiles). Compute, i
 
 - Water: boats make water passable for some heroes. Decide whether land and water are separate regions with shipyards/landings as edges, or water is ignored (land-only connectivity).
 - Lua sees `isBlocked`/`isWater`; whether that is enough to compute passability for heroes (rock, impassable terrain, blocking objects) is to verify.
+
+## Implementation (mod f23b571)
+
+- Layers `land` and `water` are checked separately; a tile is `land`, `water` or `wall` (rock terrain, blocking non-visitable object). 8-neighbour connectivity.
+- Nodes: passable window-edge tiles (sides on the map edge excluded), visitable tiles, teleporter ends; teleporters of one family inside the window are linked.
+- `surprises` permanent land split: every human town and hero (all players' if no humans) keeps at least `passabilityKeepPercent` of its land region, O(map). Sea changes are ignored in this mode.
+- Water: no boat model; land and sea are separate regions.
+- Shapes unknown in advance (new obstacles, repaints with engine expansion) are committed, checked against the result and rolled back.
+- `Land:apply` checks a repaint including engine expansion before rivers and obstacles follow; an obstacle replacement is skipped when opening its tiles is forbidden.
