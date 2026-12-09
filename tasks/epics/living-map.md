@@ -33,7 +33,7 @@ Non-goals: opening upstream PRs or issues (the user does that), engine toggles i
   - [x] 9. New players: commits 12b9dd293..63cd39002 (+ faction key change). 195-day run: added colours play, revived twice, fight, get eliminated again; save/load at day 45 keeps their AIs; 0 rejected requests
   - [x] 10. Mod rework: mod commits 39afb53, 2bb5975, 0db5fa7 (chronicle: settlements, new powers, roads, land shifts; blighted lairs; lighter treasure; ruins in 6 weeks); engine 50fd3336d `revealArea`, c177590e3 regular AI for joiners. Runs 190-230 days on 36x36, 72x72, 108x108, 0 script errors. Victory-despite-raised-power fixed in aeb79fd82
 - [ ] Third slice (2026-12-10):
-  - [ ] 11. Rivers/obstacles follow terrain + `originAnchor` — agent on mod `main`
+  - [x] 11. Rivers/obstacles follow terrain + `originAnchor` — mod 2924a28 (`livingMapLand.lua`, `lm.origin`, `driftPerDay`). Open: save/load of `lm.origin` untested; mod roads never drift; engine lacks object template read and template choice in `createObject`
   - [ ] 12. Passability modes (`design/living-map/passability.md`) — Sonnet agent on mod branch `passability`, worktree `/Users/danil/Code/vcmi-mod-living-map-passability`, test HOME `vcmi-home-pass`; merge into `main` after 11
 - [~] Play-test for several days, fix what comes up; then decide on PRs. First session 2026-12-06 (small map "Близнецы", 33 days): changes went unnoticed — spawns happen out of sight and look like ordinary objects; resource refills too generous; the game ended on victory before anything showed. Left: next slice (see Open questions)
 
