@@ -28,3 +28,15 @@ Built-in defaults: terrain by `type` (`WATER` → water, `ROCK` → rock, else d
 - Maps with mod references in `script.lua` keep the mod mandatory.
 - A replacement object can block different tiles than the original; the editor's load check warns about overlaps.
 - First slice: terrain, road, river (header block, editor writer, pre-pass, `complete`, mod check). Objects and scoped identifiers reuse the same block and pre-pass later.
+
+## Implementation notes (slice 1, branch `feature/map-substitutions`)
+
+Deviations from the decision above, found while implementing terrain, road and river:
+
+- `fallback` is a member of `TerrainType`, `RoadType`, `RiverType`, parsed by their handlers. `ContentTypeHandler` lives only during loading, so a shared registry has no owner yet; revisit when objects join.
+- A removed road or river is stored as an empty string, not `null`: absent and `null` fields are indistinguishable in `JsonNode`.
+- `complete` is computed by scanning header and objects JSON for `mod:` prefixes, the object handlers' mod scope, and `script.lua` text. No trial load: the editor cannot unload a mod in-process. A bare (unscoped) reference that the scan misses fails the load loudly.
+- Upstream replaced `verifyMapHeaderMods` with `ScenarioMetadata::verifyMods`. Maps go through `ScenarioMetadata::mapModsToJson`, which marks a root mod `optional` when every listed mod of that root is `complete`. The map editor keeps all mods mandatory, otherwise saving would drop substituted content.
+- Substitution applies to every mod in the table that is not active, complete or not. Substituted terrain tiles are redrawn with `CMapEditManager::drawTerrain`, which may also change neighbouring tiles to satisfy transitions.
+- Unknown terrain codes now fail the load instead of producing `TerrainId::NONE`.
+- No lobby message yet for substituted mods.
