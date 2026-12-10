@@ -1877,7 +1877,7 @@ local MetaStringStep = {}
 
 ---Optional settings of an object placed by AdventureServer:createObject.
 ---@class ObjectOptions
----@field template string? # Animation name of the picture to place, from MapObject:getTemplate, in any letter case. Default: a random picture among those of the terrain that fit there.
+---@field template string? # Animation name of the picture to place, from MapObject:getTemplate, in any letter case. The picture may share tiles with other obstacles, as pictures on maps do; any other object on a tile still refuses it. Default: a random picture among those of the terrain that fit there, on free tiles.
 ---@field anyTerrain boolean? # Only with 'template': places the picture even where its terrain does not allow it, such as a snow picture on grass, for seasonal pictures. Every other check of createObject stays. Default: false.
 local ObjectOptions = {}
 

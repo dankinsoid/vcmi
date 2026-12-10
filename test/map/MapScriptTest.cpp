@@ -2266,6 +2266,46 @@ TEST_F(MapScriptWriteTest, anyTerrainPlacesATypeThatHasNoPictureForTheTerrain)
 	EXPECT_TRUE(gameState()->getMap().getTile(int3(10, 10, 0)).blocked());
 }
 
+TEST_F(MapScriptWriteTest, aChosenPictureMayShareTilesWithObstaclesOnly)
+{
+	startGame(MapScriptTest::baseMap(EMapFormat::SOD, WRITE_MAP_SCRIPT));
+	gameState()->getMap().grailPos = int3(0, 35, 0);
+
+	const auto * mountain = gameHandler->createObject(int3(20, 20, 0), Obj::MOUNTAIN, 0, "", false);
+	const auto mountainTiles = mountain->getBlockedPos();
+	ASSERT_FALSE(mountainTiles.empty());
+	const int3 shared = *mountainTiles.begin();
+	EXPECT_THROW(gameHandler->createObject(shared, Obj::PINE_TREES, 0, "", false), std::runtime_error);
+
+	const auto * pine = gameHandler->createObject(shared, Obj::PINE_TREES, 0, "AVLPNTR0", false);
+	ASSERT_NE(pine, nullptr);
+	ASSERT_TRUE(vstd::contains(pine->getBlockedPos(), shared)) << "the pine must cover the shared tile";
+	EXPECT_EQ(gameState()->getMap().getTile(shared).blockingObjects.size(), 2u);
+
+	gameHandler->removeObject(mountain, PlayerColor::NEUTRAL);
+	const auto & tile = gameState()->getMap().getTile(shared);
+	ASSERT_EQ(tile.blockingObjects.size(), 1u);
+	EXPECT_EQ(tile.blockingObjects.front(), pine->id);
+	EXPECT_TRUE(tile.blocked());
+	EXPECT_FALSE(tile.isClear(&tile));
+
+	gameHandler->removeObject(pine, PlayerColor::NEUTRAL);
+	EXPECT_FALSE(gameState()->getMap().getTile(shared).blocked());
+}
+
+TEST_F(MapScriptWriteTest, aChosenPictureStillRefusesTilesOfOtherObjects)
+{
+	startGame(MapScriptTest::baseMap(EMapFormat::SOD, WRITE_MAP_SCRIPT));
+	gameState()->getMap().grailPos = int3(0, 35, 0);
+
+	const int3 heroTile = findHeroByOwner(PLAYER)->visitablePos();
+	EXPECT_THROW(gameHandler->createObject(heroTile, Obj::PINE_TREES, 0, "AVLPNTR0", false), std::runtime_error);
+
+	const auto * monster = gameHandler->createObject(int3(20, 20, 0), Obj::MONSTER, 0, "", false);
+	ASSERT_NE(monster, nullptr);
+	EXPECT_THROW(gameHandler->createObject(int3(20, 20, 0), Obj::PINE_TREES, 0, "AVLPNTR0", false), std::runtime_error);
+}
+
 TEST_F(MapScriptWriteTest, revealsAnAreaToAPlayerInTheGame)
 {
 	auto builder = MapScriptTest::baseMap(EMapFormat::SOD, WRITE_MAP_SCRIPT);

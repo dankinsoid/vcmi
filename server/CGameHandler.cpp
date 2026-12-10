@@ -4757,7 +4757,7 @@ std::shared_ptr<CGObjectInstance> CGameHandler::placeWanderingMonster(const int3
 	return createdObject;
 }
 
-std::optional<std::string> CGameHandler::findPlacementProblem(const ObjectTemplate & appearance, const int3 & visitablePosition) const
+std::optional<std::string> CGameHandler::findPlacementProblem(const ObjectTemplate & appearance, const int3 & visitablePosition, bool overlapObstacles) const
 {
 	const int3 anchor = appearance.isVisitable() ? visitablePosition + appearance.getVisitableOffset() : visitablePosition;
 
@@ -4774,7 +4774,13 @@ std::optional<std::string> CGameHandler::findPlacementProblem(const ObjectTempla
 
 		const TerrainTile & terrainTile = gameState().getMap().getTile(tile);
 		if(terrainTile.blocked() || terrainTile.visitable())
-			return "tile " + tile.toString() + " is occupied";
+		{
+			// H3 maps overlap obstacles, so a chosen picture may share a tile with other static objects
+			const bool onlyObstacles = overlapObstacles && !terrainTile.visitable() && std::all_of(terrainTile.blockingObjects.begin(), terrainTile.blockingObjects.end(),
+				[this](ObjectInstanceID id) { return gameState().getMap().getObject(id)->getObjectHandler().isStaticObject(); });
+			if(!onlyObstacles)
+				return "tile " + tile.toString() + " is occupied";
+		}
 
 		// an object on the grail tile makes digging report TILE_OCCUPIED
 		if(tile == gameState().getMap().grailPos)
@@ -4819,7 +4825,7 @@ std::shared_ptr<const ObjectTemplate> CGameHandler::checkNewObjectPlacement(cons
 	// visitable objects keep the first template, as createNewObject picks it; obstacles vary their picture
 	if(templates.front()->isVisitable())
 	{
-		if(auto problem = findPlacementProblem(*templates.front(), visitablePosition))
+		if(auto problem = findPlacementProblem(*templates.front(), visitablePosition, !animation.empty()))
 			throw std::runtime_error(description + ": " + *problem);
 		return templates.front();
 	}
@@ -4828,7 +4834,7 @@ std::shared_ptr<const ObjectTemplate> CGameHandler::checkNewObjectPlacement(cons
 	std::optional<std::string> firstProblem;
 	for(const auto & appearance : templates)
 	{
-		auto problem = findPlacementProblem(*appearance, visitablePosition);
+		auto problem = findPlacementProblem(*appearance, visitablePosition, !animation.empty());
 		if(!problem)
 			fitting.push_back(appearance);
 		else if(!firstProblem)
