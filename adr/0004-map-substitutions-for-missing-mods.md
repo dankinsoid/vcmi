@@ -37,6 +37,7 @@ Deviations from the decision above, found while implementing terrain, road and r
 - A removed road or river is stored as an empty string, not `null`: absent and `null` fields are indistinguishable in `JsonNode`.
 - `complete` is computed by scanning header and objects JSON for `mod:` prefixes, the object handlers' mod scope, and `script.lua` text. No trial load: the editor cannot unload a mod in-process. A bare (unscoped) reference that the scan misses fails the load loudly.
 - Upstream replaced `verifyMapHeaderMods` with `ScenarioMetadata::verifyMods`. Maps go through `ScenarioMetadata::mapModsToJson`, which marks a root mod `optional` when every listed mod of that root is `complete`. The map editor keeps all mods mandatory, otherwise saving would drop substituted content.
-- Substitution applies to every mod in the table that is not active, complete or not. Substituted terrain tiles are redrawn with `CMapEditManager::drawTerrain`, which may also change neighbouring tiles to satisfy transitions.
+- Substitution applies to every mod in the table that is not active, complete or not. Substituted tiles and their neighbours only get new views (`CDrawTerrainOperation::updateTerrainViews`); terrain of other tiles never changes. The terrain brush was rejected: it repainted neighbouring tiles to satisfy transitions.
+- A terrain `fallback` must keep passability class (land, water, rock); otherwise the mod gets an error and the default replacement is used.
 - Unknown terrain codes now fail the load instead of producing `TerrainId::NONE`.
 - No lobby message yet for substituted mods.
