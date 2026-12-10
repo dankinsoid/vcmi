@@ -52,6 +52,8 @@ protected:
 			.hero(HERO_POS, HeroTypeID(0), PLAYER)
 			.monster(MONSTER_POS, CreatureID(0), 10);
 		startWithMap(std::move(builder));
+		// the rolled grail may lie on a tile a test turns into water or lava
+		gameState()->getMap().grailPos = int3(30, 30, 0);
 		server = std::make_unique<GameHandlerTestServer>(gameState(), PLAYER);
 		gameHandler = std::make_unique<CGameHandler>(*server, gameState());
 	}
@@ -122,7 +124,6 @@ TEST_F(TerrainChangeTest, changeTerrainAppliesTheChangeToTheGame)
 
 TEST_F(TerrainChangeTest, changeTerrainRejectsInvalidRequestsWithoutChanges)
 {
-	gameState()->getMap().grailPos = int3(30, 30, 0);
 	const int3 heroPos = findHeroByOwner(PLAYER)->visitablePos();
 	const auto before = surfaceOfLevel(0);
 
@@ -201,8 +202,6 @@ TEST_F(TerrainChangeTest, applyKeepsObjectsAndWindsAndUpdatesGuards)
 
 TEST_F(TerrainChangeTest, savedGameKeepsTheChangedSurface)
 {
-	// the rolled grail may lie on a tile the test turns into water or lava
-	gameState()->getMap().grailPos = int3(30, 30, 0);
 	gameHandler->changeTerrain(square(int3(14, 14, 0), 3), ETerrainId::WATER);
 	gameHandler->changeTerrain(square(int3(24, 10, 0), 2), ETerrainId::LAVA);
 	gameHandler->changeRoads({int3(10, 12, 0), int3(11, 12, 0), int3(12, 12, 0)}, RoadId::GRAVEL_ROAD);
