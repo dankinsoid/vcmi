@@ -29,3 +29,12 @@ A change touches a window (changed tiles plus a margin of 1-2 tiles). Compute, i
 - Water: no boat model; land and sea are separate regions.
 - Shapes unknown in advance (new obstacles, repaints with engine expansion) are committed, checked against the result and rolled back.
 - `Land:apply` checks a repaint including engine expansion before rivers and obstacles follow; an obstacle replacement is skipped when opening its tiles is forbidden.
+
+## Guards and routes
+
+Agreed 2026-12-10. A map is regions joined by edges: guards, teleporters, sea. Keeping only the shape of regions misses guards.
+
+- Guards: tiles a monster guards (engine `getGuardingCreatures`, exposed to Lua as `Game:getGuardingCreatures(x, y, z)`), garrisons, border gates and guards, quest guards. In the land partition they are walls; unguarded land tiles next to them are terminals. A new path around a guard then shows as a merge of the regions on its sides.
+- `surprises`: parameter `surprisesBypassGuards` (default false) decides whether a ford or pass may join regions a guard separates.
+- Routes: hero movement cost between every pair of towns joined by land (terrain and road costs from the game config, diagonal steps, teleporters, guards passable). Baseline is the original map, stored in a map variable; a town created later takes its creation day as baseline. A change is rejected when it moves a route further than `routeTolerancePercent` (default 30) from its baseline and further than before the change. In `surprises`, fords, passes and permanent blockages are exempt; the baseline stays the original.
+- Cost: one Dijkstra per town on the map snapshot, only for changes that passed the window check.
