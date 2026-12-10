@@ -29,6 +29,10 @@ Agreed 2026-12-10, replaces refilling for seasons (`research/seasonal-obstacle-t
 
 Engine: `MapObject:getTemplate()` (animation name, type, subtype) and `createObject(..., {template = name})`; the server checks the template belongs to the type and subtype and fits the terrain. With `template`, a tile blocked only by static obstacles counts as free: original maps overlap obstacles (70-77% of swaps on Twins hit a neighbour). Option `anyTerrain` (only with `template`) skips the terrain-allowance check, for spring winter pictures on grass. Twins go both ways: snow-origin tiles take summer twins on grass and get their original snow pictures back in winter. `replaceObstacles` stays for magic land and lair blight.
 
+## Other objects
+
+Found in play 2026-12-11: a mine kept its snow picture on summer grass. Mines and other objects with per-terrain pictures keep the picture they had, while seasons, blight and magic land repaint the ground under them. Recreating them would lose their state (owner, garrison, stock), so the engine changes the picture in place: `server:setObjectTemplate(object, name)` with a new client pack carrying the object id and the template. The server accepts only a template of the same type and subtype, with identical blocked and visitable tiles, allowing the anchor terrain. After any repaint the mod gives each such object in the area a picture fitting the new terrain and restores the original when the original terrain returns.
+
 ## Magic land
 
 Parameter, default off: the former land shifts, rare and slow, whole regions of one terrain; drift back to the original by whole regions. `originAnchor` applies only here.

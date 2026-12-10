@@ -26,4 +26,3 @@
 | Ship whole `TerrainTile` in the terrain pack | Carries object lists; apply could detach objects from tiles. Only surface fields are sent |
 | ERM-style single-tile set with an explicit view (`TR:T`) | Scripts would compute transitions themselves; without `expandSelection` borders render broken |
 | Skip tiles under objects instead of rejecting the terrain call | Leaves holes whose transitions were computed for the full set; the result differs from what the script asked |
-| Re-pick object pictures after a terrain change | Needs a new appearance pack for a cosmetic gain |
