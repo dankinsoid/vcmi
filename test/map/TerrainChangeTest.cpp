@@ -201,6 +201,8 @@ TEST_F(TerrainChangeTest, applyKeepsObjectsAndWindsAndUpdatesGuards)
 
 TEST_F(TerrainChangeTest, savedGameKeepsTheChangedSurface)
 {
+	// the rolled grail may lie on a tile the test turns into water or lava
+	gameState()->getMap().grailPos = int3(30, 30, 0);
 	gameHandler->changeTerrain(square(int3(14, 14, 0), 3), ETerrainId::WATER);
 	gameHandler->changeTerrain(square(int3(24, 10, 0), 2), ETerrainId::LAVA);
 	gameHandler->changeRoads({int3(10, 12, 0), int3(11, 12, 0), int3(12, 12, 0)}, RoadId::GRAVEL_ROAD);
