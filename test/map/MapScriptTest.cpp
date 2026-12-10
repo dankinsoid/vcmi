@@ -2250,6 +2250,22 @@ TEST_F(MapScriptWriteTest, anyTerrainPlacesAWinterPictureOnGrass)
 	EXPECT_NE(variable("anyTerrainError").String().find("anyTerrain needs a template"), std::string::npos);
 }
 
+TEST_F(MapScriptWriteTest, anyTerrainPlacesATypeThatHasNoPictureForTheTerrain)
+{
+	startGame(MapScriptTest::baseMap(EMapFormat::SOD, WRITE_MAP_SCRIPT));
+	const auto & handler = LIBRARY->objtypeh->getHandlerFor(Obj::FROZEN_LAKE, 0);
+	ASSERT_TRUE(handler.getTemplates(ETerrainId::GRASS).empty()) << "frozen lakes grow on snow only";
+	const std::string animation = handler.getTemplates().front()->animationFile.getName();
+
+	EXPECT_THROW(gameHandler->createObject(int3(10, 10, 0), Obj::FROZEN_LAKE, 0, animation, false), std::runtime_error);
+
+	const auto * lake = gameHandler->createObject(int3(10, 10, 0), Obj::FROZEN_LAKE, 0, animation, true);
+	ASSERT_NE(lake, nullptr);
+	EXPECT_EQ(lake->appearance->animationFile.getName(), animation);
+	EXPECT_EQ(gameState()->getMap().getTile(int3(10, 10, 0)).getTerrainID(), ETerrainId::GRASS);
+	EXPECT_TRUE(gameState()->getMap().getTile(int3(10, 10, 0)).blocked());
+}
+
 TEST_F(MapScriptWriteTest, revealsAnAreaToAPlayerInTheGame)
 {
 	auto builder = MapScriptTest::baseMap(EMapFormat::SOD, WRITE_MAP_SCRIPT);

@@ -4720,7 +4720,7 @@ std::shared_ptr<CGObjectInstance> CGameHandler::createNewObject(const int3 & vis
 	assert(o->ID == objectID);
 	gs->getMap().generateUniqueInstanceName(o.get());
 
-	assert(!handler.getTemplates(terrainType).empty());
+	assert(appearance || !handler.getTemplates(terrainType).empty());
 	if (handler.getTemplates().empty())
 		throw std::runtime_error("Attempt to create object (" + std::to_string(objectID) + ", " + std::to_string(subID.getNum()) + ") with no templates!");
 
