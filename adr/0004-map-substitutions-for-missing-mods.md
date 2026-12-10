@@ -40,4 +40,6 @@ Deviations from the decision above, found while implementing terrain, road and r
 - Substitution applies to every mod in the table that is not active, complete or not. Substituted tiles and their neighbours only get new views (`CDrawTerrainOperation::updateTerrainViews`); terrain of other tiles never changes. The terrain brush was rejected: it repainted neighbouring tiles to satisfy transitions.
 - A terrain `fallback` must keep passability class (land, water, rock); otherwise the mod gets an error and the default replacement is used.
 - Unknown terrain codes now fail the load instead of producing `TerrainId::NONE`.
-- No lobby message yet for substituted mods.
+- The lobby list shows mod problems only for incompatible entries, so substituted mods are reported when the host starts a new game from a map: a yes/no dialog lists them (`ScenarioMetadata::getSubstitutedMods`). Other clients in a multiplayer lobby do not see it.
+- An unknown replacement, or two inactive mods replacing one short identifier differently, fails the load with mod, code and replacement in the message.
+- Every entity `getJsonKey` is scoped; bare references in map JSON are object type/subtype (checked by handler scope) and numeric building IDs, which belong to a town of the same mod.
