@@ -17,3 +17,4 @@ One line per section. Headings are citation anchors; never rename or renumber th
 - `towns.md` - runtime town creation: `createTown`, init steps shared with `initTowns`, ownership through the capture path
 - `terrain.md` - runtime terrain, roads, rivers and obstacles: `SetTerrainTiles` pack, rejections, client and AI invalidation, obstacle check
 - `passability.md` - reachability-preserving and surprise modes, local topology check
+- `seasons.md` - season cycle per tile from the original map, season table, `replaceObstacles`, magic land mode
