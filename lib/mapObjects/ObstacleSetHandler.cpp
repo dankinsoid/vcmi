@@ -182,7 +182,7 @@ std::vector<std::shared_ptr<const ObjectTemplate>> ObstacleSet::getObstacles() c
 	return obstacles;
 }
 
-ObstacleSet::EObstacleType ObstacleSetHandler::convertObstacleClass(MapObjectID id)
+ObstacleSet::EObstacleType ObstacleSetHandler::convertObstacleClass(MapObjectID id) const
 {
 	switch (id)
 	{

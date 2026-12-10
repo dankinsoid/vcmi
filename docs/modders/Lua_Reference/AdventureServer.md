@@ -294,6 +294,15 @@ Repaints tiles with another terrain and shows the change to every player at once
 
 - returns `integer` — Number of tiles whose surface changed, including the neighbours.
 
+### replaceObstacles
+
+Replaces the obstacles that lie entirely inside the area, such as trees, mountains and lakes, with others that fit the terrain, and shows the change to every player at once. The tiles they blocked stay blocked and no other tile becomes blocked, so paths do not change; gaps are filled with one-tile obstacles. An obstacle whose tiles no obstacle of the filter fits on its terrain stays, and its tiles are listed in the result. Obstacles reaching outside the area, and obstacles of other types than filter.types, are not touched. Errors, changing nothing, when a tile is outside the map or a type or set is unknown.
+
+- param `tiles`: `integer[][]` — Area, each tile a table {x, y, z}; at most 4096.
+- param `filter`: [`ObstacleFilter?`](ObstacleFilter.md) — Obstacle types and sets to put in; nil for any obstacle that fits.
+
+- returns [`ObstacleReplacement`](ObstacleReplacement.md) — Counts of removed and placed obstacles and the tiles of obstacles left in place.
+
 ### setRoad
 
 Lays or removes a road and shows the change to every player at once. Neighbouring roads change their picture to connect. Errors, changing nothing, when a tile is outside the map, or when a road is laid on water or rock.

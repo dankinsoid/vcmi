@@ -11,6 +11,7 @@
 #pragma once
 
 #include "../rmg/RmgObject.h"
+#include "../callback/ObstacleReplacement.h"
 #include "CMapEditManager.h"
 
 #include <cstddef>
@@ -21,6 +22,7 @@ class CGObjectInstance;
 class ObjectTemplate;
 class IGameInfoCallback;
 class ObstacleSetFilter;
+class CMap;
 
 class DLL_LINKAGE ObstacleProxy
 {
@@ -31,6 +33,8 @@ public:
 
 	void collectPossibleObstacles(TerrainId terrain);
 	bool prepareBiome(const ObstacleSetFilter & filter, vstd::RNG & rand);
+	/// Restricts the obstacles to the templates of these sets
+	void useObstacleSets(const std::vector<std::shared_ptr<ObstacleSet>> & obstacleSets);
 
 	void addBlockedTile(const int3 & tile);
 
@@ -85,4 +89,30 @@ public:
 
 private:
 	CMap* map;
+};
+
+struct DLL_LINKAGE ObstacleReplacementPlan
+{
+	std::vector<ObjectInstanceID> removed;
+	std::vector<std::shared_ptr<CGObjectInstance>> placed; ///< not yet in the map
+	std::vector<int3> kept; ///< tiles of obstacles that stay because their tiles can not be refilled
+};
+
+/// Replaces static obstacles lying entirely inside the area so that exactly the same tiles stay blocked
+class DLL_LINKAGE ObstacleReplacementPlacer final : public ObstacleProxy
+{
+public:
+	ObstacleReplacementPlacer(const CMap & map, const rmg::Area & area);
+
+	bool isInTheMap(const int3 & tile) override;
+	bool isProhibited(const rmg::Area & objArea) const override;
+
+	/// Tiles that no obstacle covers after createObstacles
+	std::vector<int3> unfilledTiles() const;
+
+	/// Reads the map only; the caller removes and adds the objects. Takes randomness from \p rand
+	static ObstacleReplacementPlan plan(const CMap & map, IGameInfoCallback * cb, const std::vector<int3> & tiles, const ObstacleReplacementFilter & filter, vstd::RNG & rand);
+
+private:
+	const CMap & map;
 };

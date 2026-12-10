@@ -30,6 +30,8 @@
 #include "../../lib/mapObjects/army/CStackInstance.h"
 #include "../../lib/mapObjects/CRewardableObject.h"
 #include "../../lib/mapObjects/ObjectTemplate.h"
+#include "../../lib/mapObjects/ObstacleSetHandler.h"
+#include "../../lib/modding/IdentifierStorage.h"
 #include "../../lib/mapObjectConstructors/AObjectTypeHandler.h"
 #include "../../lib/mapObjectConstructors/CObjectClassesHandler.h"
 #include "../../lib/networkPacks/PacksForClient.h"
@@ -1497,6 +1499,40 @@ function Map:paintSurface(game, server, object, hero)
 	})
 end
 
+local function area(x0, y0, x1, y1)
+	local tiles = {}
+	for x = x0, x1 do
+		for y = y0, y1 do
+			tiles[#tiles + 1] = {x, y, 0}
+		end
+	end
+	return tiles
+end
+
+function Map:replaceTrees(game, server, object, hero)
+	server:setMapVariable("replaced", server:replaceObstacles(area(8, 8, 20, 20), {types = {"tree"}}))
+end
+
+function Map:replaceAutumnTrees(game, server, object, hero)
+	server:setMapVariable("replaced", server:replaceObstacles(area(8, 8, 20, 20), {sets = {"autumnOakTrees"}}))
+end
+
+function Map:replaceSwampTrees(game, server, object, hero)
+	server:setMapVariable("replaced", server:replaceObstacles(area(8, 8, 20, 20), {sets = {"swampTrees"}}))
+end
+
+function Map:replaceAny(game, server, object, hero)
+	server:setMapVariable("replaced", server:replaceObstacles(area(8, 8, 20, 20)))
+end
+
+function Map:replaceErrors(game, server, object, hero)
+	server:setMapVariable("obstacleErrors", {
+		try(server, "replaceObstacles", {{40, 0, 0}}),
+		try(server, "replaceObstacles", {{1, 1, 0}}, {types = {"bush"}}),
+		try(server, "replaceObstacles", {{1, 1, 0}}, {sets = {"noSuchSet"}}),
+	})
+end
+
 function Map:reveal(game, server, object, hero)
 	local player = hero:getOwner()
 	server:revealArea(player, 30, 30, 0, 2)
@@ -1875,6 +1911,181 @@ TEST_F(MapScriptWriteTest, setsTerrainRoadsAndRivers)
 	ASSERT_EQ(errors.size(), expected.size()) << "the handler must run to the end";
 	for(size_t i = 0; i < expected.size(); ++i)
 		EXPECT_NE(errors.at(i).String().find(expected.at(i)), std::string::npos) << "call " << i << ": " << errors.at(i).String();
+}
+
+class MapScriptObstacleTest : public MapScriptWriteTest
+{
+protected:
+	/// Trees, a rock and a mountain inside 8..20 x 8..20, and a mountain that reaches out of it
+	void startWithObstacles()
+	{
+		auto builder = MapScriptTest::baseMap(EMapFormat::SOD, WRITE_MAP_SCRIPT);
+		builder.pandora({30, 30, 0});
+		startGame(std::move(builder));
+
+		for(const int3 & anchor : {int3(10, 10, 0), int3(13, 10, 0), int3(16, 10, 0), int3(10, 14, 0), int3(14, 14, 0), int3(17, 13, 0)})
+			trees.push_back(gameHandler->createObject(anchor, anchor.x % 2 ? Obj::PINE_TREES : Obj::OAK_TREES, 0)->id);
+		rock = gameHandler->createObject(int3(12, 18, 0), Obj::ROCK, 0)->id;
+		inner = gameHandler->createObject(int3(19, 19, 0), Obj::MOUNTAIN, 0)->id;
+		partial = gameHandler->createObject(int3(21, 12, 0), Obj::MOUNTAIN, 0)->id;
+
+		bool inside = false;
+		bool outside = false;
+		for(const auto & tile : gameState()->getMap().getObject(partial)->getBlockedPos())
+			(isInArea(tile) ? inside : outside) = true;
+		ASSERT_TRUE(inside && outside) << "the mountain must lie partly in the area";
+		for(const auto & tile : gameState()->getMap().getObject(inner)->getBlockedPos())
+			ASSERT_TRUE(isInArea(tile)) << "the mountain must lie in the area";
+	}
+
+	static bool isInArea(const int3 & tile) { return tile.x >= 8 && tile.x <= 20 && tile.y >= 8 && tile.y <= 20; }
+
+	std::set<int3> blockedTiles() const
+	{
+		std::set<int3> result;
+		const CMap & map = gameState()->getMap();
+		for(int x = 0; x < map.width; ++x)
+			for(int y = 0; y < map.height; ++y)
+				if(map.getTile(int3(x, y, 0)).blocked())
+					result.insert(int3(x, y, 0));
+		return result;
+	}
+
+	bool exists(ObjectInstanceID id) const { return gameState()->getMap().getObject(id) != nullptr; }
+
+	std::set<std::string> objectNames() const
+	{
+		std::set<std::string> result;
+		for(const auto * object : gameState()->getMap().getObjects())
+			if(object)
+				result.insert(object->instanceName);
+		return result;
+	}
+
+	std::vector<const CGObjectInstance *> newObstacles(const std::set<std::string> & namesBefore) const
+	{
+		std::vector<const CGObjectInstance *> result;
+		for(const auto * object : gameState()->getMap().getObjects())
+			if(object && !namesBefore.count(object->instanceName))
+				result.push_back(object);
+		return result;
+	}
+
+	std::vector<ObjectInstanceID> trees;
+	ObjectInstanceID rock;
+	ObjectInstanceID inner;
+	ObjectInstanceID partial;
+};
+
+TEST_F(MapScriptObstacleTest, replacementKeepsTheBlockedTilesAndTheFilteredObstacleTypes)
+{
+	startWithObstacles();
+	const auto blockedBefore = blockedTiles();
+	const auto namesBefore = objectNames();
+
+	run("replaceTrees", findFirst<CGPandoraBox>());
+
+	EXPECT_EQ(blockedTiles(), blockedBefore) << "no tile may open or close";
+	const auto & replaced = variable("replaced");
+	EXPECT_EQ(replaced["removed"].Integer(), static_cast<int>(trees.size()));
+	EXPECT_GT(replaced["placed"].Integer(), 0);
+	EXPECT_TRUE(replaced["kept"].Vector().empty());
+	for(const auto & id : trees)
+		EXPECT_FALSE(exists(id)) << id.getNum();
+	EXPECT_TRUE(exists(rock)) << "only trees are replaced";
+	EXPECT_TRUE(exists(inner));
+	EXPECT_TRUE(exists(partial));
+
+	const auto placed = newObstacles(namesBefore);
+	EXPECT_EQ(placed.size(), static_cast<size_t>(replaced["placed"].Integer()));
+	for(const auto * obstacle : placed)
+	{
+		EXPECT_EQ(LIBRARY->biomeHandler->convertObstacleClass(obstacle->ID), ObstacleSet::TREES) << obstacle->instanceName;
+		for(const auto & tile : obstacle->getBlockedPos())
+			EXPECT_TRUE(isInArea(tile)) << tile.toString();
+	}
+}
+
+TEST_F(MapScriptObstacleTest, replacementWithoutFilterTouchesOnlyObstaclesInsideTheArea)
+{
+	startWithObstacles();
+	const auto blockedBefore = blockedTiles();
+	const auto partialTiles = gameState()->getMap().getObject(partial)->getBlockedPos();
+
+	run("replaceAny", findFirst<CGPandoraBox>());
+
+	EXPECT_EQ(blockedTiles(), blockedBefore);
+	const auto & replaced = variable("replaced");
+	EXPECT_EQ(replaced["removed"].Integer(), static_cast<int>(trees.size() + 2));
+	EXPECT_FALSE(exists(rock));
+	EXPECT_FALSE(exists(inner));
+	ASSERT_TRUE(exists(partial)) << "an obstacle that reaches outside the area stays";
+	EXPECT_EQ(gameState()->getMap().getObject(partial)->getBlockedPos(), partialTiles);
+}
+
+TEST_F(MapScriptObstacleTest, replacementTakesTheObstaclesOfTheNamedSet)
+{
+	startWithObstacles();
+	const auto blockedBefore = blockedTiles();
+	const auto namesBefore = objectNames();
+
+	run("replaceAutumnTrees", findFirst<CGPandoraBox>());
+
+	EXPECT_EQ(blockedTiles(), blockedBefore);
+	const auto & replaced = variable("replaced");
+	EXPECT_EQ(replaced["removed"].Integer(), static_cast<int>(trees.size()));
+	EXPECT_TRUE(exists(rock));
+
+	const auto setID = LIBRARY->identifiers()->getIdentifier(ModScope::scopeGame(), "biome", "autumnOakTrees", true);
+	ASSERT_TRUE(setID.has_value());
+	std::set<std::string> autumnPictures;
+	for(const auto & set : LIBRARY->biomeHandler->getObstacles(ObstacleSetFilter(ObstacleSet::TREES, ETerrainId::GRASS, EMapLevel::ANY, FactionID::ANY, EAlignment::ANY)))
+		if(set->id == *setID)
+			for(const auto & temp : set->getObstacles())
+				autumnPictures.insert(temp->animationFile.getName());
+	ASSERT_FALSE(autumnPictures.empty());
+
+	const auto placed = newObstacles(namesBefore);
+	EXPECT_FALSE(placed.empty());
+	for(const auto * obstacle : placed)
+		EXPECT_TRUE(autumnPictures.count(obstacle->appearance->animationFile.getName())) << obstacle->appearance->animationFile.getName();
+}
+
+TEST_F(MapScriptObstacleTest, obstaclesThatNoSetFitsStayInPlace)
+{
+	startWithObstacles();
+	const auto blockedBefore = blockedTiles();
+	const size_t objectsBefore = gameState()->getMap().getObjects().size();
+
+	run("replaceSwampTrees", findFirst<CGPandoraBox>());
+
+	EXPECT_EQ(blockedTiles(), blockedBefore);
+	const auto & replaced = variable("replaced");
+	EXPECT_EQ(replaced["removed"].Integer(), 0) << "swamp trees do not grow on grass";
+	EXPECT_EQ(replaced["placed"].Integer(), 0);
+	EXPECT_EQ(gameState()->getMap().getObjects().size(), objectsBefore);
+	for(const auto & id : trees)
+		EXPECT_TRUE(exists(id));
+
+	std::set<int3> kept;
+	for(const auto & tile : replaced["kept"].Vector())
+		kept.insert(int3(tile.Vector().at(0).Integer(), tile.Vector().at(1).Integer(), tile.Vector().at(2).Integer()));
+	for(const auto & id : trees)
+		for(const auto & tile : gameState()->getMap().getObject(id)->getBlockedPos())
+			EXPECT_TRUE(kept.count(tile)) << tile.toString();
+}
+
+TEST_F(MapScriptObstacleTest, replacementRejectsInvalidRequests)
+{
+	startWithObstacles();
+
+	run("replaceErrors", findFirst<CGPandoraBox>());
+
+	const auto & errors = variable("obstacleErrors").Vector();
+	const std::vector<std::string> expected = {"is outside the map", "unknown obstacle type 'bush'", "unknown obstacle set 'noSuchSet'"};
+	ASSERT_EQ(errors.size(), expected.size());
+	for(size_t i = 0; i < expected.size(); ++i)
+		EXPECT_NE(errors.at(i).String().find(expected.at(i)), std::string::npos) << errors.at(i).String();
 }
 
 TEST_F(MapScriptWriteTest, revealsAnAreaToAPlayerInTheGame)

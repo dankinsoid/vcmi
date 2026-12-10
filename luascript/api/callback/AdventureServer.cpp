@@ -16,6 +16,7 @@
 #include "../../LuaStack.h"
 
 #include "../LuaComponent.h"
+#include "../LuaObstacleReplacement.h"
 #include "../LuaPlayerOptions.h"
 #include "../LuaTownOptions.h"
 #include "../../../lib/GameLibrary.h"
@@ -348,6 +349,18 @@ void AdventureServerProxy::registerMethods(MethodRegistrar & R)
 		"around, so more tiles than requested may change. Tiles that become water or rock lose their road and river. "
 		"Errors, changing nothing, when a tile is outside the map, or when a changed tile would turn between land, "
 		"water and rock under an object, or put the grail on water or rock. Land to land changes under objects are allowed.");
+	R.function<&AdventureServerProxy::replaceObstacles>("replaceObstacles",
+		{
+			{"tiles",  "Area, each tile a table {x, y, z}; at most 4096."},
+			{"filter", "Obstacle types and sets to put in; nil for any obstacle that fits."}
+		},
+		{"Counts of removed and placed obstacles and the tiles of obstacles left in place."},
+		"Replaces the obstacles that lie entirely inside the area, such as trees, mountains and lakes, with others "
+		"that fit the terrain, and shows the change to every player at once. The tiles they blocked stay blocked and "
+		"no other tile becomes blocked, so paths do not change; gaps are filled with one-tile obstacles. "
+		"An obstacle whose tiles no obstacle of the filter fits on its terrain stays, and its tiles are listed in the "
+		"result. Obstacles reaching outside the area, and obstacles of other types than filter.types, are not touched. "
+		"Errors, changing nothing, when a tile is outside the map or a type or set is unknown.");
 	R.function<&AdventureServerProxy::setRoad>("setRoad",
 		{
 			{"tiles", "Tiles to change, each a table {x, y, z}; at most 4096."},
@@ -841,6 +854,40 @@ void AdventureServerProxy::revealArea(IGameEventCallback & object, PlayerColor p
 int AdventureServerProxy::setTerrain(IGameEventCallback & object, const std::vector<int3> & tiles, const std::string & terrain)
 {
 	return object.changeTerrain(tiles, resolveSurfaceType<TerrainId>("setTerrain", "terrain", terrain));
+}
+
+LuaObstacleReplacement AdventureServerProxy::replaceObstacles(IGameEventCallback & object, const std::vector<int3> & tiles, const std::optional<LuaObstacleFilter> & filter)
+{
+	ObstacleReplacementFilter request;
+	if(filter && filter->types)
+	{
+		for(const auto & name : *filter->types)
+		{
+			static const std::set<std::string> known = {"mountain", "tree", "lake", "crater", "rock", "plant", "structure", "animal", "other"};
+			if(!known.count(name))
+				throw std::runtime_error("replaceObstacles: unknown obstacle type '" + name + "'");
+			request.types.push_back(ObstacleSet::typeFromString(name));
+		}
+	}
+	if(filter && filter->sets)
+	{
+		for(const auto & name : *filter->sets)
+		{
+			const auto id = LIBRARY->identifiers()->getIdentifier(ModScope::scopeGame(), "biome", name, true);
+			if(!id)
+				throw std::runtime_error("replaceObstacles: unknown obstacle set '" + name + "'");
+			request.sets.push_back(*id);
+		}
+	}
+
+	const auto result = object.replaceObstacles(tiles, request);
+
+	LuaObstacleReplacement reply;
+	reply.removed = result.removed;
+	reply.placed = result.placed;
+	for(const auto & tile : result.kept)
+		reply.kept.push_back({tile.x, tile.y, tile.z});
+	return reply;
 }
 
 int AdventureServerProxy::setRoad(IGameEventCallback & object, const std::vector<int3> & tiles, const std::optional<std::string> & road)

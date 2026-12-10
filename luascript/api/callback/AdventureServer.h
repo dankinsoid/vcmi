@@ -34,6 +34,8 @@ struct LuaMetaString;
 struct LuaComponent;
 struct LuaTownOptions;
 struct LuaPlayerOptions;
+struct LuaObstacleFilter;
+struct LuaObstacleReplacement;
 
 class AdventureServerProxy : public RawPointerWrapper<IGameEventCallback, AdventureServerProxy>
 {
@@ -85,6 +87,7 @@ public:
 	static const CGTownInstance * createTown(IGameEventCallback & object, const std::string & faction, int32_t x, int32_t y, int32_t z, const std::optional<LuaTownOptions> & options);
 	static const CGHeroInstance * addPlayer(IGameEventCallback & object, PlayerColor player, const LuaPlayerOptions & options);
 	static void resetObject(IGameEventCallback & object, const CGObjectInstance & target);
+	static LuaObstacleReplacement replaceObstacles(IGameEventCallback & object, const std::vector<int3> & tiles, const std::optional<LuaObstacleFilter> & filter);
 	static int setTerrain(IGameEventCallback & object, const std::vector<int3> & tiles, const std::string & terrain);
 	static int setRoad(IGameEventCallback & object, const std::vector<int3> & tiles, const std::optional<std::string> & road);
 	static int setRiver(IGameEventCallback & object, const std::vector<int3> & tiles, const std::optional<std::string> & river);

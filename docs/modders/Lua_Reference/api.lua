@@ -245,6 +245,12 @@ function AdventureServer:resetObject(target) end
 ---@return integer # Number of tiles whose surface changed, including the neighbours.
 function AdventureServer:setTerrain(tiles, terrain) end
 
+---Replaces the obstacles that lie entirely inside the area, such as trees, mountains and lakes, with others that fit the terrain, and shows the change to every player at once. The tiles they blocked stay blocked and no other tile becomes blocked, so paths do not change; gaps are filled with one-tile obstacles. An obstacle whose tiles no obstacle of the filter fits on its terrain stays, and its tiles are listed in the result. Obstacles reaching outside the area, and obstacles of other types than filter.types, are not touched. Errors, changing nothing, when a tile is outside the map or a type or set is unknown.
+---@param tiles integer[][] # Area, each tile a table {x, y, z}; at most 4096.
+---@param filter ObstacleFilter? # Obstacle types and sets to put in; nil for any obstacle that fits.
+---@return ObstacleReplacement # Counts of removed and placed obstacles and the tiles of obstacles left in place.
+function AdventureServer:replaceObstacles(tiles, filter) end
+
 ---Lays or removes a road and shows the change to every player at once. Neighbouring roads change their picture to connect. Errors, changing nothing, when a tile is outside the map, or when a road is laid on water or rock.
 ---@param tiles integer[][] # Tiles to change, each a table {x, y, z}; at most 4096.
 ---@param road string? # Road, as returned by Tile:getRoad, e.g. 'core:dirtRoad'; nil removes the road.
@@ -1888,6 +1894,19 @@ function Obstacle:getPosition() end
 ---Returns the Spell that created this obstacle, or nil for non-spell obstacles.
 ---@return Spell
 function Obstacle:getSpell() end
+
+---Selects the obstacles that AdventureServer:replaceObstacles puts in.
+---@class ObstacleFilter
+---@field types string[]? # Obstacle types: 'mountain', 'tree', 'lake', 'crater', 'rock', 'plant', 'structure', 'animal', 'other'. Only obstacles of these types are replaced. Default: the types of 'sets', or every type.
+---@field sets string[]? # Obstacle sets, by the keys of the biomes in config/biomes.json or of mods, e.g. 'autumnOakTrees'; the mod scope may be omitted. Default: every set of the types.
+local ObstacleFilter = {}
+
+---Result of AdventureServer:replaceObstacles.
+---@class ObstacleReplacement
+---@field removed integer # Number of obstacles removed.
+---@field placed integer # Number of obstacles placed.
+---@field kept integer[][] # Tiles {x, y, z} of the old obstacles that stay, because no obstacle of the filter fits their tiles.
+local ObstacleReplacement = {}
 
 ---Settings of an AI player brought into the game by AdventureServer:addPlayer.
 ---@class PlayerOptions

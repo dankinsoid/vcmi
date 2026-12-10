@@ -17,6 +17,8 @@
 #include "../mapObjects/ObjectTemplate.h"
 #include "../mapObjects/ObstacleSetHandler.h"
 #include "../GameLibrary.h"
+#include "TerrainTile.h"
+#include "../callback/IGameInfoCallback.h"
 
 #include <algorithm>
 #include <vstd/RNG.h>
@@ -336,22 +338,28 @@ bool ObstacleProxy::prepareBiome(const ObstacleSetFilter & filter, vstd::RNG & r
 
 	if (selectedSets >= MINIMUM_SETS || (terrain == TerrainId::WATER && selectedSets > 0))
 	{
-		obstaclesBySize.clear();
-		for (const auto & os : obstacleSets)
-		{
-			for (const auto & temp : os->getObstacles())
-			{
-				if (temp->getBlockMapOffset().isValid())
-					obstaclesBySize[temp->getBlockedOffsets().size()].push_back(temp);
-			}
-		}
-
-		sortObstacles();
-		clearRecentObstacleQueue();
+		useObstacleSets(obstacleSets);
 		return true;
 	}
 
 	return false; // Proceed with old method
+}
+
+void ObstacleProxy::useObstacleSets(const std::vector<std::shared_ptr<ObstacleSet>> & obstacleSets)
+{
+	obstaclesBySize.clear();
+	possibleObstacles.clear();
+	for (const auto & os : obstacleSets)
+	{
+		for (const auto & temp : os->getObstacles())
+		{
+			if (temp->getBlockMapOffset().isValid())
+				obstaclesBySize[temp->getBlockedOffsets().size()].push_back(temp);
+		}
+	}
+
+	sortObstacles();
+	clearRecentObstacleQueue();
 }
 
 void ObstacleProxy::addBlockedTile(const int3& tile)
@@ -552,4 +560,134 @@ std::set<std::shared_ptr<CGObjectInstance>> EditorObstaclePlacer::placeObstacles
 	auto obstacles = createObstacles(rand, map->cb);
 	finalInsertion(map->getEditManager(), obstacles);
 	return obstacles;
+}
+
+ObstacleReplacementPlacer::ObstacleReplacementPlacer(const CMap & map, const rmg::Area & area):
+	map(map)
+{
+	setBlockedArea(area);
+	// a size bucket skipped as recently used would leave one-tile gaps unfilled
+	recentObstacleQueueMaxSize = 0;
+}
+
+bool ObstacleReplacementPlacer::isInTheMap(const int3 & tile)
+{
+	return map.isInTheMap(tile);
+}
+
+bool ObstacleReplacementPlacer::isProhibited(const rmg::Area & objArea) const
+{
+	return !blockedArea.contains(objArea);
+}
+
+std::vector<int3> ObstacleReplacementPlacer::unfilledTiles() const
+{
+	return blockedArea.getTilesVector();
+}
+
+ObstacleReplacementPlan ObstacleReplacementPlacer::plan(const CMap & map, IGameInfoCallback * cb, const std::vector<int3> & tiles, const ObstacleReplacementFilter & filter, vstd::RNG & rand)
+{
+	const std::set<int3> area(tiles.begin(), tiles.end());
+	const bool restricted = !filter.types.empty() || !filter.sets.empty();
+
+	std::vector<ObstacleSet::EObstacleType> allTypes;
+	for (int type = ObstacleSet::MOUNTAINS; type <= ObstacleSet::OTHER; ++type)
+		allTypes.push_back(static_cast<ObstacleSet::EObstacleType>(type));
+
+	auto selectSets = [&](TerrainId terrain, EMapLevel level)
+	{
+		auto sets = LIBRARY->biomeHandler->getObstacles(ObstacleSetFilter(filter.types.empty() ? allTypes : filter.types, terrain, level, FactionID::ANY, EAlignment::ANY));
+		if (!filter.sets.empty())
+			vstd::erase_if(sets, [&](const auto & set) { return !vstd::contains(filter.sets, set->id); });
+		return sets;
+	};
+
+	std::set<ObstacleSet::EObstacleType> replacedTypes(filter.types.begin(), filter.types.end());
+	if (replacedTypes.empty())
+		for (const auto & set : selectSets(TerrainId::ANY_TERRAIN, EMapLevel::ANY))
+			replacedTypes.insert(set->getType());
+
+	std::set<ObjectInstanceID> selected;
+	for (const auto & tile : area)
+	{
+		for (const auto & id : map.getTile(tile).blockingObjects)
+		{
+			const auto * obj = map.getObject(id);
+			if (!obj || !obj->getObjectHandler().isStaticObject())
+				continue;
+			if (restricted && !replacedTypes.count(LIBRARY->biomeHandler->convertObstacleClass(obj->ID)))
+				continue;
+
+			const auto blocked = obj->getBlockedPos();
+			if (std::ranges::all_of(blocked, [&](const int3 & t) { return area.count(t) > 0; }))
+				selected.insert(id);
+		}
+	}
+
+	ObstacleReplacementPlan result;
+	std::vector<ObjectInstanceID> kept;
+	while (true)
+	{
+		std::set<int3> refill;
+		for (const auto & id : selected)
+		{
+			const auto blocked = map.getObject(id)->getBlockedPos();
+			refill.insert(blocked.begin(), blocked.end());
+		}
+		// a tile that another object still blocks stays blocked without a new obstacle
+		std::erase_if(refill, [&](const int3 & t)
+		{
+			return std::ranges::any_of(map.getTile(t).blockingObjects, [&](const ObjectInstanceID & id) { return !selected.count(id); });
+		});
+
+		std::map<std::pair<TerrainId, int>, rmg::Tileset> groups;
+		for (const auto & tile : refill)
+			groups[{map.getTile(tile).getTerrainID(), tile.z}].insert(tile);
+
+		result.placed.clear();
+		std::set<int3> unfilled;
+		for (const auto & [key, groupTiles] : groups)
+		{
+			rmg::Area groupArea;
+			groupArea.assign(groupTiles);
+			ObstacleReplacementPlacer placer(map, groupArea);
+			if (restricted)
+				placer.useObstacleSets(selectSets(key.first, static_cast<EMapLevel>(key.second)));
+			else
+				placer.collectPossibleObstacles(key.first);
+
+			const auto placed = placer.createObstacles(rand, cb);
+			result.placed.insert(result.placed.end(), placed.begin(), placed.end());
+			for (const auto & tile : placer.unfilledTiles())
+				unfilled.insert(tile);
+		}
+
+		if (unfilled.empty())
+			break;
+
+		// each pass keeps at least one obstacle, so the loop ends
+		for (auto it = selected.begin(); it != selected.end();)
+		{
+			const auto blocked = map.getObject(*it)->getBlockedPos();
+			if (std::ranges::any_of(blocked, [&](const int3 & t) { return unfilled.count(t) > 0; }))
+			{
+				kept.push_back(*it);
+				it = selected.erase(it);
+			}
+			else
+				++it;
+		}
+	}
+
+	std::ranges::sort(result.placed, [](const auto & a, const auto & b) { return a->anchorPos() < b->anchorPos(); });
+	result.removed.assign(selected.begin(), selected.end());
+
+	std::set<int3> keptTiles;
+	for (const auto & id : kept)
+	{
+		const auto blocked = map.getObject(id)->getBlockedPos();
+		keptTiles.insert(blocked.begin(), blocked.end());
+	}
+	result.kept.assign(keptTiles.begin(), keptTiles.end());
+	return result;
 }

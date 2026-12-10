@@ -90,6 +90,7 @@ public:
 	const CGHeroInstance * addPlayer(PlayerColor, const NewPlayerOptions &) override { return nullptr; }
 	void resetRewardableObject(ObjectInstanceID) override {}
 	void razeBuildings(ObjectInstanceID, const std::set<BuildingID> &) override {}
+	ObstacleReplacementResult replaceObstacles(const std::vector<int3> &, const ObstacleReplacementFilter &) override { return {}; }
 	int changeTerrain(const std::vector<int3> &, TerrainId) override { return 0; }
 	int changeRoads(const std::vector<int3> &, RoadId) override { return 0; }
 	int changeRivers(const std::vector<int3> &, RiverId) override { return 0; }

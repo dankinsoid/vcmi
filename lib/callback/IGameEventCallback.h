@@ -11,6 +11,7 @@
 
 #include "../GameConstants.h"
 #include "../networkPacks/ObjProperty.h"
+#include "ObstacleReplacement.h"
 
 #include <vcmi/scripting/ApiTags.h>
 
@@ -97,6 +98,10 @@ public:
 	virtual void resetRewardableObject(ObjectInstanceID object) = 0;
 	/// Removes built buildings from a town, without counting them as the town's daily demolition
 	virtual void razeBuildings(ObjectInstanceID town, const std::set<BuildingID> & buildings) = 0;
+	/// Replaces the static obstacles lying entirely inside the area with obstacles of the filter's sets, so that exactly
+	/// the same tiles stay blocked. Obstacles whose tiles can not be refilled stay. Throws std::runtime_error and changes
+	/// nothing if a tile is outside the map or more than 4096 tiles are given
+	virtual ObstacleReplacementResult replaceObstacles(const std::vector<int3> & tiles, const ObstacleReplacementFilter & filter) = 0;
 	/// Repaint tiles, adjusting neighbours as the map editor does, and return the number of changed tiles. Throw
 	/// std::runtime_error and change nothing if a changed tile would move an object between land, water and rock
 	virtual int changeTerrain(const std::vector<int3> & tiles, TerrainId terrain) = 0;

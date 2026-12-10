@@ -25,6 +25,7 @@
 
 #include "Enums.h"
 #include "LuaComponent.h"
+#include "LuaObstacleReplacement.h"
 #include "LuaPlayerOptions.h"
 #include "LuaTownOptions.h"
 #include "LuaMetaString.h"
@@ -113,6 +114,8 @@ Registry::Registry()
 	registerSerializable<LuaGarrisonStack>();
 	registerSerializable<LuaTownOptions>();
 	registerSerializable<LuaPlayerOptions>();
+	registerSerializable<LuaObstacleFilter>();
+	registerSerializable<LuaObstacleReplacement>();
 	registerSerializable<BonusDescriptor>();
 	registerSerializable<BonusFilter>();
 	registerSerializable<SpellObstacleDescriptor>();

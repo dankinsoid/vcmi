@@ -71,6 +71,7 @@
 #include "../lib/mapping/CMap.h"
 #include "../lib/mapping/CMapService.h"
 #include "../lib/mapping/MapSurfaceChange.h"
+#include "../lib/mapping/ObstacleProxy.h"
 #include "../lib/mapping/HotaScriptConverter.h"
 #include "../lib/mapping/ScenarioListEntry.h"
 
@@ -5121,6 +5122,25 @@ int CGameHandler::applySurfaceChange(const std::string & method, const std::vect
 	pack.tiles = changes;
 	sendAndApply(pack);
 	return changes.size();
+}
+
+ObstacleReplacementResult CGameHandler::replaceObstacles(const std::vector<int3> & tiles, const ObstacleReplacementFilter & filter)
+{
+	checkSurfaceRequest("replaceObstacles", tiles);
+
+	auto plan = ObstacleReplacementPlacer::plan(gameState().getMap(), &gameInfo(), tiles, filter, getRandomGenerator());
+
+	for(const auto & id : plan.removed)
+		removeObject(gameState().getMap().getObject(id), PlayerColor::NEUTRAL);
+
+	for(const auto & obstacle : plan.placed)
+	{
+		gs->getMap().generateUniqueInstanceName(obstacle.get());
+		obstacle->getObjectHandler().configureObject(obstacle.get(), *randomizer);
+		newObject(obstacle, PlayerColor::NEUTRAL);
+	}
+
+	return {static_cast<int>(plan.removed.size()), static_cast<int>(plan.placed.size()), plan.kept};
 }
 
 int CGameHandler::changeTerrain(const std::vector<int3> & tiles, TerrainId terrain)

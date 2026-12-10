@@ -112,7 +112,7 @@ public:
 	void loadObject(LibraryLoadContext & context, const std::string & scope, const std::string & name, const JsonNode & data, size_t index) override;
 	std::shared_ptr<ObstacleSet> loadFromJson(LibraryLoadContext & context, const std::string & scope, const JsonNode & json, const std::string & name, size_t index);
 
-	ObstacleSet::EObstacleType convertObstacleClass(MapObjectID id);
+	ObstacleSet::EObstacleType convertObstacleClass(MapObjectID id) const;
 
 	// TODO: Populate obstacleSets with all the obstacle sets from the game data
 	void addTemplate(LibraryLoadContext & context, const std::string & scope, const std::string &name, std::shared_ptr<const ObjectTemplate> tmpl);
