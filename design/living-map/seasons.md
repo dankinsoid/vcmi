@@ -23,6 +23,12 @@ At a season boundary, connected regions of one kind change one whole region at a
 
 Engine API on `ObstacleProxy`, shared by the random map generator and the map editor's obstacle fill. Removes static obstacles inside the area and refills exactly the same blocked tiles with obstacles fitting the current terrain and the filter (obstacle set type or season set). No blocked tile opens, no free tile closes; gaps take one-tile obstacles. Server-side randomness, results shipped as `NewObject`/`RemoveObject`.
 
+## Obstacle pictures
+
+Agreed 2026-12-10, replaces refilling for seasons (`research/seasonal-obstacle-twins.md`). A season swaps each static obstacle to its seasonal twin: a picture with the same blocked mask, at the same anchor, so blocked tiles never change. The original picture is recorded and restored in summer, so summer is exactly the original map. Twins come from a table the mod generates from OBJECTS.TXT: same type and mask first, then tree types of the same mask, then any snow obstacle of the same mask; ties broken deterministically by tile. The season table can add twins (autumn mod). No twin: the obstacle stays. Spring: per obstacle, deterministically, either the winter or the summer picture.
+
+Engine: `MapObject:getTemplate()` (animation name, type, subtype) and `createObject(..., {template = name})`; the server checks the template belongs to the type and subtype and fits the terrain. `replaceObstacles` stays for magic land and lair blight.
+
 ## Magic land
 
 Parameter, default off: the former land shifts, rare and slow, whole regions of one terrain; drift back to the original by whole regions. `originAnchor` applies only here.

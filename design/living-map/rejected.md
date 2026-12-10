@@ -27,4 +27,3 @@
 | ERM-style single-tile set with an explicit view (`TR:T`) | Scripts would compute transitions themselves; without `expandSelection` borders render broken |
 | Skip tiles under objects instead of rejecting the terrain call | Leaves holes whose transitions were computed for the full set; the result differs from what the script asked |
 | Re-pick object pictures after a terrain change | Needs a new appearance pack for a cosmetic gain |
-| `createObject` with an explicit template index for obstacles | Needs a template read API (sizes, masks) in Lua; a random fitting template gives variety and placement in tight spots |
