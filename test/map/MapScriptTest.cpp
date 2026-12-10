@@ -1917,14 +1917,19 @@ class MapScriptObstacleTest : public MapScriptWriteTest
 {
 protected:
 	/// Trees, a rock and a mountain inside 8..20 x 8..20, and a mountain that reaches out of it
-	void startWithObstacles()
+	/// Tiles with x in 0..snowUntilX and y in 6..22 are snow when snowUntilX is given
+	void startWithObstacles(std::optional<int> snowUntilX = std::nullopt)
 	{
 		auto builder = MapScriptTest::baseMap(EMapFormat::SOD, WRITE_MAP_SCRIPT);
+		if(snowUntilX)
+			for(int x = 0; x <= *snowUntilX; ++x)
+				for(int y = 6; y <= 22; ++y)
+					builder.terrain(int3(x, y, 0), ETerrainId::SNOW);
 		builder.pandora({30, 30, 0});
 		startGame(std::move(builder));
 
 		for(const int3 & anchor : {int3(10, 10, 0), int3(13, 10, 0), int3(16, 10, 0), int3(10, 14, 0), int3(14, 14, 0), int3(17, 13, 0)})
-			trees.push_back(gameHandler->createObject(anchor, anchor.x % 2 ? Obj::PINE_TREES : Obj::OAK_TREES, 0)->id);
+			trees.push_back(gameHandler->createObject(anchor, snowUntilX || anchor.x % 2 ? Obj::PINE_TREES : Obj::OAK_TREES, 0)->id);
 		rock = gameHandler->createObject(int3(12, 18, 0), Obj::ROCK, 0)->id;
 		inner = gameHandler->createObject(int3(19, 19, 0), Obj::MOUNTAIN, 0)->id;
 		partial = gameHandler->createObject(int3(21, 12, 0), Obj::MOUNTAIN, 0)->id;
@@ -2073,6 +2078,46 @@ TEST_F(MapScriptObstacleTest, obstaclesThatNoSetFitsStayInPlace)
 	for(const auto & id : trees)
 		for(const auto & tile : gameState()->getMap().getObject(id)->getBlockedPos())
 			EXPECT_TRUE(kept.count(tile)) << tile.toString();
+}
+
+TEST_F(MapScriptObstacleTest, onlyTheObstaclesThatFitTheirTerrainAreReplaced)
+{
+	startWithObstacles(12);
+	const auto blockedBefore = blockedTiles();
+
+	run("replaceAutumnTrees", findFirst<CGPandoraBox>());
+
+	EXPECT_EQ(blockedTiles(), blockedBefore);
+	const auto & replaced = variable("replaced");
+	EXPECT_GT(replaced["removed"].Integer(), 0) << "trees on grass are replaced";
+	EXPECT_LT(replaced["removed"].Integer(), static_cast<int>(trees.size())) << "autumn trees do not grow on snow";
+	ASSERT_FALSE(replaced["kept"].Vector().empty());
+	for(const auto & tile : replaced["kept"].Vector())
+	{
+		const int3 pos(tile.Vector().at(0).Integer(), tile.Vector().at(1).Integer(), tile.Vector().at(2).Integer());
+		EXPECT_TRUE(gameState()->getMap().getTile(pos).blocked()) << pos.toString();
+	}
+	size_t survivors = 0;
+	for(const auto & id : trees)
+		survivors += exists(id) ? 1 : 0;
+	EXPECT_EQ(survivors, trees.size() - replaced["removed"].Integer());
+}
+
+TEST_F(MapScriptObstacleTest, replacementWorksOnSnow)
+{
+	startWithObstacles(24);
+	const auto blockedBefore = blockedTiles();
+	const auto namesBefore = objectNames();
+
+	run("replaceAny", findFirst<CGPandoraBox>());
+
+	EXPECT_EQ(blockedTiles(), blockedBefore);
+	const auto & replaced = variable("replaced");
+	EXPECT_GT(replaced["removed"].Integer(), 0);
+	EXPECT_GT(replaced["placed"].Integer(), 0);
+	for(const auto * obstacle : newObstacles(namesBefore))
+		EXPECT_TRUE(obstacle->appearance->canBePlacedAt(ETerrainId::SNOW)) << obstacle->instanceName;
+	EXPECT_TRUE(exists(partial));
 }
 
 TEST_F(MapScriptObstacleTest, replacementRejectsInvalidRequests)

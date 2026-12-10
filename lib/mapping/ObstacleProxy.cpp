@@ -654,7 +654,11 @@ ObstacleReplacementPlan ObstacleReplacementPlacer::plan(const CMap & map, IGameI
 			if (restricted)
 				placer.useObstacleSets(selectSets(key.first, static_cast<EMapLevel>(key.second)));
 			else
-				placer.collectPossibleObstacles(key.first);
+			{
+				const ObstacleSetFilter biomeFilter(ObstacleSet::EObstacleType::INVALID, key.first, static_cast<EMapLevel>(key.second), FactionID::ANY, EAlignment::ANY);
+				if (!placer.prepareBiome(biomeFilter, rand))
+					placer.collectPossibleObstacles(key.first);
+			}
 
 			const auto placed = placer.createObstacles(rand, cb);
 			result.placed.insert(result.placed.end(), placed.begin(), placed.end());
