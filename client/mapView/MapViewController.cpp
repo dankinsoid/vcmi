@@ -486,6 +486,13 @@ void MapViewController::onTerrainChanged(const std::set<int3> & tiles)
 	view->invalidate(tiles);
 }
 
+void MapViewController::onObjectTemplateChanged(const CGObjectInstance * obj)
+{
+	// cells and draw layers of the new picture order the object among its neighbours anew
+	state->removeObject(obj);
+	addObject(obj);
+}
+
 void MapViewController::onObjectFadeIn(const CGObjectInstance * obj, const PlayerColor & initiator)
 {
 	assert(!hasOngoingAnimations());

@@ -29,6 +29,7 @@
 #include "../gameState/GameStatistics.h"
 #include "../int3.h"
 #include "../mapping/MapSurfaceChange.h"
+#include "../mapObjects/ObjectTemplate.h"
 #include "../mapObjects/army/CSimpleArmy.h"
 #include "../spells/ViewSpellInt.h"
 
@@ -559,6 +560,21 @@ struct DLL_LINKAGE SetTerrainTiles : public CPackForClient
 	template <typename Handler> void serialize(Handler & h)
 	{
 		h & tiles;
+	}
+};
+
+/// Replaces the picture of an object; the template has the blocked and visitable tiles of the old one
+struct DLL_LINKAGE SetObjectTemplate : public CPackForClient
+{
+	ObjectInstanceID object;
+	std::shared_ptr<const ObjectTemplate> appearance;
+
+	void visitTyped(ICPackVisitor & visitor) override;
+
+	template <typename Handler> void serialize(Handler & h)
+	{
+		h & object;
+		h & appearance;
 	}
 };
 

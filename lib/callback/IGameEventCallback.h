@@ -104,6 +104,10 @@ public:
 	/// the same tiles stay blocked. Obstacles whose tiles can not be refilled stay. Throws std::runtime_error and changes
 	/// nothing if a tile is outside the map or more than 4096 tiles are given
 	virtual ObstacleReplacementResult replaceObstacles(const std::vector<int3> & tiles, const ObstacleReplacementFilter & filter) = 0;
+	/// Gives the object the template with that animation name, compared case-insensitively. Throws std::runtime_error
+	/// and changes nothing unless the template is of the object's type and subtype, blocks and can be visited on the
+	/// same tiles, and allows the terrain under the object
+	virtual void setObjectTemplate(const CGObjectInstance * object, const std::string & animation) = 0;
 	/// Repaint tiles, adjusting neighbours as the map editor does, and return the number of changed tiles. Throw
 	/// std::runtime_error and change nothing if a changed tile would move an object between land, water and rock
 	virtual int changeTerrain(const std::vector<int3> & tiles, TerrainId terrain) = 0;

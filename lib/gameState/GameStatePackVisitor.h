@@ -66,6 +66,7 @@ public:
 	void visitGiveBonus(GiveBonus & pack) override;
 	void visitChangeObjPos(ChangeObjPos & pack) override;
 	void visitSetTerrainTiles(SetTerrainTiles & pack) override;
+	void visitSetObjectTemplate(SetObjectTemplate & pack) override;
 	void visitPlayerEndsTurn(PlayerEndsTurn & pack) override;
 	void visitPlayerEndsGame(PlayerEndsGame & pack) override;
 	void visitPlayerJoinsGame(PlayerJoinsGame & pack) override;

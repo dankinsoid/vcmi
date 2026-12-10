@@ -87,6 +87,7 @@ public:
 	static const CGObjectInstance * createWanderingMonster(IGameEventCallback & object, const Creature & creature, int32_t count, int32_t x, int32_t y, int32_t z);
 	static const CGTownInstance * createTown(IGameEventCallback & object, const std::string & faction, int32_t x, int32_t y, int32_t z, const std::optional<LuaTownOptions> & options);
 	static const CGHeroInstance * addPlayer(IGameEventCallback & object, PlayerColor player, const LuaPlayerOptions & options);
+	static void setObjectTemplate(IGameEventCallback & object, const CGObjectInstance & target, const std::string & name);
 	static void resetObject(IGameEventCallback & object, const CGObjectInstance & target);
 	static LuaObstacleReplacement replaceObstacles(IGameEventCallback & object, const std::vector<int3> & tiles, const std::optional<LuaObstacleFilter> & filter);
 	static int setTerrain(IGameEventCallback & object, const std::vector<int3> & tiles, const std::string & terrain);

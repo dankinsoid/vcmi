@@ -353,6 +353,17 @@ void GameStatePackVisitor::visitSetTerrainTiles(SetTerrainTiles & pack)
 	map.calculateGuardingGreaturePositions(topLeft - int3(1, 1, 0), bottomRight + int3(1, 1, 0));
 }
 
+void GameStatePackVisitor::visitSetObjectTemplate(SetObjectTemplate & pack)
+{
+	CGObjectInstance * obj = gs.getObjInstance(pack.object);
+	if(!obj)
+		throw std::runtime_error("SetObjectTemplate: object " + std::to_string(pack.object.getNum()) + " does not exist");
+	if(!pack.appearance)
+		throw std::runtime_error("SetObjectTemplate: object " + std::to_string(pack.object.getNum()) + " gets no template");
+
+	obj->appearance = pack.appearance;
+}
+
 void GameStatePackVisitor::visitChangeObjectVisitors(ChangeObjectVisitors & pack)
 {
 	auto objectPtr = gs.getObjInstance(pack.object);

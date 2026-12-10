@@ -170,6 +170,12 @@ void CMapHandler::onTerrainChanged(const std::set<int3> & tiles)
 		observer->onTerrainChanged(tiles);
 }
 
+void CMapHandler::onObjectTemplateChanged(const CGObjectInstance * obj)
+{
+	for(auto * observer : observers)
+		observer->onObjectTemplateChanged(obj);
+}
+
 void CMapHandler::addMapObserver(IMapObjectObserver * object)
 {
 	observers.push_back(object);

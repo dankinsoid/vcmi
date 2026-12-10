@@ -276,6 +276,7 @@ public:
 	void razeBuildings(ObjectInstanceID town, const std::set<BuildingID> & buildings) override;
 	void resetRewardableObject(ObjectInstanceID object) override;
 	ObstacleReplacementResult replaceObstacles(const std::vector<int3> & tiles, const ObstacleReplacementFilter & filter) override;
+	void setObjectTemplate(const CGObjectInstance * object, const std::string & animation) override;
 	int changeTerrain(const std::vector<int3> & tiles, TerrainId terrain) override;
 	int changeRoads(const std::vector<int3> & tiles, RoadId road) override;
 	int changeRivers(const std::vector<int3> & tiles, RiverId river) override;

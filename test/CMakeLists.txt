@@ -68,6 +68,7 @@ set(test_SRCS
 		map/HeroMissionCriticalTest.cpp
 		map/MapScriptTest.cpp
 		map/TerrainChangeTest.cpp
+		map/ObjectTemplateChangeTest.cpp
 		map/MapObjectDrawOrderTest.cpp
 		map/VisitableFromTopTest.cpp
 		map/PlayerFactionsTest.cpp

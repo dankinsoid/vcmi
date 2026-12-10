@@ -5173,6 +5173,75 @@ ObstacleReplacementResult CGameHandler::replaceObstacles(const std::vector<int3>
 	return {static_cast<int>(plan.removed.size()), static_cast<int>(plan.placed.size()), plan.kept};
 }
 
+void CGameHandler::setObjectTemplate(const CGObjectInstance * object, const std::string & animation)
+{
+	if(!object || !gameState().getMap().getObject(object->id))
+		throw std::runtime_error("setObjectTemplate: the object is not on the map");
+
+	const std::string description = "setObjectTemplate: " + object->getObjectHandler().getJsonKey() + " at " + object->anchorPos().toString();
+
+	// heroes and boats are drawn by movement animations
+	if(object->ID == Obj::HERO || object->ID == Obj::BOAT)
+		throw std::runtime_error(description + ": the picture of this object type is not replaceable");
+	if(animation.empty())
+		throw std::runtime_error(description + ": the template name is empty");
+
+	const auto & old = *object->appearance;
+	const auto candidates = object->getObjectHandler().getTemplates();
+	const auto named = [&animation](const std::shared_ptr<const ObjectTemplate> & candidate)
+	{
+		return boost::iequals(candidate->animationFile.getName(), animation);
+	};
+
+	const auto sameTiles = [&old](const ObjectTemplate & other)
+	{
+		if(old.isVisitable() != other.isVisitable() || old.getVisitableOffset() != other.getVisitableOffset())
+			return false;
+
+		const int width = std::max(old.getWidth(), other.getWidth());
+		const int height = std::max(old.getHeight(), other.getHeight());
+		for(int x = 0; x < width; ++x)
+			for(int y = 0; y < height; ++y)
+				if(old.isBlockedAt(x, y) != other.isBlockedAt(x, y) || old.isVisitableAt(x, y) != other.isVisitableAt(x, y))
+					return false;
+		return true;
+	};
+
+	if(std::none_of(candidates.begin(), candidates.end(), named))
+		throw std::runtime_error(description + ": '" + animation + "' is not a template of this object");
+
+	// terrain of the tile the object is placed by, as createObject checks it
+	const int3 placedAt = old.isVisitable() ? object->visitablePos() : object->anchorPos();
+	const TerrainId terrain = gameState().getMap().getTile(placedAt).getTerrainID();
+
+	std::shared_ptr<const ObjectTemplate> chosen;
+	std::optional<std::string> problem;
+	for(const auto & candidate : candidates)
+	{
+		if(!named(candidate))
+			continue;
+		if(!candidate->canBePlacedAt(terrain))
+			problem = "template '" + animation + "' does not allow terrain " + terrain.toEntity(LIBRARY)->getJsonKey();
+		else if(!sameTiles(*candidate))
+			problem = "template '" + animation + "' blocks or can be visited on other tiles";
+		else
+		{
+			chosen = candidate;
+			break;
+		}
+	}
+	if(!chosen)
+		throw std::runtime_error(description + ": " + *problem);
+
+	if(chosen->animationFile == old.animationFile)
+		return;
+
+	SetObjectTemplate pack;
+	pack.object = object->id;
+	pack.appearance = chosen;
+	sendAndApply(pack);
+}
+
 int CGameHandler::changeTerrain(const std::vector<int3> & tiles, TerrainId terrain)
 {
 	checkSurfaceRequest("changeTerrain", tiles);

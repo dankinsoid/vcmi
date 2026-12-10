@@ -212,6 +212,11 @@ function AdventureServer:razeBuilding(town, building) end
 ---@return MapObject # The new object.
 function AdventureServer:createObject(type, subtype, x, y, z, options) end
 
+---Changes the picture of an object in place, keeping its owner, garrison, stock and every other state. For objects whose picture depends on the terrain under them, such as mines, after the terrain was repainted. Errors when the picture is not of the object's type and subtype, when it blocks or can be visited on other tiles than the current one, when it does not allow the terrain under the object, and for heroes and boats.
+---@param target MapObject # Map object to repaint.
+---@param name string # Picture to give, as MapObject:getTemplate returns it in 'animation'; case does not matter.
+function AdventureServer:setObjectTemplate(target, name) end
+
 ---Places an aggressive wandering monster that grows every week and may flee, like the monsters that appear at the start of a week. Errors as createObject does, and on water.
 ---@param creature Creature # Creature of the monster, as returned by Services:getCreatureByName.
 ---@param count integer # Number of creatures, at least 1.

@@ -300,6 +300,16 @@ void AdventureServerProxy::registerMethods(MethodRegistrar & R)
 		"when the 'template' option names a picture that is not of the type or, without 'anyTerrain', does not allow the terrain, "
 		"and for types that only maps can place: towns (see createTown), heroes, prisons, quest guards, random objects, "
 		"artifacts, teleporters and obelisks.");
+	R.function<&AdventureServerProxy::setObjectTemplate>("setObjectTemplate",
+		{
+			{"target", "Map object to repaint."},
+			{"name",   "Picture to give, as MapObject:getTemplate returns it in 'animation'; case does not matter."}
+		}, {},
+		"Changes the picture of an object in place, keeping its owner, garrison, stock and every other state. "
+		"For objects whose picture depends on the terrain under them, such as mines, after the terrain was repainted. "
+		"Errors when the picture is not of the object's type and subtype, when it blocks or can be visited on "
+		"other tiles than the current one, when it does not allow the terrain under the object, "
+		"and for heroes and boats.");
 	R.function<&AdventureServerProxy::createWanderingMonster>("createWanderingMonster",
 		{
 			{"creature", "Creature of the monster, as returned by Services:getCreatureByName."},
@@ -787,6 +797,11 @@ const CGObjectInstance * AdventureServerProxy::createObject(IGameEventCallback &
 		throw std::runtime_error("createObject: anyTerrain needs a template");
 
 	return object.createObject(int3(x, y, z), MapObjectID(*typeID), MapObjectSubID(*subtypeID), animation, anyTerrain);
+}
+
+void AdventureServerProxy::setObjectTemplate(IGameEventCallback & object, const CGObjectInstance & target, const std::string & name)
+{
+	object.setObjectTemplate(&target, name);
 }
 
 const CGObjectInstance * AdventureServerProxy::createWanderingMonster(IGameEventCallback & object, const Creature & creature, int32_t count, int32_t x, int32_t y, int32_t z)

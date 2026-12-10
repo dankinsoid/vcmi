@@ -1167,6 +1167,12 @@ void ApplyClientNetPackVisitor::visitSetTerrainTiles(SetTerrainTiles & pack)
 	callAllInterfaces(cl, &IGameEventsReceiver::terrainChanged, tiles);
 }
 
+void ApplyClientNetPackVisitor::visitSetObjectTemplate(SetObjectTemplate & pack)
+{
+	// the blocked and visitable tiles stay, so paths and the AI need no update
+	GAME->map().onObjectTemplateChanged(gs.getObjInstance(pack.object));
+}
+
 void ApplyClientNetPackVisitor::visitNewObject(NewObject & pack)
 {
 	callAllInterfaces(cl, &CGameInterface::invalidatePaths);

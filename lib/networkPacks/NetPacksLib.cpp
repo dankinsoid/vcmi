@@ -196,6 +196,11 @@ void SetTerrainTiles::visitTyped(ICPackVisitor & visitor)
 	visitor.visitSetTerrainTiles(*this);
 }
 
+void SetObjectTemplate::visitTyped(ICPackVisitor & visitor)
+{
+	visitor.visitSetObjectTemplate(*this);
+}
+
 void PlayerEndsTurn::visitTyped(ICPackVisitor & visitor)
 {
 	visitor.visitPlayerEndsTurn(*this);

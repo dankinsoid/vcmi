@@ -54,6 +54,7 @@ public:
 	virtual void visitGiveBonus(GiveBonus & pack) {}
 	virtual void visitChangeObjPos(ChangeObjPos & pack) {}
 	virtual void visitSetTerrainTiles(SetTerrainTiles & pack) {}
+	virtual void visitSetObjectTemplate(SetObjectTemplate & pack) {}
 	virtual void visitPlayerEndsTurn(PlayerEndsTurn & pack) {};
 	virtual void visitPlayerEndsGame(PlayerEndsGame & pack) {}
 	virtual void visitPlayerJoinsGame(PlayerJoinsGame & pack) {}
