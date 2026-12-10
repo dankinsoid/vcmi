@@ -129,6 +129,10 @@ void IGameInfoCallbackProxy::registerMethods(MethodRegistrar & R)
 		{{"x"}, {"y"}, {"z", "Level, 0 for the surface."}},
 		{"Objects ordered by identifier; empty outside the map."},
 		"Returns the objects that can be visited on the tile or block it.");
+	R.function<&IGameInfoCallbackProxy::getGuardingCreatures>("getGuardingCreatures",
+		{{"x"}, {"y"}, {"z", "Level, 0 for the surface."}},
+		{"Monsters ordered by identifier; empty outside the map."},
+		"Returns the monsters that attack a hero stepping on the tile, regardless of fog of war.");
 	R.function<&IGameInfoCallbackProxy::getObjectsInArea>("getObjectsInArea",
 		{{"x1"}, {"y1"}, {"x2"}, {"y2"}, {"z", "Level, 0 for the surface."}},
 		{"Objects ordered by identifier."},
@@ -282,6 +286,20 @@ std::vector<const CGObjectInstance *> IGameInfoCallbackProxy::getObjectsOnTile(c
 	result.reserve(ids.size());
 	for(const auto & id : ids)
 		result.push_back(object.getObj(id));
+	return result;
+}
+
+std::vector<const CGObjectInstance *> IGameInfoCallbackProxy::getGuardingCreatures(const GameCb & object, int32_t x, int32_t y, int32_t z)
+{
+	const int3 pos(x, y, z);
+	if(!object.isInTheMap(pos))
+		return {};
+
+	// GameCb::getGuardingCreatures throws on tiles hidden from the viewer
+	auto result = object.gameState().guardingCreatures(pos);
+	std::sort(result.begin(), result.end(), [](const CGObjectInstance * a, const CGObjectInstance * b) { return a->id < b->id; });
+	// CGameState::guardingCreatures lists a monster standing on the tile twice
+	result.erase(std::unique(result.begin(), result.end()), result.end());
 	return result;
 }
 

@@ -58,6 +58,7 @@ public:
 	static bool isTileFree(const GameCb & object, int32_t x, int32_t y, int32_t z);
 	static bool isVisibleFor(const GameCb & object, int32_t x, int32_t y, int32_t z, PlayerColor player);
 	static std::vector<const CGObjectInstance *> getObjectsOnTile(const GameCb & object, int32_t x, int32_t y, int32_t z);
+	static std::vector<const CGObjectInstance *> getGuardingCreatures(const GameCb & object, int32_t x, int32_t y, int32_t z);
 	static std::vector<const CGObjectInstance *> getObjectsInArea(const GameCb & object, int32_t x1, int32_t y1, int32_t x2, int32_t y2, int32_t z);
 	static std::vector<const CGTownInstance *> getTowns(const GameCb & object);
 	static const CGTownInstance * getTownByObject(const GameCb & object, const CGObjectInstance & target);

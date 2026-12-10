@@ -160,6 +160,16 @@ Returns the objects that can be visited on the tile or block it.
 
 - returns [`MapObject[]`](MapObject.md) — Objects ordered by identifier; empty outside the map.
 
+### getGuardingCreatures
+
+Returns the monsters that attack a hero stepping on the tile, regardless of fog of war.
+
+- param `x`: `integer`
+- param `y`: `integer`
+- param `z`: `integer` — Level, 0 for the surface.
+
+- returns [`MapObject[]`](MapObject.md) — Monsters ordered by identifier; empty outside the map.
+
 ### getObjectsInArea
 
 Returns the objects whose position, as returned by MapObject:getPosition, lies in the rectangle between the two corners, both included.

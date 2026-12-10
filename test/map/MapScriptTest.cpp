@@ -768,6 +768,13 @@ function Map:readObjects(game, server, object, hero)
 
 	server:setMapVariable("area", ids(game:getObjectsInArea(12, 12, 0, 0, 0)))
 	server:setMapVariable("emptyCounts", {#game:getObjectsInArea(30, 30, 35, 35, 0), #game:getObjectsInArea(0, 0, 35, 35, 1), #game:getObjectsOnTile(-1, -1, 0)})
+	server:setMapVariable("monster", ids(game:getObjectsOnTile(20, 20, 0)))
+	server:setMapVariable("guards", {
+		ids(game:getGuardingCreatures(21, 21, 0)),
+		ids(game:getGuardingCreatures(20, 20, 0)),
+		ids(game:getGuardingCreatures(25, 25, 0)),
+		ids(game:getGuardingCreatures(-1, -1, 0)),
+	})
 end
 
 function Map:readTowns(game, server, object, hero)
@@ -897,6 +904,14 @@ TEST_F(MapScriptTest, readsObjectsOnTilesAndInAreas)
 	EXPECT_EQ(integers(vars.at("area")), expectedArea) << "corners in any order, both included; the monster at 20,20 is outside";
 
 	EXPECT_EQ(integers(vars.at("emptyCounts")), (std::vector<si64>{0, 0, 0}));
+
+	const auto monster = integers(vars.at("monster"));
+	ASSERT_EQ(monster.size(), 1u);
+	const auto & guards = vars.at("guards").Vector();
+	EXPECT_EQ(integers(guards.at(0)), monster) << "a neighbour of the monster is guarded, fog of war notwithstanding";
+	EXPECT_EQ(integers(guards.at(1)), monster) << "the monster tile itself is guarded";
+	EXPECT_TRUE(guards.at(2).Vector().empty()) << "a far tile is not guarded";
+	EXPECT_TRUE(guards.at(3).Vector().empty()) << "outside the map";
 }
 
 TEST_F(MapScriptTest, readsTowns)

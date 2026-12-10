@@ -1654,6 +1654,13 @@ function Game:isVisibleFor(x, y, z, player) end
 ---@return MapObject[] # Objects ordered by identifier; empty outside the map.
 function Game:getObjectsOnTile(x, y, z) end
 
+---Returns the monsters that attack a hero stepping on the tile, regardless of fog of war.
+---@param x integer
+---@param y integer
+---@param z integer # Level, 0 for the surface.
+---@return MapObject[] # Monsters ordered by identifier; empty outside the map.
+function Game:getGuardingCreatures(x, y, z) end
+
 ---Returns the objects whose position, as returned by MapObject:getPosition, lies in the rectangle between the two corners, both included.
 ---@param x1 integer
 ---@param y1 integer
