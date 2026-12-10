@@ -32,6 +32,7 @@ namespace scripting::api
 
 struct LuaMetaString;
 struct LuaComponent;
+struct LuaObjectOptions;
 struct LuaTownOptions;
 struct LuaPlayerOptions;
 struct LuaObstacleFilter;
@@ -82,7 +83,7 @@ public:
 	static void constructBuilding(IGameEventCallback & object, const CGTownInstance & town, BuildingID building);
 	static std::vector<const CBuilding *> razeBuilding(IGameEventCallback & object, const CGTownInstance & town, BuildingID building);
 
-	static const CGObjectInstance * createObject(IGameEventCallback & object, const std::string & type, const std::string & subtype, int32_t x, int32_t y, int32_t z);
+	static const CGObjectInstance * createObject(IGameEventCallback & object, const std::string & type, const std::string & subtype, int32_t x, int32_t y, int32_t z, const std::optional<LuaObjectOptions> & options);
 	static const CGObjectInstance * createWanderingMonster(IGameEventCallback & object, const Creature & creature, int32_t count, int32_t x, int32_t y, int32_t z);
 	static const CGTownInstance * createTown(IGameEventCallback & object, const std::string & faction, int32_t x, int32_t y, int32_t z, const std::optional<LuaTownOptions> & options);
 	static const CGHeroInstance * addPlayer(IGameEventCallback & object, PlayerColor player, const LuaPlayerOptions & options);

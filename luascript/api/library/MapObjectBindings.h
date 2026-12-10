@@ -10,6 +10,7 @@
 
 #pragma once
 
+#include "../LuaObjectOptions.h"
 #include "../MethodRegistrar.h"
 
 #include "../../../lib/GameLibrary.h"
@@ -17,6 +18,7 @@
 #include "../../../lib/mapObjectConstructors/AObjectTypeHandler.h"
 #include "../../../lib/mapObjectConstructors/CObjectClassesHandler.h"
 #include "../../../lib/mapObjects/CGObjectInstance.h"
+#include "../../../lib/mapObjects/ObjectTemplate.h"
 
 namespace scripting::api
 {
@@ -55,6 +57,10 @@ public:
 		R.template function<&getSubtypeName>("getSubtypeName",
 			{"Scoped JSON key of the object subtype, e.g. 'core:cyclopsStockpile'."},
 			"Returns the subtype of this object as declared in the object configuration.");
+		R.template function<&getTemplate>("getTemplate",
+			{"The picture of this object."},
+			"Returns the picture the object is drawn with. Placing an object of the same type and subtype with "
+			"this animation as the 'template' option of AdventureServer:createObject gives the same picture.");
 	}
 
 private:
@@ -76,6 +82,18 @@ private:
 	static std::string getTypeName(const Leaf & object)
 	{
 		return LIBRARY->objtypeh->getJsonKey(object.ID);
+	}
+
+	static LuaObjectTemplate getTemplate(const Leaf & object)
+	{
+		if(!object.appearance)
+			throw std::runtime_error("getTemplate: object " + object.instanceName + " has no template");
+
+		LuaObjectTemplate result;
+		result.animation = object.appearance->animationFile.getName();
+		result.type = getTypeName(object);
+		result.subtype = getSubtypeName(object);
+		return result;
 	}
 
 	static std::string getSubtypeName(const Leaf & object)

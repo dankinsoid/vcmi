@@ -26,6 +26,8 @@
 #include "activities/SpellActivities.h"
 #include "activities/VisitActivities.h"
 
+#include <boost/algorithm/string/predicate.hpp>
+
 #include "../lib/CConfigHandler.h"
 #include "../lib/CCreatureHandler.h"
 #include "../lib/CPlayerState.h"
@@ -4781,7 +4783,7 @@ std::optional<std::string> CGameHandler::findPlacementProblem(const ObjectTempla
 	return std::nullopt;
 }
 
-std::shared_ptr<const ObjectTemplate> CGameHandler::checkNewObjectPlacement(const std::string & description, const AObjectTypeHandler & handler, const int3 & visitablePosition)
+std::shared_ptr<const ObjectTemplate> CGameHandler::checkNewObjectPlacement(const std::string & description, const AObjectTypeHandler & handler, const int3 & visitablePosition, const std::string & animation, bool anyTerrain)
 {
 	if(!gameState().isInTheMap(visitablePosition))
 		throw std::runtime_error(description + ": position is outside the map");
@@ -4793,9 +4795,26 @@ std::shared_ptr<const ObjectTemplate> CGameHandler::checkNewObjectPlacement(cons
 	if(handler.getIndex() == Obj::MONSTER && !visitableTile.isLand())
 		throw std::runtime_error(description + ": monsters need land");
 
-	const auto templates = handler.getTemplates(visitableTile.getTerrainID());
+	auto templates = anyTerrain ? handler.getTemplates() : handler.getTemplates(visitableTile.getTerrainID());
 	if(templates.empty())
 		throw std::runtime_error(description + ": no template for terrain " + visitableTile.getTerrain()->getJsonKey());
+
+	if(!animation.empty())
+	{
+		const auto hasAnimation = [&animation](const std::shared_ptr<const ObjectTemplate> & candidate)
+		{
+			return boost::iequals(candidate->animationFile.getName(), animation);
+		};
+
+		const auto allTemplates = handler.getTemplates();
+		if(std::none_of(allTemplates.begin(), allTemplates.end(), hasAnimation))
+			throw std::runtime_error(description + ": '" + animation + "' is not a template of this object");
+
+		const auto chosen = std::find_if(templates.begin(), templates.end(), hasAnimation);
+		if(chosen == templates.end())
+			throw std::runtime_error(description + ": template '" + animation + "' does not allow terrain " + visitableTile.getTerrain()->getJsonKey());
+		templates = {*chosen};
+	}
 
 	// visitable objects keep the first template, as createNewObject picks it; obstacles vary their picture
 	if(templates.front()->isVisitable())
@@ -4821,7 +4840,7 @@ std::shared_ptr<const ObjectTemplate> CGameHandler::checkNewObjectPlacement(cons
 	return *RandomGeneratorUtil::nextItem(fitting, getRandomGenerator());
 }
 
-const CGObjectInstance * CGameHandler::createObject(const int3 & visitablePosition, MapObjectID type, MapObjectSubID subtype)
+const CGObjectInstance * CGameHandler::createObject(const int3 & visitablePosition, MapObjectID type, MapObjectSubID subtype, const std::string & animation, bool anyTerrain)
 {
 	const auto & handler = LIBRARY->objtypeh->getHandlerFor(type, subtype);
 	const std::string description = "createObject: " + LIBRARY->objtypeh->getJsonKey(type) + " " + handler.getJsonKey() + " at " + visitablePosition.toString();
@@ -4836,7 +4855,12 @@ const CGObjectInstance * CGameHandler::createObject(const int3 & visitablePositi
 	if(mapOnlyTypes.count(type))
 		throw std::runtime_error(description + ": objects of this type are initialized only by map loading");
 
-	const auto appearance = checkNewObjectPlacement(description, handler, visitablePosition);
+	if(anyTerrain && animation.empty())
+		throw std::runtime_error(description + ": anyTerrain needs a template");
+	if(type == Obj::MONSTER && !animation.empty())
+		throw std::runtime_error(description + ": monsters have no template to choose");
+
+	const auto appearance = checkNewObjectPlacement(description, handler, visitablePosition, animation, anyTerrain);
 
 	if(type == Obj::MONSTER)
 	{

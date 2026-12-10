@@ -37,3 +37,9 @@ Returns the type of this object as declared in the object configuration.
 Returns the subtype of this object as declared in the object configuration.
 
 - returns `string` — Scoped JSON key of the object subtype, e.g. 'core:cyclopsStockpile'.
+
+### getTemplate
+
+Returns the picture the object is drawn with. Placing an object of the same type and subtype with this animation as the 'template' option of AdventureServer:createObject gives the same picture.
+
+- returns [`ObjectTemplate`](ObjectTemplate.md) — The picture of this object.

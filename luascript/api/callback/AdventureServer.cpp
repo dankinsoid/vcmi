@@ -16,6 +16,7 @@
 #include "../../LuaStack.h"
 
 #include "../LuaComponent.h"
+#include "../LuaObjectOptions.h"
 #include "../LuaObstacleReplacement.h"
 #include "../LuaPlayerOptions.h"
 #include "../LuaTownOptions.h"
@@ -286,7 +287,8 @@ void AdventureServerProxy::registerMethods(MethodRegistrar & R)
 		{
 			{"type",    "Object type, as returned by MapObject:getTypeName, e.g. 'core:creatureBank'; the mod scope may be omitted."},
 			{"subtype", "Object subtype, as returned by MapObject:getSubtypeName, e.g. 'core:cyclopsStockpile'."},
-			{"x"}, {"y"}, {"z", "Level, 0 for the surface."}
+			{"x"}, {"y"}, {"z", "Level, 0 for the surface."},
+			{"options", "Picture to place; nil for a random one."}
 		},
 		{"The new object."},
 		"Places a new object with its visitable tile at the given position and lets every player know about it. "
@@ -295,6 +297,7 @@ void AdventureServerProxy::registerMethods(MethodRegistrar & R)
 		"Rewards, guards and other contents are rolled the same way as for an object placed by the map. "
 		"A monster type places a wandering monster of a random size, as createWanderingMonster. Errors when "
 		"a tile of the object is outside the map, occupied or holds the grail, when the type has no picture for the terrain, "
+		"when the 'template' option names a picture that is not of the type or, without 'anyTerrain', does not allow the terrain, "
 		"and for types that only maps can place: towns (see createTown), heroes, prisons, quest guards, random objects, "
 		"artifacts, teleporters and obelisks.");
 	R.function<&AdventureServerProxy::createWanderingMonster>("createWanderingMonster",
@@ -764,7 +767,7 @@ std::vector<const CBuilding *> AdventureServerProxy::razeBuilding(IGameEventCall
 	return result;
 }
 
-const CGObjectInstance * AdventureServerProxy::createObject(IGameEventCallback & object, const std::string & type, const std::string & subtype, int32_t x, int32_t y, int32_t z)
+const CGObjectInstance * AdventureServerProxy::createObject(IGameEventCallback & object, const std::string & type, const std::string & subtype, int32_t x, int32_t y, int32_t z, const std::optional<LuaObjectOptions> & options)
 {
 	const auto & identifiers = *LIBRARY->identifiers();
 	const auto typeID = identifiers.getIdentifier(ModScope::scopeGame(), "object", type, true);
@@ -775,7 +778,15 @@ const CGObjectInstance * AdventureServerProxy::createObject(IGameEventCallback &
 	if(!subtypeID)
 		throw std::runtime_error("createObject: object type '" + type + "' has no subtype '" + subtype + "'");
 
-	return object.createObject(int3(x, y, z), MapObjectID(*typeID), MapObjectSubID(*subtypeID));
+	const std::string animation = options && options->templateName ? *options->templateName : std::string();
+	if(options && options->templateName && animation.empty())
+		throw std::runtime_error("createObject: the template name is empty");
+
+	const bool anyTerrain = options && options->anyTerrain.value_or(false);
+	if(anyTerrain && !options->templateName)
+		throw std::runtime_error("createObject: anyTerrain needs a template");
+
+	return object.createObject(int3(x, y, z), MapObjectID(*typeID), MapObjectSubID(*subtypeID), animation, anyTerrain);
 }
 
 const CGObjectInstance * AdventureServerProxy::createWanderingMonster(IGameEventCallback & object, const Creature & creature, int32_t count, int32_t x, int32_t y, int32_t z)

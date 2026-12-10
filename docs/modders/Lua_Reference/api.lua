@@ -202,14 +202,15 @@ function AdventureServer:constructBuilding(town, building) end
 ---@return Building[] # The removed buildings, ordered by number; empty when the building was not built.
 function AdventureServer:razeBuilding(town, building) end
 
----Places a new object with its visitable tile at the given position and lets every player know about it. An object that can not be visited, such as an obstacle, has the position as its bottom-right tile and takes a random picture among those of the terrain that fit there. Rewards, guards and other contents are rolled the same way as for an object placed by the map. A monster type places a wandering monster of a random size, as createWanderingMonster. Errors when a tile of the object is outside the map, occupied or holds the grail, when the type has no picture for the terrain, and for types that only maps can place: towns (see createTown), heroes, prisons, quest guards, random objects, artifacts, teleporters and obelisks.
+---Places a new object with its visitable tile at the given position and lets every player know about it. An object that can not be visited, such as an obstacle, has the position as its bottom-right tile and takes a random picture among those of the terrain that fit there. Rewards, guards and other contents are rolled the same way as for an object placed by the map. A monster type places a wandering monster of a random size, as createWanderingMonster. Errors when a tile of the object is outside the map, occupied or holds the grail, when the type has no picture for the terrain, when the 'template' option names a picture that is not of the type or, without 'anyTerrain', does not allow the terrain, and for types that only maps can place: towns (see createTown), heroes, prisons, quest guards, random objects, artifacts, teleporters and obelisks.
 ---@param type string # Object type, as returned by MapObject:getTypeName, e.g. 'core:creatureBank'; the mod scope may be omitted.
 ---@param subtype string # Object subtype, as returned by MapObject:getSubtypeName, e.g. 'core:cyclopsStockpile'.
 ---@param x integer
 ---@param y integer
 ---@param z integer # Level, 0 for the surface.
+---@param options ObjectOptions? # Picture to place; nil for a random one.
 ---@return MapObject # The new object.
-function AdventureServer:createObject(type, subtype, x, y, z) end
+function AdventureServer:createObject(type, subtype, x, y, z, options) end
 
 ---Places an aggressive wandering monster that grows every week and may flee, like the monsters that appear at the start of a week. Errors as createObject does, and on water.
 ---@param creature Creature # Creature of the monster, as returned by Services:getCreatureByName.
@@ -1742,6 +1743,10 @@ function HeroInstance:getTypeName() end
 ---@return string # Scoped JSON key of the object subtype, e.g. 'core:cyclopsStockpile'.
 function HeroInstance:getSubtypeName() end
 
+---Returns the picture the object is drawn with. Placing an object of the same type and subtype with this animation as the 'template' option of AdventureServer:createObject gives the same picture.
+---@return ObjectTemplate # The picture of this object.
+function HeroInstance:getTemplate() end
+
 ---Returns the stack instance in the given army slot, or nil if the slot is empty.
 ---@param slot integer # Army slot to query (1-based).
 ---@return StackInstance
@@ -1836,6 +1841,10 @@ function MapObject:getTypeName() end
 ---@return string # Scoped JSON key of the object subtype, e.g. 'core:cyclopsStockpile'.
 function MapObject:getSubtypeName() end
 
+---Returns the picture the object is drawn with. Placing an object of the same type and subtype with this animation as the 'template' option of AdventureServer:createObject gives the same picture.
+---@return ObjectTemplate # The picture of this object.
+function MapObject:getTemplate() end
+
 ---Setup handle given to a map script's init method. Lets the script list the map's objects and bind its handler functions to event objects by their instance name.
 ---@class MapSetup
 local MapSetup = {}
@@ -1865,6 +1874,19 @@ local MetaString = {}
 ---@field number integer? # Number to replace the token with.
 ---@field lineBreak boolean # Appends a line break.
 local MetaStringStep = {}
+
+---Optional settings of an object placed by AdventureServer:createObject.
+---@class ObjectOptions
+---@field template string? # Animation name of the picture to place, from MapObject:getTemplate, in any letter case. Default: a random picture among those of the terrain that fit there.
+---@field anyTerrain boolean? # Only with 'template': places the picture even where its terrain does not allow it, such as a snow picture on grass, for seasonal pictures. Every other check of createObject stays. Default: false.
+local ObjectOptions = {}
+
+---The picture of a map object: its animation and the type and subtype it belongs to.
+---@class ObjectTemplate
+---@field animation string # Name of the animation as the engine stores it; accepted by the 'template' option of AdventureServer:createObject.
+---@field type string # Scoped JSON key of the object type, as MapObject:getTypeName returns it.
+---@field subtype string # Scoped JSON key of the object subtype, as MapObject:getSubtypeName returns it.
+local ObjectTemplate = {}
 
 ---A finished visit of a hero to a map object, passed to the `onObjectVisited` function of a map script.
 ---@class ObjectVisit
@@ -2311,6 +2333,10 @@ function TownInstance:getTypeName() end
 ---Returns the subtype of this object as declared in the object configuration.
 ---@return string # Scoped JSON key of the object subtype, e.g. 'core:cyclopsStockpile'.
 function TownInstance:getSubtypeName() end
+
+---Returns the picture the object is drawn with. Placing an object of the same type and subtype with this animation as the 'template' option of AdventureServer:createObject gives the same picture.
+---@return ObjectTemplate # The picture of this object.
+function TownInstance:getTemplate() end
 
 ---Returns the buildings that have been built in this town, upgrades of other buildings among them.
 ---@return Building[] # Every building standing in this town.

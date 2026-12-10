@@ -236,13 +236,14 @@ Removes a building from a town together with its upgrades and every building tha
 
 ### createObject
 
-Places a new object with its visitable tile at the given position and lets every player know about it. An object that can not be visited, such as an obstacle, has the position as its bottom-right tile and takes a random picture among those of the terrain that fit there. Rewards, guards and other contents are rolled the same way as for an object placed by the map. A monster type places a wandering monster of a random size, as createWanderingMonster. Errors when a tile of the object is outside the map, occupied or holds the grail, when the type has no picture for the terrain, and for types that only maps can place: towns (see createTown), heroes, prisons, quest guards, random objects, artifacts, teleporters and obelisks.
+Places a new object with its visitable tile at the given position and lets every player know about it. An object that can not be visited, such as an obstacle, has the position as its bottom-right tile and takes a random picture among those of the terrain that fit there. Rewards, guards and other contents are rolled the same way as for an object placed by the map. A monster type places a wandering monster of a random size, as createWanderingMonster. Errors when a tile of the object is outside the map, occupied or holds the grail, when the type has no picture for the terrain, when the 'template' option names a picture that is not of the type or, without 'anyTerrain', does not allow the terrain, and for types that only maps can place: towns (see createTown), heroes, prisons, quest guards, random objects, artifacts, teleporters and obelisks.
 
 - param `type`: `string` — Object type, as returned by MapObject:getTypeName, e.g. 'core:creatureBank'; the mod scope may be omitted.
 - param `subtype`: `string` — Object subtype, as returned by MapObject:getSubtypeName, e.g. 'core:cyclopsStockpile'.
 - param `x`: `integer`
 - param `y`: `integer`
 - param `z`: `integer` — Level, 0 for the surface.
+- param `options`: [`ObjectOptions?`](ObjectOptions.md) — Picture to place; nil for a random one.
 
 - returns [`MapObject`](MapObject.md) — The new object.
 

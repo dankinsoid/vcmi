@@ -82,9 +82,11 @@ public:
 	/// Turns off scripted timed event of specified town, or player event of the map if town is NONE
 	virtual void disableMapEvent(ObjectInstanceID town, const std::string & scriptHandler) = 0;
 	virtual void createBoat(const int3 & visitablePosition, BoatId type, PlayerColor initiator) = 0;
-	/// Places a new object of the given type with its visitable tile at the position. Throws std::runtime_error
-	/// if the type can not be created at runtime or the object does not fit there
-	virtual const CGObjectInstance * createObject(const int3 & visitablePosition, MapObjectID type, MapObjectSubID subtype) = 0;
+	/// Places a new object of the given type with its visitable tile at the position. A non-empty animation
+	/// selects the template with that animation name, compared case-insensitively. Throws std::runtime_error
+	/// if the type can not be created at runtime, the object does not fit there, or the animation is not a
+	/// template of the type that allows the terrain; anyTerrain, valid only with an animation, skips that terrain check
+	virtual const CGObjectInstance * createObject(const int3 & visitablePosition, MapObjectID type, MapObjectSubID subtype, const std::string & animation, bool anyTerrain) = 0;
 	/// Places an aggressive wandering monster that grows weekly, with the checks of createObject
 	virtual const CGObjectInstance * createWanderingMonster(const int3 & visitablePosition, CreatureID creature, int unitSize) = 0;
 	/// Places a town initialized as a map town and gives it to the owner as a capture does. Throws

@@ -1533,6 +1533,46 @@ function Map:replaceErrors(game, server, object, hero)
 	})
 end
 
+function Map:placeSummerPine(game, server, object, hero)
+	local pine = server:createObject("core:pineTrees", "core:object", 10, 10, 0, {template = "avlpntr0"})
+	local template = pine:getTemplate()
+	server:setMapVariable("pine", pine:getId())
+	server:setMapVariable("pineTemplate", {template.animation, template.type, template.subtype})
+end
+
+function Map:placeSnowPine(game, server, object, hero)
+	server:removeObject(game:getObj(game:getMapVariable("pine")))
+	local area = {}
+	for x = 8, 14 do
+		for y = 8, 14 do
+			area[#area + 1] = {x, y, 0}
+		end
+	end
+	server:setTerrain(area, "snow")
+	local pine = server:createObject("core:pineTrees", "core:object", 10, 10, 0, {template = "AVLSNTR0"})
+	server:setMapVariable("snowPine", pine:getId())
+	server:setMapVariable("snowPineTemplate", pine:getTemplate().animation)
+end
+
+function Map:rejectTemplates(game, server, object, hero)
+	server:setMapVariable("templateErrors", {
+		try(server, "createObject", "core:rock", "core:object", 10, 10, 0, {template = "AVLPNTR0"}),
+		try(server, "createObject", "core:pineTrees", "core:object", 10, 10, 0, {template = "AVLSNTR0"}),
+		try(server, "createObject", "core:pineTrees", "core:object", 10, 10, 0, {template = "noSuchPicture"}),
+		try(server, "createObject", "core:pineTrees", "core:object", 10, 10, 0, {template = ""}),
+		try(server, "createObject", "core:pineTrees", "core:object", 10, 10, 0, {}),
+	})
+end
+
+function Map:placeSnowPineOnGrass(game, server, object, hero)
+	local pine = server:createObject("core:pineTrees", "core:object", 10, 10, 0, {template = "AVLSNTR0", anyTerrain = true})
+	server:setMapVariable("snowPine", pine:getId())
+end
+
+function Map:placeAnyTerrainWithoutTemplate(game, server, object, hero)
+	server:setMapVariable("anyTerrainError", try(server, "createObject", "core:pineTrees", "core:object", 10, 10, 0, {anyTerrain = true}))
+end
+
 function Map:reveal(game, server, object, hero)
 	local player = hero:getOwner()
 	server:revealArea(player, 30, 30, 0, 2)
@@ -1837,7 +1877,7 @@ TEST_F(MapScriptWriteTest, obstacleTakesARandomTemplateThatFits)
 	const int3 firstExtent = blockedExtent(*templates.front());
 	ASSERT_TRUE(firstExtent.x > anchor.x || firstExtent.y > anchor.y);
 
-	const auto * mountain = gameHandler->createObject(anchor, Obj::MOUNTAIN, 0);
+	const auto * mountain = gameHandler->createObject(anchor, Obj::MOUNTAIN, 0, "", false);
 	ASSERT_NE(mountain, nullptr);
 	EXPECT_EQ(mountain->anchorPos(), anchor);
 	for(const auto & tile : mountain->getBlockedPos())
@@ -1847,7 +1887,7 @@ TEST_F(MapScriptWriteTest, obstacleTakesARandomTemplateThatFits)
 	ASSERT_GT(treeTemplates.size(), 1u);
 	std::set<std::shared_ptr<const ObjectTemplate>> pictures;
 	for(int i = 0; i < 6; ++i)
-		pictures.insert(gameHandler->createObject(int3(8 + 4 * i, 30, 0), Obj::PINE_TREES, 0)->appearance);
+		pictures.insert(gameHandler->createObject(int3(8 + 4 * i, 30, 0), Obj::PINE_TREES, 0, "", false)->appearance);
 	EXPECT_GT(pictures.size(), 1u) << "every tree took the same picture";
 }
 
@@ -1861,7 +1901,7 @@ TEST_F(MapScriptWriteTest, objectCanNotCoverTheGrail)
 	{
 		try
 		{
-			gameHandler->createObject(int3(20, 20, 0), type, 0);
+			gameHandler->createObject(int3(20, 20, 0), type, 0, "", false);
 			ADD_FAILURE() << "object " << type.getNum() << " was placed on the grail";
 		}
 		catch(const std::runtime_error & e)
@@ -1929,10 +1969,10 @@ protected:
 		startGame(std::move(builder));
 
 		for(const int3 & anchor : {int3(10, 10, 0), int3(13, 10, 0), int3(16, 10, 0), int3(10, 14, 0), int3(14, 14, 0), int3(17, 13, 0)})
-			trees.push_back(gameHandler->createObject(anchor, snowUntilX || anchor.x % 2 ? Obj::PINE_TREES : Obj::OAK_TREES, 0)->id);
-		rock = gameHandler->createObject(int3(12, 18, 0), Obj::ROCK, 0)->id;
-		inner = gameHandler->createObject(int3(19, 19, 0), Obj::MOUNTAIN, 0)->id;
-		partial = gameHandler->createObject(int3(21, 12, 0), Obj::MOUNTAIN, 0)->id;
+			trees.push_back(gameHandler->createObject(anchor, snowUntilX || anchor.x % 2 ? Obj::PINE_TREES : Obj::OAK_TREES, 0, "", false)->id);
+		rock = gameHandler->createObject(int3(12, 18, 0), Obj::ROCK, 0, "", false)->id;
+		inner = gameHandler->createObject(int3(19, 19, 0), Obj::MOUNTAIN, 0, "", false)->id;
+		partial = gameHandler->createObject(int3(21, 12, 0), Obj::MOUNTAIN, 0, "", false)->id;
 
 		bool inside = false;
 		bool outside = false;
@@ -2131,6 +2171,83 @@ TEST_F(MapScriptObstacleTest, replacementRejectsInvalidRequests)
 	ASSERT_EQ(errors.size(), expected.size());
 	for(size_t i = 0; i < expected.size(); ++i)
 		EXPECT_NE(errors.at(i).String().find(expected.at(i)), std::string::npos) << errors.at(i).String();
+}
+
+TEST_F(MapScriptWriteTest, createsAnObstacleWithTheNamedTemplate)
+{
+	auto builder = MapScriptTest::baseMap(EMapFormat::SOD, WRITE_MAP_SCRIPT);
+	builder.pandora({30, 30, 0});
+	startGame(std::move(builder));
+
+	run("placeSummerPine", findFirst<CGPandoraBox>());
+
+	const auto & read = variable("pineTemplate").Vector();
+	ASSERT_EQ(read.size(), 3u) << "the handler must run to the end";
+	EXPECT_EQ(read.at(0).String(), "AVLPNTR0");
+	EXPECT_EQ(read.at(1).String(), "core:pineTrees");
+	EXPECT_EQ(read.at(2).String(), "core:object");
+
+	const auto * summer = gameState()->getObjInstance(ObjectInstanceID(variable("pine").Integer()));
+	ASSERT_NE(summer, nullptr);
+	EXPECT_EQ(summer->anchorPos(), int3(10, 10, 0));
+	const auto summerBlocked = summer->getBlockedPos();
+	ASSERT_FALSE(summerBlocked.empty());
+
+	run("placeSnowPine", findFirst<CGPandoraBox>());
+
+	EXPECT_EQ(variable("snowPineTemplate").String(), "AVLSNTR0");
+	const auto * snow = gameState()->getObjInstance(ObjectInstanceID(variable("snowPine").Integer()));
+	ASSERT_NE(snow, nullptr);
+	EXPECT_EQ(snow->anchorPos(), int3(10, 10, 0));
+	EXPECT_EQ(snow->getBlockedPos(), summerBlocked);
+	for(const auto & tile : snow->getBlockedPos())
+		EXPECT_TRUE(gameState()->getMap().getTile(tile).blocked()) << tile.toString();
+}
+
+TEST_F(MapScriptWriteTest, rejectsTemplatesOfAnotherTypeOrTerrain)
+{
+	auto builder = MapScriptTest::baseMap(EMapFormat::SOD, WRITE_MAP_SCRIPT);
+	builder.pandora({30, 30, 0});
+	startGame(std::move(builder));
+	const size_t objectsBefore = gameState()->getMap().getObjects().size();
+
+	run("rejectTemplates", findFirst<CGPandoraBox>());
+
+	const auto & errors = variable("templateErrors").Vector();
+	const std::vector<std::string> expected = {
+		"'AVLPNTR0' is not a template of this object",
+		"template 'AVLSNTR0' does not allow terrain core:grass",
+		"'noSuchPicture' is not a template of this object",
+		"the template name is empty",
+		"ok",
+	};
+	ASSERT_EQ(errors.size(), expected.size()) << "the handler must run to the end";
+	for(size_t i = 0; i < expected.size(); ++i)
+		EXPECT_NE(errors.at(i).String().find(expected.at(i)), std::string::npos) << "call " << i << ": " << errors.at(i).String();
+
+	EXPECT_EQ(gameState()->getMap().getObjects().size(), objectsBefore + 1) << "only the call without a template places an object";
+}
+
+TEST_F(MapScriptWriteTest, anyTerrainPlacesAWinterPictureOnGrass)
+{
+	auto builder = MapScriptTest::baseMap(EMapFormat::SOD, WRITE_MAP_SCRIPT);
+	builder.pandora({30, 30, 0});
+	startGame(std::move(builder));
+
+	run("placeSummerPine", findFirst<CGPandoraBox>());
+	const auto summerBlocked = gameState()->getObjInstance(ObjectInstanceID(variable("pine").Integer()))->getBlockedPos();
+	gameHandler->removeObject(gameState()->getObjInstance(ObjectInstanceID(variable("pine").Integer())), PlayerColor::NEUTRAL);
+
+	run("placeSnowPineOnGrass", findFirst<CGPandoraBox>());
+
+	const auto * snow = gameState()->getObjInstance(ObjectInstanceID(variable("snowPine").Integer()));
+	ASSERT_NE(snow, nullptr);
+	EXPECT_EQ(snow->appearance->animationFile.getName(), "AVLSNTR0");
+	EXPECT_EQ(gameState()->getMap().getTile(int3(10, 10, 0)).getTerrainID(), ETerrainId::GRASS);
+	EXPECT_EQ(snow->getBlockedPos(), summerBlocked);
+
+	run("placeAnyTerrainWithoutTemplate", findFirst<CGPandoraBox>());
+	EXPECT_NE(variable("anyTerrainError").String().find("anyTerrain needs a template"), std::string::npos);
 }
 
 TEST_F(MapScriptWriteTest, revealsAnAreaToAPlayerInTheGame)

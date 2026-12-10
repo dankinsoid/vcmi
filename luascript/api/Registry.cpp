@@ -27,6 +27,7 @@
 #include "LuaComponent.h"
 #include "LuaObstacleReplacement.h"
 #include "LuaPlayerOptions.h"
+#include "LuaObjectOptions.h"
 #include "LuaTownOptions.h"
 #include "LuaMetaString.h"
 #include "spells/TargetStepDescriptor.h"
@@ -113,6 +114,8 @@ Registry::Registry()
 	registerSerializable<LuaComponent>();
 	registerSerializable<LuaGarrisonStack>();
 	registerSerializable<LuaTownOptions>();
+	registerSerializable<LuaObjectTemplate>();
+	registerSerializable<LuaObjectOptions>();
 	registerSerializable<LuaPlayerOptions>();
 	registerSerializable<LuaObstacleFilter>();
 	registerSerializable<LuaObstacleReplacement>();
