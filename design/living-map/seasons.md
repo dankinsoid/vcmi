@@ -33,6 +33,14 @@ Engine: `MapObject:getTemplate()` (animation name, type, subtype) and `createObj
 
 Found in play 2026-12-11: a mine kept its snow picture on summer grass. Mines and other objects with per-terrain pictures keep the picture they had, while seasons, blight and magic land repaint the ground under them. Recreating them would lose their state (owner, garrison, stock), so the engine changes the picture in place: `server:setObjectTemplate(object, name)` with a new client pack carrying the object id and the template. The server accepts only a template of the same type and subtype, with identical blocked and visitable tiles, allowing the anchor terrain. After any repaint the mod gives each such object in the area a picture fitting the new terrain and restores the original when the original terrain returns.
 
+## Fixes after play (2026-12-11)
+
+- Obstacle swaps go in place: `setObjectTemplate` accepts, for static obstacles only, a template of another static obstacle type (the object's type and subtype change) and `anyTerrain`, with identical blocked tiles. Remove-and-create refused ~230 of ~1700 winter swaps where an obstacle shares tiles with a mine, dwelling or monster.
+- Transition: all regions of one original kind change on the same day of the transition window, in a fixed kind order. No per-region random day.
+- Spring: ground thaws on the first spring day; winter pictures melt during spring by groves (connected groups of obstacles), the winter share falling day by day to zero. No per-obstacle random mix.
+- Tiles touched by other scripts (healed blight, former changes) take part in seasons again once they match the original map; live blight stays out.
+- Towns have no seasonal pictures in H3; out of scope without new art.
+
 ## Magic land
 
 Parameter, default off: the former land shifts, rare and slow, whole regions of one terrain; drift back to the original by whole regions. `originAnchor` applies only here.
