@@ -117,7 +117,7 @@ public:
 	/// Returns the template to create the object with: the first one for visitable objects, a random fitting one otherwise.
 	/// Throws std::runtime_error, prefixed with the description, if the object would not fit at the position
 	std::shared_ptr<const ObjectTemplate> checkNewObjectPlacement(const std::string & description, const AObjectTypeHandler & handler, const int3 & visitablePosition, const std::string & animation = {}, bool anyTerrain = false);
-	const CGObjectInstance * createObject(const int3 & visitablePosition, MapObjectID type, MapObjectSubID subtype, const std::string & animation, bool anyTerrain) override;
+	const CGObjectInstance * createObject(const int3 & visitablePosition, MapObjectID type, MapObjectSubID subtype, const std::string & animation, bool anyTerrain = false) override;
 	const CGObjectInstance * createWanderingMonster(const int3 & visitablePosition, CreatureID creature, int unitSize) override;
 	const CGTownInstance * createTown(const TownCreationOptions & options) override;
 	const CGHeroInstance * addPlayer(PlayerColor player, const NewPlayerOptions & options) override;
@@ -276,7 +276,7 @@ public:
 	void razeBuildings(ObjectInstanceID town, const std::set<BuildingID> & buildings) override;
 	void resetRewardableObject(ObjectInstanceID object) override;
 	ObstacleReplacementResult replaceObstacles(const std::vector<int3> & tiles, const ObstacleReplacementFilter & filter) override;
-	void setObjectTemplate(const CGObjectInstance * object, const std::string & animation) override;
+	void setObjectTemplate(const CGObjectInstance * object, const std::string & animation, bool anyTerrain = false) override;
 	int changeTerrain(const std::vector<int3> & tiles, TerrainId terrain) override;
 	int changeRoads(const std::vector<int3> & tiles, RoadId road) override;
 	int changeRivers(const std::vector<int3> & tiles, RiverId river) override;

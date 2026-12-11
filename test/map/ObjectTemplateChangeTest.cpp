@@ -65,6 +65,56 @@ protected:
 		gameHandler = std::make_unique<CGameHandler>(*server, gameState());
 
 		findMinePictures();
+		findObstacleTwins();
+	}
+
+	/// A grass obstacle and an obstacle of another type with a snow picture on the same tiles
+	void findObstacleTwins()
+	{
+		for(const MapObjectID type : LIBRARY->objtypeh->knownObjects())
+		{
+			for(const MapObjectSubID subtype : LIBRARY->objtypeh->knownSubObjects(type))
+			{
+				const auto & handler = LIBRARY->objtypeh->getHandlerFor(type, subtype);
+				if(!handler.isStaticObject())
+					continue;
+				for(const auto & onGrass : handler.getTemplates(ETerrainId::GRASS))
+				{
+					if(onGrass->isVisitable() || !onGrass->canBePlacedAt(ETerrainId::GRASS))
+						continue;
+					const auto twin = findSnowTwin(type, subtype, *onGrass);
+					if(twin)
+					{
+						obstacleType = type;
+						obstacleSubtype = subtype;
+						obstacleGrass = onGrass;
+						twinType = twin->first.first;
+						twinSubtype = twin->first.second;
+						twinSnow = twin->second;
+						return;
+					}
+				}
+			}
+		}
+	}
+
+	std::optional<std::pair<std::pair<MapObjectID, MapObjectSubID>, std::shared_ptr<const ObjectTemplate>>> findSnowTwin(MapObjectID type, MapObjectSubID subtype, const ObjectTemplate & picture)
+	{
+		for(const MapObjectID otherType : LIBRARY->objtypeh->knownObjects())
+		{
+			for(const MapObjectSubID otherSubtype : LIBRARY->objtypeh->knownSubObjects(otherType))
+			{
+				if(otherType == type && otherSubtype == subtype)
+					continue;
+				const auto & handler = LIBRARY->objtypeh->getHandlerFor(otherType, otherSubtype);
+				if(!handler.isStaticObject())
+					continue;
+				for(const auto & candidate : handler.getTemplates(ETerrainId::SNOW))
+					if(!candidate->isVisitable() && !candidate->canBePlacedAt(ETerrainId::GRASS) && sameTiles(picture, *candidate))
+						return std::make_pair(std::make_pair(otherType, otherSubtype), candidate);
+			}
+		}
+		return std::nullopt;
 	}
 
 	/// A mine type with a grass picture and a snow picture on the same tiles
@@ -118,6 +168,12 @@ protected:
 	MapObjectSubID mineSubtype;
 	std::shared_ptr<const ObjectTemplate> grassPicture;
 	std::shared_ptr<const ObjectTemplate> snowPicture;
+	MapObjectID obstacleType;
+	MapObjectSubID obstacleSubtype;
+	std::shared_ptr<const ObjectTemplate> obstacleGrass;
+	MapObjectID twinType;
+	MapObjectSubID twinSubtype;
+	std::shared_ptr<const ObjectTemplate> twinSnow;
 };
 
 TEST_F(ObjectTemplateChangeTest, packReplacesThePictureAndKeepsTheObject)
@@ -131,6 +187,8 @@ TEST_F(ObjectTemplateChangeTest, packReplacesThePictureAndKeepsTheObject)
 
 	SetObjectTemplate pack;
 	pack.object = id;
+	pack.type = Obj::MINE;
+	pack.subtype = mineSubtype;
 	pack.appearance = snowPicture;
 	gameState()->apply(pack);
 
@@ -212,4 +270,94 @@ TEST_F(ObjectTemplateChangeTest, savedGameKeepsTheNewPicture)
 	EXPECT_EQ(loaded->appearance->animationFile, snowPicture->animationFile);
 	EXPECT_TRUE(loaded->blockingAt(MINE_POS));
 	EXPECT_TRUE(loaded->visitableAt(loaded->visitablePos()));
+}
+
+TEST_F(ObjectTemplateChangeTest, obstacleTakesThePictureOfAnotherObstacleType)
+{
+	ASSERT_NE(obstacleGrass, nullptr) << "no obstacle has a snow twin of another type";
+	const int3 pos(20, 20, 0);
+	const auto * obstacle = gameHandler->createObject(pos, obstacleType, obstacleSubtype, obstacleGrass->animationFile.getName(), false);
+	const auto id = obstacle->id;
+	const auto blocking = gameState()->getMap().getTile(pos).blockingObjects;
+
+	const std::string name = twinSnow->animationFile.getName();
+	EXPECT_NE(errorOf([&]{ gameHandler->setObjectTemplate(obstacle, name); }).find("does not allow terrain"), std::string::npos);
+	EXPECT_EQ(obstacle->ID, obstacleType);
+
+	gameHandler->setObjectTemplate(obstacle, name, true);
+
+	const auto * same = gameState()->getMap().getObject(id);
+	EXPECT_EQ(same, obstacle);
+	EXPECT_EQ(same->ID, twinType);
+	EXPECT_EQ(same->subID, twinSubtype);
+	EXPECT_EQ(same->appearance->animationFile, twinSnow->animationFile);
+	EXPECT_EQ(gameState()->getMap().getTile(pos).blockingObjects, blocking);
+	EXPECT_EQ(same->getObjectHandler().getTypeName(), LIBRARY->objtypeh->getHandlerFor(twinType, twinSubtype).getTypeName());
+
+	gameHandler->setObjectTemplate(obstacle, obstacleGrass->animationFile.getName(), true);
+	EXPECT_EQ(obstacle->ID, obstacleType);
+	EXPECT_EQ(obstacle->subID, obstacleSubtype);
+	EXPECT_EQ(obstacle->appearance->animationFile, obstacleGrass->animationFile);
+}
+
+TEST_F(ObjectTemplateChangeTest, anyTerrainAndOtherTypesAreOnlyForObstacles)
+{
+	ASSERT_NE(grassPicture, nullptr);
+	ASSERT_NE(obstacleGrass, nullptr);
+	const auto * mine = placeMine();
+	EXPECT_NE(errorOf([&]{ gameHandler->setObjectTemplate(mine, snowPicture->animationFile.getName(), true); }).find("only for static obstacles"), std::string::npos);
+	EXPECT_NE(errorOf([&]{ gameHandler->setObjectTemplate(mine, twinSnow->animationFile.getName()); }).find("is not a template of this object"), std::string::npos)
+		<< "a mine takes no obstacle picture";
+
+	const auto * obstacle = gameHandler->createObject(int3(20, 20, 0), obstacleType, obstacleSubtype, obstacleGrass->animationFile.getName(), false);
+	EXPECT_NE(errorOf([&]{ gameHandler->setObjectTemplate(obstacle, snowPicture->animationFile.getName(), true); }).find("is not a template of this object"), std::string::npos)
+		<< "an obstacle takes no mine picture";
+	EXPECT_EQ(obstacle->ID, obstacleType);
+}
+
+TEST_F(ObjectTemplateChangeTest, obstacleOfAnotherTypeNeedsTheSameBlockedTiles)
+{
+	ASSERT_NE(obstacleGrass, nullptr);
+	const auto * obstacle = gameHandler->createObject(int3(20, 20, 0), obstacleType, obstacleSubtype, obstacleGrass->animationFile.getName(), false);
+
+	for(const MapObjectID type : LIBRARY->objtypeh->knownObjects())
+	{
+		for(const MapObjectSubID subtype : LIBRARY->objtypeh->knownSubObjects(type))
+		{
+			const auto & handler = LIBRARY->objtypeh->getHandlerFor(type, subtype);
+			if(!handler.isStaticObject())
+				continue;
+			for(const auto & candidate : handler.getTemplates())
+			{
+				if(candidate->isVisitable() || sameTiles(*obstacleGrass, *candidate))
+					continue;
+				EXPECT_NE(errorOf([&]{ gameHandler->setObjectTemplate(obstacle, candidate->animationFile.getName(), true); }).find("other tiles"), std::string::npos) << candidate->animationFile.getName();
+				EXPECT_EQ(obstacle->appearance->animationFile, obstacleGrass->animationFile);
+				return;
+			}
+		}
+	}
+	FAIL() << "all obstacles block the same tiles";
+}
+
+TEST_F(ObjectTemplateChangeTest, savedGameKeepsTheNewObstacleType)
+{
+	ASSERT_NE(obstacleGrass, nullptr);
+	const auto * obstacle = gameHandler->createObject(int3(20, 20, 0), obstacleType, obstacleSubtype, obstacleGrass->animationFile.getName(), false);
+	gameHandler->setObjectTemplate(obstacle, twinSnow->animationFile.getName(), true);
+	const auto id = obstacle->id;
+
+	CMemorySerializer save;
+	gameState()->saveGame(save.oser);
+	CMemorySerializer load(save.extractBuffer());
+	auto loadedState = std::make_shared<CGameState>();
+	loadedState->preInit(LIBRARY);
+	load.iser.cb = loadedState.get();
+	loadedState->loadGame(load.iser);
+
+	const auto * loaded = loadedState->getMap().getObject(id);
+	ASSERT_NE(loaded, nullptr);
+	EXPECT_EQ(loaded->ID, twinType);
+	EXPECT_EQ(loaded->subID, twinSubtype);
+	EXPECT_EQ(loaded->appearance->animationFile, twinSnow->animationFile);
 }

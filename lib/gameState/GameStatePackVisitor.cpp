@@ -361,6 +361,8 @@ void GameStatePackVisitor::visitSetObjectTemplate(SetObjectTemplate & pack)
 	if(!pack.appearance)
 		throw std::runtime_error("SetObjectTemplate: object " + std::to_string(pack.object.getNum()) + " gets no template");
 
+	obj->ID = pack.type;
+	obj->subID = pack.subtype;
 	obj->appearance = pack.appearance;
 }
 

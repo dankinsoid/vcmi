@@ -5173,7 +5173,7 @@ ObstacleReplacementResult CGameHandler::replaceObstacles(const std::vector<int3>
 	return {static_cast<int>(plan.removed.size()), static_cast<int>(plan.placed.size()), plan.kept};
 }
 
-void CGameHandler::setObjectTemplate(const CGObjectInstance * object, const std::string & animation)
+void CGameHandler::setObjectTemplate(const CGObjectInstance * object, const std::string & animation, bool anyTerrain)
 {
 	if(!object || !gameState().getMap().getObject(object->id))
 		throw std::runtime_error("setObjectTemplate: the object is not on the map");
@@ -5186,8 +5186,11 @@ void CGameHandler::setObjectTemplate(const CGObjectInstance * object, const std:
 	if(animation.empty())
 		throw std::runtime_error(description + ": the template name is empty");
 
+	const bool isObstacle = object->getObjectHandler().isStaticObject();
+	if(anyTerrain && !isObstacle)
+		throw std::runtime_error(description + ": anyTerrain is only for static obstacles");
+
 	const auto & old = *object->appearance;
-	const auto candidates = object->getObjectHandler().getTemplates();
 	const auto named = [&animation](const std::shared_ptr<const ObjectTemplate> & candidate)
 	{
 		return boost::iequals(candidate->animationFile.getName(), animation);
@@ -5207,37 +5210,61 @@ void CGameHandler::setObjectTemplate(const CGObjectInstance * object, const std:
 		return true;
 	};
 
-	if(std::none_of(candidates.begin(), candidates.end(), named))
-		throw std::runtime_error(description + ": '" + animation + "' is not a template of this object");
+	// the object's own type comes first; other obstacle types follow in identifier order
+	std::vector<std::pair<MapObjectID, MapObjectSubID>> handlers{{object->ID, object->subID}};
+	if(isObstacle)
+	{
+		for(const MapObjectID type : LIBRARY->objtypeh->knownObjects())
+		{
+			for(const MapObjectSubID subtype : LIBRARY->objtypeh->knownSubObjects(type))
+			{
+				if((type != object->ID || subtype != object->subID) && LIBRARY->objtypeh->getHandlerFor(type, subtype).isStaticObject())
+					handlers.emplace_back(type, subtype);
+			}
+		}
+	}
 
 	// terrain of the tile the object is placed by, as createObject checks it
 	const int3 placedAt = old.isVisitable() ? object->visitablePos() : object->anchorPos();
 	const TerrainId terrain = gameState().getMap().getTile(placedAt).getTerrainID();
 
-	std::shared_ptr<const ObjectTemplate> chosen;
+	bool found = false;
 	std::optional<std::string> problem;
-	for(const auto & candidate : candidates)
+	std::shared_ptr<const ObjectTemplate> chosen;
+	std::pair<MapObjectID, MapObjectSubID> chosenType;
+	for(const auto & [type, subtype] : handlers)
 	{
-		if(!named(candidate))
-			continue;
-		if(!candidate->canBePlacedAt(terrain))
-			problem = "template '" + animation + "' does not allow terrain " + terrain.toEntity(LIBRARY)->getJsonKey();
-		else if(!sameTiles(*candidate))
-			problem = "template '" + animation + "' blocks or can be visited on other tiles";
-		else
+		for(const auto & candidate : LIBRARY->objtypeh->getHandlerFor(type, subtype).getTemplates())
 		{
-			chosen = candidate;
-			break;
+			if(!named(candidate))
+				continue;
+			found = true;
+			if(!anyTerrain && !candidate->canBePlacedAt(terrain))
+				problem = "template '" + animation + "' does not allow terrain " + terrain.toEntity(LIBRARY)->getJsonKey();
+			else if(!sameTiles(*candidate))
+				problem = "template '" + animation + "' blocks or can be visited on other tiles";
+			else
+			{
+				chosen = candidate;
+				chosenType = {type, subtype};
+				break;
+			}
 		}
+		if(chosen)
+			break;
 	}
+	if(!found)
+		throw std::runtime_error(description + ": '" + animation + "' is not a template of this object");
 	if(!chosen)
 		throw std::runtime_error(description + ": " + *problem);
 
-	if(chosen->animationFile == old.animationFile)
+	if(chosen->animationFile == old.animationFile && chosenType.first == object->ID && chosenType.second == object->subID)
 		return;
 
 	SetObjectTemplate pack;
 	pack.object = object->id;
+	pack.type = chosenType.first;
+	pack.subtype = chosenType.second;
 	pack.appearance = chosen;
 	sendAndApply(pack);
 }

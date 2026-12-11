@@ -563,10 +563,13 @@ struct DLL_LINKAGE SetTerrainTiles : public CPackForClient
 	}
 };
 
-/// Replaces the picture of an object; the template has the blocked and visitable tiles of the old one
+/// Replaces the picture of an object; the template has the blocked and visitable tiles of the old one.
+/// Static obstacles may change type and subtype with it.
 struct DLL_LINKAGE SetObjectTemplate : public CPackForClient
 {
 	ObjectInstanceID object;
+	MapObjectID type;
+	MapObjectSubID subtype;
 	std::shared_ptr<const ObjectTemplate> appearance;
 
 	void visitTyped(ICPackVisitor & visitor) override;
@@ -574,6 +577,8 @@ struct DLL_LINKAGE SetObjectTemplate : public CPackForClient
 	template <typename Handler> void serialize(Handler & h)
 	{
 		h & object;
+		h & type;
+		subtype.serializeIdentifier(h, type);
 		h & appearance;
 	}
 };

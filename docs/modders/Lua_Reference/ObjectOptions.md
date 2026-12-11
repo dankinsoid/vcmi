@@ -10,6 +10,6 @@ Animation name of the picture to place, from MapObject:getTemplate, in any lette
 
 ### anyTerrain
 
-Only with 'template': places the picture even where its terrain does not allow it, such as a snow picture on grass, for seasonal pictures. Every other check of createObject stays. Default: false.
+Only with 'template': places the picture even where its terrain does not allow it, such as a snow picture on grass, for seasonal pictures. Every other check of createObject stays. AdventureServer:setObjectTemplate reads only this option. Default: false.
 
 - type: `boolean?`

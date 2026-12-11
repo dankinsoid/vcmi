@@ -212,10 +212,11 @@ function AdventureServer:razeBuilding(town, building) end
 ---@return MapObject # The new object.
 function AdventureServer:createObject(type, subtype, x, y, z, options) end
 
----Changes the picture of an object in place, keeping its owner, garrison, stock and every other state. For objects whose picture depends on the terrain under them, such as mines, after the terrain was repainted. Errors when the picture is not of the object's type and subtype, when it blocks or can be visited on other tiles than the current one, when it does not allow the terrain under the object, and for heroes and boats.
+---Changes the picture of an object in place, keeping its owner, garrison, stock and every other state. For objects whose picture depends on the terrain under them, such as mines, after the terrain was repainted. A static obstacle may take the picture of any other obstacle type, with the same blocked tiles; its type and subtype become those of the picture, and the option 'anyTerrain' skips the terrain check, for seasonal pictures on other ground. Errors when the picture is not of the object's type and subtype (for an obstacle: of no obstacle type), when it blocks or can be visited on other tiles than the current one, when it does not allow the terrain under the object (without 'anyTerrain'), for 'anyTerrain' on an object that is not a static obstacle, and for heroes and boats.
 ---@param target MapObject # Map object to repaint.
 ---@param name string # Picture to give, as MapObject:getTemplate returns it in 'animation'; case does not matter.
-function AdventureServer:setObjectTemplate(target, name) end
+---@param options ObjectOptions? # Only 'anyTerrain' is read here; nil for the terrain check.
+function AdventureServer:setObjectTemplate(target, name, options) end
 
 ---Places an aggressive wandering monster that grows every week and may flee, like the monsters that appear at the start of a week. Errors as createObject does, and on water.
 ---@param creature Creature # Creature of the monster, as returned by Services:getCreatureByName.
@@ -1883,7 +1884,7 @@ local MetaStringStep = {}
 ---Optional settings of an object placed by AdventureServer:createObject.
 ---@class ObjectOptions
 ---@field template string? # Animation name of the picture to place, from MapObject:getTemplate, in any letter case. The picture may share tiles with other obstacles, as pictures on maps do; any other object on a tile still refuses it. Default: a random picture among those of the terrain that fit there, on free tiles.
----@field anyTerrain boolean? # Only with 'template': places the picture even where its terrain does not allow it, such as a snow picture on grass, for seasonal pictures. Every other check of createObject stays. Default: false.
+---@field anyTerrain boolean? # Only with 'template': places the picture even where its terrain does not allow it, such as a snow picture on grass, for seasonal pictures. Every other check of createObject stays. AdventureServer:setObjectTemplate reads only this option. Default: false.
 local ObjectOptions = {}
 
 ---The picture of a map object: its animation and the type and subtype it belongs to.

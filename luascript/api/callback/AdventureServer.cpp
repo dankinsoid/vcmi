@@ -303,13 +303,17 @@ void AdventureServerProxy::registerMethods(MethodRegistrar & R)
 	R.function<&AdventureServerProxy::setObjectTemplate>("setObjectTemplate",
 		{
 			{"target", "Map object to repaint."},
-			{"name",   "Picture to give, as MapObject:getTemplate returns it in 'animation'; case does not matter."}
+			{"name",   "Picture to give, as MapObject:getTemplate returns it in 'animation'; case does not matter."},
+			{"options", "Only 'anyTerrain' is read here; nil for the terrain check."}
 		}, {},
 		"Changes the picture of an object in place, keeping its owner, garrison, stock and every other state. "
 		"For objects whose picture depends on the terrain under them, such as mines, after the terrain was repainted. "
-		"Errors when the picture is not of the object's type and subtype, when it blocks or can be visited on "
-		"other tiles than the current one, when it does not allow the terrain under the object, "
-		"and for heroes and boats.");
+		"A static obstacle may take the picture of any other obstacle type, with the same blocked tiles; its type "
+		"and subtype become those of the picture, and the option 'anyTerrain' skips the terrain check, for "
+		"seasonal pictures on other ground. Errors when the picture is not of the object's type and subtype "
+		"(for an obstacle: of no obstacle type), when it blocks or can be visited on "
+		"other tiles than the current one, when it does not allow the terrain under the object "
+		"(without 'anyTerrain'), for 'anyTerrain' on an object that is not a static obstacle, and for heroes and boats.");
 	R.function<&AdventureServerProxy::createWanderingMonster>("createWanderingMonster",
 		{
 			{"creature", "Creature of the monster, as returned by Services:getCreatureByName."},
@@ -799,9 +803,11 @@ const CGObjectInstance * AdventureServerProxy::createObject(IGameEventCallback &
 	return object.createObject(int3(x, y, z), MapObjectID(*typeID), MapObjectSubID(*subtypeID), animation, anyTerrain);
 }
 
-void AdventureServerProxy::setObjectTemplate(IGameEventCallback & object, const CGObjectInstance & target, const std::string & name)
+void AdventureServerProxy::setObjectTemplate(IGameEventCallback & object, const CGObjectInstance & target, const std::string & name, const std::optional<LuaObjectOptions> & options)
 {
-	object.setObjectTemplate(&target, name);
+	if(options && options->templateName)
+		throw std::runtime_error("setObjectTemplate: the picture is the 'name' argument, not an option");
+	object.setObjectTemplate(&target, name, options && options->anyTerrain.value_or(false));
 }
 
 const CGObjectInstance * AdventureServerProxy::createWanderingMonster(IGameEventCallback & object, const Creature & creature, int32_t count, int32_t x, int32_t y, int32_t z)
