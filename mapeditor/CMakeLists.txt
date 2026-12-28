@@ -4,6 +4,7 @@ set(editor_SRCS
 		mainwindow.cpp
 		editorstartup.cpp
 		randommapcli.cpp
+		rendercli.cpp
 		editorbridge.cpp
 		BitmapHandler.cpp
 		maphandler.cpp
@@ -86,6 +87,7 @@ set(editor_HEADERS
 		mainwindow.h
 		editorstartup.h
 		randommapcli.h
+		rendercli.h
 		editorbridge.h
 		BitmapHandler.h
 		maphandler.h

@@ -12,6 +12,7 @@
 #include <QCoreApplication>
 #include "mainwindow.h"
 #include "randommapcli.h"
+#include "rendercli.h"
 
 #ifndef ENABLE_SINGLE_APP_BUILD
 int main(int argc, char * argv[])
@@ -20,6 +21,14 @@ int main(int argc, char * argv[])
 	{
 		QCoreApplication vcmieditor(argc, argv);
 		return runRandomMapCommand(QCoreApplication::arguments());
+	}
+
+	if(isRenderCommand(argc, argv))
+	{
+		if(!qEnvironmentVariableIsSet("QT_QPA_PLATFORM"))
+			qputenv("QT_QPA_PLATFORM", "minimal");
+		QApplication vcmieditor(argc, argv);
+		return runRenderCommand(QCoreApplication::arguments());
 	}
 
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)

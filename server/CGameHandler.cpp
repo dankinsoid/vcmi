@@ -700,6 +700,10 @@ void CGameHandler::onNewTurn()
 		if (elem)
 			elem->newTurn(*this, *randomizer);
 	}
+
+	// test aid: headless runs have no human interface that autosaves
+	if(settings["session"]["headless"].Bool() && std::getenv("VCMI_SNAPSHOT_DAYS"))
+		save(boost::str(boost::format("Saves/Snapshots/Day%03d") % gameState().day), PlayerColor::CANNOT_DETERMINE);
 }
 
 void CGameHandler::start(bool resume)
