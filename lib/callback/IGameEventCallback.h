@@ -110,7 +110,7 @@ public:
 	virtual ObstacleLayout planObstacleRelayout(const std::vector<int3> & tiles) = 0;
 	/// Removes the named static obstacles and puts in the pieces, ignoring their terrain; returns the new objects.
 	/// Throws std::runtime_error and changes nothing if a name is not a static obstacle, a piece names no template
-	/// of a static obstacle, or it would cover a visitable tile or leave the map
+	/// of a static obstacle, or it would cover a visitable tile or lie wholly outside the map
 	virtual std::vector<const CGObjectInstance *> changeObstacles(const std::vector<std::string> & removed, const std::vector<ObstaclePiece> & placed) = 0;
 	/// Gives the object the template with that animation name, compared case-insensitively. Throws std::runtime_error
 	/// and changes nothing unless the template is of the object's type and subtype, blocks and can be visited on the

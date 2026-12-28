@@ -5204,15 +5204,19 @@ std::vector<const CGObjectInstance *> CGameHandler::changeObstacles(const std::v
 		const auto templ = ObstacleReplacementPlacer::findObstacleTemplate(piece.type, piece.subtype, piece.animation);
 		if(!templ)
 			throw std::runtime_error(description + " is not a template of a static obstacle of this type");
-		// maps keep pictures whose bottom-right tile is past the edge, only the blocked tiles must be on the map
+		// pictures of maps hang over the edge, with their bottom-right tile or even blocked tiles outside
+		bool onMap = false;
 		for(const auto & offset : templ->getBlockedOffsets())
 		{
 			const int3 tile = piece.position + offset;
 			if(!gameState().isInTheMap(tile))
-				throw std::runtime_error(description + " reaches outside the map");
+				continue;
+			onMap = true;
 			if(map.getTile(tile).visitable())
 				throw std::runtime_error(description + " would cover the object on tile " + tile.toString());
 		}
+		if(!onMap)
+			throw std::runtime_error(description + " is outside the map");
 		templates.push_back(templ);
 	}
 

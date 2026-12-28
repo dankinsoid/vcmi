@@ -263,7 +263,7 @@ function AdventureServer:replaceObstacles(tiles, filter) end
 ---@return ObstacleLayout # The obstacles to remove and to put in, and the tiles whose blocking changes.
 function AdventureServer:planObstacleRelayout(tiles) end
 
----Removes and places static obstacles and shows the change to every player at once. Pieces ignore the terrain they allow, so the 'removed' pieces of a plan restore the former layout. Errors, changing nothing, when a name is not a static obstacle, a piece has no such picture, or it would cover a visitable tile or leave the map.
+---Removes and places static obstacles and shows the change to every player at once. Pieces ignore the terrain they allow, so the 'removed' pieces of a plan restore the former layout. Errors, changing nothing, when a name is not a static obstacle, a piece has no such picture, or it would cover a visitable tile or lie wholly outside the map.
 ---@param remove string[] # Instance names of static obstacles to remove.
 ---@param place ObstaclePiece[] # Obstacles to put in.
 ---@return MapObject[] # The new objects, in the order of 'place'.

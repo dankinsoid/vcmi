@@ -1558,11 +1558,13 @@ function Map:rejectLayouts(game, server, object, hero)
 	local x, y, z = object:getPosition()
 	local picture = server:createObject("core:rock", "core:object", 5, 20, 0):getTemplate().animation
 	local rock = {type = "core:rock", subtype = "core:object", template = picture, x = x, y = y, z = z}
+	local outside = {type = "core:rock", subtype = "core:object", template = picture, x = 50, y = 50, z = 0}
 	server:setMapVariable("layoutErrors", {
 		try(server, "planObstacleRelayout", {{40, 0, 0}}),
 		try(server, "changeObstacles", {object:getInstanceName()}, {}),
 		try(server, "changeObstacles", {}, {{type = "core:rock", subtype = "core:object", template = "noSuchPicture", x = 5, y = 5, z = 0}}),
 		try(server, "changeObstacles", {}, {rock}),
+		try(server, "changeObstacles", {}, {outside}),
 	})
 end
 
@@ -2295,7 +2297,7 @@ TEST_F(MapScriptObstacleTest, relayoutRejectsInvalidRequests)
 	run("rejectLayouts", findFirst<CGPandoraBox>());
 
 	const auto & errors = variable("layoutErrors").Vector();
-	const std::vector<std::string> expected = {"is outside the map", "is not a static obstacle", "is not a template", "would cover the object"};
+	const std::vector<std::string> expected = {"is outside the map", "is not a static obstacle", "is not a template", "would cover the object", "is outside the map"};
 	ASSERT_EQ(errors.size(), expected.size());
 	for(size_t i = 0; i < expected.size(); ++i)
 		EXPECT_NE(errors.at(i).String().find(expected.at(i)), std::string::npos) << errors.at(i).String();
