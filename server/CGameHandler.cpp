@@ -5204,9 +5204,7 @@ std::vector<const CGObjectInstance *> CGameHandler::changeObstacles(const std::v
 		const auto templ = ObstacleReplacementPlacer::findObstacleTemplate(piece.type, piece.subtype, piece.animation);
 		if(!templ)
 			throw std::runtime_error(description + " is not a template of a static obstacle of this type");
-		if(!gameState().isInTheMap(piece.position))
-			throw std::runtime_error(description + " is outside the map");
-
+		// maps keep pictures whose bottom-right tile is past the edge, only the blocked tiles must be on the map
 		for(const auto & offset : templ->getBlockedOffsets())
 		{
 			const int3 tile = piece.position + offset;
@@ -5224,7 +5222,11 @@ std::vector<const CGObjectInstance *> CGameHandler::changeObstacles(const std::v
 	std::vector<const CGObjectInstance *> result;
 	for(size_t i = 0; i < placed.size(); ++i)
 	{
-		auto obstacle = createNewObject(placed[i].position, placed[i].type, placed[i].subtype, templates[i]);
+		auto & handler = LIBRARY->objtypeh->getHandlerFor(placed[i].type, placed[i].subtype);
+		auto obstacle = handler.create(&gameInfo(), templates[i]);
+		obstacle->setAnchorPos(placed[i].position);
+		gs->getMap().generateUniqueInstanceName(obstacle.get());
+		handler.configureObject(obstacle.get(), *randomizer);
 		newObject(obstacle, PlayerColor::NEUTRAL);
 		result.push_back(obstacle.get());
 	}

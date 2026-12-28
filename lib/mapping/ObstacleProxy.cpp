@@ -729,8 +729,12 @@ public:
 			eroded += changed;
 		}
 
+		// land without obstacles gets some too
+		const int land = static_cast<int>(std::ranges::count_if(area, [this](const int3 & t) { return isWalkable(t); }));
+		const int goal = rand.nextInt(std::max(target * 7 / 10, land / 10), std::max(target * 13 / 10, land / 4));
+
 		int grown = 0;
-		const int toGrow = eroded * rand.nextInt(85, 115) / 100;
+		const int toGrow = goal - static_cast<int>(blocked.size());
 		while(grown < toGrow)
 		{
 			const int changed = changeClump(std::min(rand.nextInt(6, 30), toGrow - grown), true);
