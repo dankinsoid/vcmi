@@ -37,6 +37,8 @@ struct LuaTownOptions;
 struct LuaPlayerOptions;
 struct LuaObstacleFilter;
 struct LuaObstacleReplacement;
+struct LuaObstaclePiece;
+struct LuaObstacleLayout;
 
 class AdventureServerProxy : public RawPointerWrapper<IGameEventCallback, AdventureServerProxy>
 {
@@ -90,6 +92,8 @@ public:
 	static void setObjectTemplate(IGameEventCallback & object, const CGObjectInstance & target, const std::string & name, const std::optional<LuaObjectOptions> & options);
 	static void resetObject(IGameEventCallback & object, const CGObjectInstance & target);
 	static LuaObstacleReplacement replaceObstacles(IGameEventCallback & object, const std::vector<int3> & tiles, const std::optional<LuaObstacleFilter> & filter);
+	static LuaObstacleLayout planObstacleRelayout(IGameEventCallback & object, const std::vector<int3> & tiles);
+	static std::vector<const CGObjectInstance *> changeObstacles(IGameEventCallback & object, const std::vector<std::string> & removed, const std::vector<LuaObstaclePiece> & placed);
 	static int setTerrain(IGameEventCallback & object, const std::vector<int3> & tiles, const std::string & terrain);
 	static int setRoad(IGameEventCallback & object, const std::vector<int3> & tiles, const std::optional<std::string> & road);
 	static int setRiver(IGameEventCallback & object, const std::vector<int3> & tiles, const std::optional<std::string> & river);

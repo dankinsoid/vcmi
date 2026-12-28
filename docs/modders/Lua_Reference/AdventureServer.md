@@ -312,6 +312,23 @@ Replaces the obstacles that lie entirely inside the area, such as trees, mountai
 
 - returns [`ObstacleReplacement`](ObstacleReplacement.md) — Counts of removed and placed obstacles and the tiles of obstacles left in place.
 
+### planObstacleRelayout
+
+Plans new shapes for the obstacles that lie entirely inside the area, so mountains, forests and lakes appear and vanish, with obstacles of the terrain as the random map generator picks them. Changes nothing; apply the plan with AdventureServer:changeObstacles. Passable tiles stay connected as before, and visitable objects, the tiles next to them, roads and rivers stay free. Errors when a tile is outside the map.
+
+- param `tiles`: `integer[][]` — Area, each tile a table {x, y, z}; at most 4096.
+
+- returns [`ObstacleLayout`](ObstacleLayout.md) — The obstacles to remove and to put in, and the tiles whose blocking changes.
+
+### changeObstacles
+
+Removes and places static obstacles and shows the change to every player at once. Pieces ignore the terrain they allow, so the 'removed' pieces of a plan restore the former layout. Errors, changing nothing, when a name is not a static obstacle, a piece has no such picture, or it would cover a visitable tile or leave the map.
+
+- param `remove`: `string[]` — Instance names of static obstacles to remove.
+- param `place`: [`ObstaclePiece[]`](ObstaclePiece.md) — Obstacles to put in.
+
+- returns [`MapObject[]`](MapObject.md) — The new objects, in the order of 'place'.
+
 ### setRoad
 
 Lays or removes a road and shows the change to every player at once. Neighbouring roads change their picture to connect. Errors, changing nothing, when a tile is outside the map, or when a road is laid on water or rock.

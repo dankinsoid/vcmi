@@ -37,6 +37,7 @@
 #include "../../../lib/entities/building/CBuilding.h"
 #include "../../../lib/entities/faction/CTown.h"
 #include "../../../lib/int3.h"
+#include "../../../lib/mapObjectConstructors/AObjectTypeHandler.h"
 #include "../../../lib/mapObjectConstructors/CObjectClassesHandler.h"
 #include "../../../lib/modding/IdentifierStorage.h"
 #include "../../../lib/json/JsonNode.h"
@@ -378,6 +379,24 @@ void AdventureServerProxy::registerMethods(MethodRegistrar & R)
 		"An obstacle whose tiles no obstacle of the filter fits on its terrain stays, and its tiles are listed in the "
 		"result. Obstacles reaching outside the area, and obstacles of other types than filter.types, are not touched. "
 		"Errors, changing nothing, when a tile is outside the map or a type or set is unknown.");
+	R.function<&AdventureServerProxy::planObstacleRelayout>("planObstacleRelayout",
+		{
+			{"tiles", "Area, each tile a table {x, y, z}; at most 4096."}
+		},
+		{"The obstacles to remove and to put in, and the tiles whose blocking changes."},
+		"Plans new shapes for the obstacles that lie entirely inside the area, so mountains, forests and lakes appear "
+		"and vanish, with obstacles of the terrain as the random map generator picks them. Changes nothing; apply the plan "
+		"with AdventureServer:changeObstacles. Passable tiles stay connected as before, and visitable objects, the tiles "
+		"next to them, roads and rivers stay free. Errors when a tile is outside the map.");
+	R.function<&AdventureServerProxy::changeObstacles>("changeObstacles",
+		{
+			{"remove", "Instance names of static obstacles to remove."},
+			{"place",  "Obstacles to put in."}
+		},
+		{"The new objects, in the order of 'place'."},
+		"Removes and places static obstacles and shows the change to every player at once. Pieces ignore the terrain "
+		"they allow, so the 'removed' pieces of a plan restore the former layout. Errors, changing nothing, when a name "
+		"is not a static obstacle, a piece has no such picture, or it would cover a visitable tile or leave the map.");
 	R.function<&AdventureServerProxy::setRoad>("setRoad",
 		{
 			{"tiles", "Tiles to change, each a table {x, y, z}; at most 4096."},
@@ -920,6 +939,54 @@ LuaObstacleReplacement AdventureServerProxy::replaceObstacles(IGameEventCallback
 	for(const auto & tile : result.kept)
 		reply.kept.push_back({tile.x, tile.y, tile.z});
 	return reply;
+}
+
+LuaObstacleLayout AdventureServerProxy::planObstacleRelayout(IGameEventCallback & object, const std::vector<int3> & tiles)
+{
+	const auto layout = object.planObstacleRelayout(tiles);
+
+	const auto convert = [](const ObstaclePiece & piece)
+	{
+		LuaObstaclePiece result;
+		if(!piece.name.empty())
+			result.name = piece.name;
+		result.type = LIBRARY->objtypeh->getJsonKey(piece.type);
+		result.subtype = LIBRARY->objtypeh->getHandlerFor(piece.type, piece.subtype).getJsonKey();
+		result.templateName = piece.animation;
+		result.x = piece.position.x;
+		result.y = piece.position.y;
+		result.z = piece.position.z;
+		return result;
+	};
+
+	LuaObstacleLayout reply;
+	std::ranges::transform(layout.removed, std::back_inserter(reply.removed), convert);
+	std::ranges::transform(layout.placed, std::back_inserter(reply.placed), convert);
+	for(const auto & tile : layout.opened)
+		reply.opened.push_back({tile.x, tile.y, tile.z});
+	for(const auto & tile : layout.closed)
+		reply.closed.push_back({tile.x, tile.y, tile.z});
+	return reply;
+}
+
+std::vector<const CGObjectInstance *> AdventureServerProxy::changeObstacles(IGameEventCallback & object, const std::vector<std::string> & removed, const std::vector<LuaObstaclePiece> & placed)
+{
+	const auto & identifiers = *LIBRARY->identifiers();
+
+	std::vector<ObstaclePiece> pieces;
+	for(const auto & piece : placed)
+	{
+		const auto typeID = identifiers.getIdentifier(ModScope::scopeGame(), "object", piece.type, true);
+		if(!typeID)
+			throw std::runtime_error("changeObstacles: unknown object type '" + piece.type + "'");
+		const auto subtypeID = identifiers.getIdentifier(ModScope::scopeGame(), LIBRARY->objtypeh->getJsonKey(MapObjectID(*typeID)), piece.subtype, true);
+		if(!subtypeID)
+			throw std::runtime_error("changeObstacles: object type '" + piece.type + "' has no subtype '" + piece.subtype + "'");
+
+		pieces.push_back({"", MapObjectID(*typeID), MapObjectSubID(*subtypeID), piece.templateName, int3(piece.x, piece.y, piece.z)});
+	}
+
+	return object.changeObstacles(removed, pieces);
 }
 
 int AdventureServerProxy::setRoad(IGameEventCallback & object, const std::vector<int3> & tiles, const std::optional<std::string> & road)

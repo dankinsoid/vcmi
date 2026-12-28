@@ -51,4 +51,50 @@ struct LuaObstacleReplacement final : ApiSerializable<LuaObstacleReplacement>
 	}
 };
 
+struct LuaObstaclePiece final : ApiSerializable<LuaObstaclePiece>
+{
+	static constexpr std::string_view luaName = "ObstaclePiece";
+	static constexpr std::string_view luaDescription = "A static obstacle on the map, or one to put there.";
+
+	std::optional<std::string> name;
+	std::string type;
+	std::string subtype;
+	std::string templateName;
+	int x = 0;
+	int y = 0;
+	int z = 0;
+
+	template<typename Serializer>
+	void serializeScript(Serializer & s)
+	{
+		s("name",     name,         "Instance name of an obstacle on the map, as MapObject:getInstanceName returns it; nil for one to put there.");
+		s("type",     type,         "Scoped JSON key of the object type.");
+		s("subtype",  subtype,      "Scoped JSON key of the object subtype.");
+		s("template", templateName, "Animation name of the picture.");
+		s("x",        x,            "Column of the bottom-right tile of the picture.");
+		s("y",        y,            "Row of the bottom-right tile of the picture.");
+		s("z",        z,            "Level.");
+	}
+};
+
+struct LuaObstacleLayout final : ApiSerializable<LuaObstacleLayout>
+{
+	static constexpr std::string_view luaName = "ObstacleLayout";
+	static constexpr std::string_view luaDescription = "Result of AdventureServer:planObstacleRelayout.";
+
+	std::vector<LuaObstaclePiece> removed;
+	std::vector<LuaObstaclePiece> placed;
+	std::vector<std::vector<int>> opened;
+	std::vector<std::vector<int>> closed;
+
+	template<typename Serializer>
+	void serializeScript(Serializer & s)
+	{
+		s("removed", removed, "Obstacles to remove.");
+		s("placed",  placed,  "Obstacles to put in.");
+		s("opened",  opened,  "Tiles {x, y, z} that stop being blocked.");
+		s("closed",  closed,  "Tiles {x, y, z} that become blocked.");
+	}
+};
+
 }

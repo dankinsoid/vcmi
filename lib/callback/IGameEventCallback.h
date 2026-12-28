@@ -104,6 +104,14 @@ public:
 	/// the same tiles stay blocked. Obstacles whose tiles can not be refilled stay. Throws std::runtime_error and changes
 	/// nothing if a tile is outside the map or more than 4096 tiles are given
 	virtual ObstacleReplacementResult replaceObstacles(const std::vector<int3> & tiles, const ObstacleReplacementFilter & filter) = 0;
+	/// Lays out the static obstacles lying entirely inside the area anew, in other shapes, without changing the map.
+	/// Free tiles stay connected as before. Visitable objects, their neighbour tiles, roads and rivers stay free.
+	/// Throws std::runtime_error as replaceObstacles does
+	virtual ObstacleLayout planObstacleRelayout(const std::vector<int3> & tiles) = 0;
+	/// Removes the named static obstacles and puts in the pieces, ignoring their terrain; returns the new objects.
+	/// Throws std::runtime_error and changes nothing if a name is not a static obstacle, a piece names no template
+	/// of a static obstacle, or it would cover a visitable tile or leave the map
+	virtual std::vector<const CGObjectInstance *> changeObstacles(const std::vector<std::string> & removed, const std::vector<ObstaclePiece> & placed) = 0;
 	/// Gives the object the template with that animation name, compared case-insensitively. Throws std::runtime_error
 	/// and changes nothing unless the template is of the object's type and subtype, blocks and can be visited on the
 	/// same tiles, and allows the terrain under the object. A static obstacle may take the template of any other

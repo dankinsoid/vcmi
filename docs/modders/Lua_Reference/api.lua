@@ -258,6 +258,17 @@ function AdventureServer:setTerrain(tiles, terrain) end
 ---@return ObstacleReplacement # Counts of removed and placed obstacles and the tiles of obstacles left in place.
 function AdventureServer:replaceObstacles(tiles, filter) end
 
+---Plans new shapes for the obstacles that lie entirely inside the area, so mountains, forests and lakes appear and vanish, with obstacles of the terrain as the random map generator picks them. Changes nothing; apply the plan with AdventureServer:changeObstacles. Passable tiles stay connected as before, and visitable objects, the tiles next to them, roads and rivers stay free. Errors when a tile is outside the map.
+---@param tiles integer[][] # Area, each tile a table {x, y, z}; at most 4096.
+---@return ObstacleLayout # The obstacles to remove and to put in, and the tiles whose blocking changes.
+function AdventureServer:planObstacleRelayout(tiles) end
+
+---Removes and places static obstacles and shows the change to every player at once. Pieces ignore the terrain they allow, so the 'removed' pieces of a plan restore the former layout. Errors, changing nothing, when a name is not a static obstacle, a piece has no such picture, or it would cover a visitable tile or leave the map.
+---@param remove string[] # Instance names of static obstacles to remove.
+---@param place ObstaclePiece[] # Obstacles to put in.
+---@return MapObject[] # The new objects, in the order of 'place'.
+function AdventureServer:changeObstacles(remove, place) end
+
 ---Lays or removes a road and shows the change to every player at once. Neighbouring roads change their picture to connect. Errors, changing nothing, when a tile is outside the map, or when a road is laid on water or rock.
 ---@param tiles integer[][] # Tiles to change, each a table {x, y, z}; at most 4096.
 ---@param road string? # Road, as returned by Tile:getRoad, e.g. 'core:dirtRoad'; nil removes the road.
@@ -1928,6 +1939,25 @@ function Obstacle:getSpell() end
 ---@field types string[]? # Obstacle types: 'mountain', 'tree', 'lake', 'crater', 'rock', 'plant', 'structure', 'animal', 'other'. Only obstacles of these types are replaced. Default: the types of 'sets', or every type.
 ---@field sets string[]? # Obstacle sets, by the keys of the biomes in config/biomes.json or of mods, e.g. 'autumnOakTrees'; the mod scope may be omitted. Default: every set of the types.
 local ObstacleFilter = {}
+
+---Result of AdventureServer:planObstacleRelayout.
+---@class ObstacleLayout
+---@field removed ObstaclePiece[] # Obstacles to remove.
+---@field placed ObstaclePiece[] # Obstacles to put in.
+---@field opened integer[][] # Tiles {x, y, z} that stop being blocked.
+---@field closed integer[][] # Tiles {x, y, z} that become blocked.
+local ObstacleLayout = {}
+
+---A static obstacle on the map, or one to put there.
+---@class ObstaclePiece
+---@field name string? # Instance name of an obstacle on the map, as MapObject:getInstanceName returns it; nil for one to put there.
+---@field type string # Scoped JSON key of the object type.
+---@field subtype string # Scoped JSON key of the object subtype.
+---@field template string # Animation name of the picture.
+---@field x integer # Column of the bottom-right tile of the picture.
+---@field y integer # Row of the bottom-right tile of the picture.
+---@field z integer # Level.
+local ObstaclePiece = {}
 
 ---Result of AdventureServer:replaceObstacles.
 ---@class ObstacleReplacement

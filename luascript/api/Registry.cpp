@@ -119,6 +119,8 @@ Registry::Registry()
 	registerSerializable<LuaPlayerOptions>();
 	registerSerializable<LuaObstacleFilter>();
 	registerSerializable<LuaObstacleReplacement>();
+	registerSerializable<LuaObstaclePiece>();
+	registerSerializable<LuaObstacleLayout>();
 	registerSerializable<BonusDescriptor>();
 	registerSerializable<BonusFilter>();
 	registerSerializable<SpellObstacleDescriptor>();

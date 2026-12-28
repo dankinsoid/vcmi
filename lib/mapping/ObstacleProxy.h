@@ -113,6 +113,15 @@ public:
 	/// Reads the map only; the caller removes and adds the objects. Takes randomness from \p rand
 	static ObstacleReplacementPlan plan(const CMap & map, IGameInfoCallback * cb, const std::vector<int3> & tiles, const ObstacleReplacementFilter & filter, vstd::RNG & rand);
 
+	/// New shapes for the obstacles lying inside the area, keeping the connectivity of the free tiles. Reads the map only
+	static ObstacleLayout planRelayout(const CMap & map, IGameInfoCallback * cb, const std::vector<int3> & tiles, vstd::RNG & rand);
+
+	/// The template of a static obstacle type that changeObstacles puts in for this animation name, or nullptr
+	static std::shared_ptr<const ObjectTemplate> findObstacleTemplate(MapObjectID type, MapObjectSubID subtype, const std::string & animation);
+
 private:
+	/// Drops templates that findObstacleTemplate would resolve to other blocked tiles
+	void keepRestorableTemplates();
+
 	const CMap & map;
 };

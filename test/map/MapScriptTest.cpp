@@ -1533,6 +1533,39 @@ function Map:replaceErrors(game, server, object, hero)
 	})
 end
 
+function Map:relayout(game, server, object, hero)
+	server:setRoad({{8, 20, 0}, {9, 20, 0}, {10, 20, 0}, {11, 20, 0}, {12, 20, 0}}, "core:dirtRoad")
+	local plan = server:planObstacleRelayout(area(6, 6, 26, 26))
+	local untouched = game:getObjectByName(plan.removed[1].name) ~= nil
+	local names = {}
+	for _, piece in ipairs(plan.removed) do
+		names[#names + 1] = piece.name
+	end
+	local placed = {}
+	for _, obstacle in ipairs(server:changeObstacles(names, plan.placed)) do
+		placed[#placed + 1] = obstacle:getInstanceName()
+	end
+	server:setMapVariable("layout", {removed = plan.removed, placed = placed, planned = #plan.placed,
+		opened = #plan.opened, closed = #plan.closed, untouched = untouched})
+end
+
+function Map:restoreLayout(game, server, object, hero)
+	local layout = game:getMapVariable("layout")
+	server:changeObstacles(layout.placed, layout.removed)
+end
+
+function Map:rejectLayouts(game, server, object, hero)
+	local x, y, z = object:getPosition()
+	local picture = server:createObject("core:rock", "core:object", 5, 20, 0):getTemplate().animation
+	local rock = {type = "core:rock", subtype = "core:object", template = picture, x = x, y = y, z = z}
+	server:setMapVariable("layoutErrors", {
+		try(server, "planObstacleRelayout", {{40, 0, 0}}),
+		try(server, "changeObstacles", {object:getInstanceName()}, {}),
+		try(server, "changeObstacles", {}, {{type = "core:rock", subtype = "core:object", template = "noSuchPicture", x = 5, y = 5, z = 0}}),
+		try(server, "changeObstacles", {}, {rock}),
+	})
+end
+
 function Map:placeSummerPine(game, server, object, hero)
 	local pine = server:createObject("core:pineTrees", "core:object", 10, 10, 0, {template = "avlpntr0"})
 	local template = pine:getTemplate()
@@ -2007,6 +2040,45 @@ protected:
 		return result;
 	}
 
+	std::multiset<std::pair<std::string, int3>> obstaclePictures() const
+	{
+		std::multiset<std::pair<std::string, int3>> result;
+		for(const auto * object : gameState()->getMap().getObjects())
+			if(object && object->getObjectHandler().isStaticObject())
+				result.emplace(object->appearance->animationFile.getName(), object->anchorPos());
+		return result;
+	}
+
+	/// Region number of every tile of the surface a hero can stand on, joined over all eight neighbours
+	std::map<int3, int> passableRegions() const
+	{
+		const CMap & map = gameState()->getMap();
+		const auto passable = [&map](const int3 & t)
+		{
+			return map.isInTheMap(t) && (map.getTile(t).visitable() || !map.getTile(t).blocked());
+		};
+
+		std::map<int3, int> result;
+		int regions = 0;
+		for(int x = 0; x < map.width; ++x)
+			for(int y = 0; y < map.height; ++y)
+			{
+				std::vector<int3> queue{int3(x, y, 0)};
+				if(!passable(queue.front()) || !result.emplace(queue.front(), regions).second)
+					continue;
+				for(size_t i = 0; i < queue.size(); ++i)
+					for(int dx = -1; dx <= 1; ++dx)
+						for(int dy = -1; dy <= 1; ++dy)
+						{
+							const int3 next = queue[i] + int3(dx, dy, 0);
+							if(passable(next) && result.emplace(next, regions).second)
+								queue.push_back(next);
+						}
+				++regions;
+			}
+		return result;
+	}
+
 	std::vector<const CGObjectInstance *> newObstacles(const std::set<std::string> & namesBefore) const
 	{
 		std::vector<const CGObjectInstance *> result;
@@ -2158,6 +2230,77 @@ TEST_F(MapScriptObstacleTest, replacementWorksOnSnow)
 	for(const auto * obstacle : newObstacles(namesBefore))
 		EXPECT_TRUE(obstacle->appearance->canBePlacedAt(ETerrainId::SNOW)) << obstacle->instanceName;
 	EXPECT_TRUE(exists(partial));
+}
+
+TEST_F(MapScriptObstacleTest, relayoutMovesObstaclesAndKeepsThePassableRegions)
+{
+	startWithObstacles();
+	for(int x = 9; x <= 24; x += 5)
+		for(int y = 24; y >= 22; y -= 5)
+			gameHandler->createObject(int3(x, y, 0), Obj::MOUNTAIN, 0, "", false);
+
+	const auto blockedBefore = blockedTiles();
+	const auto picturesBefore = obstaclePictures();
+	const auto regionsBefore = passableRegions();
+
+	run("relayout", findFirst<CGPandoraBox>());
+
+	const auto & layout = variable("layout");
+	ASSERT_FALSE(layout["removed"].Vector().empty());
+	EXPECT_TRUE(layout["untouched"].Bool()) << "planning changes nothing";
+	EXPECT_EQ(layout["placed"].Vector().size(), static_cast<size_t>(layout["planned"].Integer()));
+	EXPECT_GT(layout["opened"].Integer(), 0);
+	EXPECT_GT(layout["closed"].Integer(), 0);
+	const auto blockedAfter = blockedTiles();
+	EXPECT_NE(blockedAfter, blockedBefore);
+
+	const CMap & map = gameState()->getMap();
+	for(const auto & tile : blockedAfter)
+	{
+		if(blockedBefore.count(tile))
+			continue;
+		EXPECT_FALSE(map.getTile(tile).hasRoad()) << tile.toString();
+		for(int dx = -1; dx <= 1; ++dx)
+			for(int dy = -1; dy <= 1; ++dy)
+				if(map.isInTheMap(tile + int3(dx, dy, 0)))
+					EXPECT_FALSE(map.getTile(tile + int3(dx, dy, 0)).visitable()) << tile.toString();
+	}
+
+	// tiles passable in both states are connected after exactly when they were before, and no new region appears
+	const auto regionsAfter = passableRegions();
+	std::map<int, int> forward;
+	std::map<int, int> backward;
+	for(const auto & [tile, region] : regionsBefore)
+	{
+		if(!regionsAfter.count(tile))
+			continue;
+		const int after = regionsAfter.at(tile);
+		EXPECT_EQ(forward.emplace(region, after).first->second, after) << "split at " << tile.toString();
+		EXPECT_EQ(backward.emplace(after, region).first->second, region) << "merge at " << tile.toString();
+	}
+	for(const auto & [tile, region] : regionsAfter)
+		EXPECT_TRUE(backward.count(region)) << "enclosed tile " << tile.toString();
+
+	run("restoreLayout", findFirst<CGPandoraBox>());
+
+	EXPECT_EQ(blockedTiles(), blockedBefore);
+	EXPECT_EQ(obstaclePictures(), picturesBefore);
+}
+
+TEST_F(MapScriptObstacleTest, relayoutRejectsInvalidRequests)
+{
+	startWithObstacles();
+	const auto treesBefore = trees.size();
+
+	run("rejectLayouts", findFirst<CGPandoraBox>());
+
+	const auto & errors = variable("layoutErrors").Vector();
+	const std::vector<std::string> expected = {"is outside the map", "is not a static obstacle", "is not a template", "would cover the object"};
+	ASSERT_EQ(errors.size(), expected.size());
+	for(size_t i = 0; i < expected.size(); ++i)
+		EXPECT_NE(errors.at(i).String().find(expected.at(i)), std::string::npos) << errors.at(i).String();
+	// only the rock that the script creates is added
+	EXPECT_EQ(obstaclePictures().size(), treesBefore + 4);
 }
 
 TEST_F(MapScriptObstacleTest, replacementRejectsInvalidRequests)

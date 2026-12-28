@@ -43,6 +43,8 @@ Auto-generated from C++ host bindings via `vcmiserver --export-lua-docs`. Do not
 - [ObjectVisit](ObjectVisit.md)
 - [Obstacle](Obstacle.md)
 - [ObstacleFilter](ObstacleFilter.md)
+- [ObstacleLayout](ObstacleLayout.md)
+- [ObstaclePiece](ObstaclePiece.md)
 - [ObstacleReplacement](ObstacleReplacement.md)
 - [PlayerOptions](PlayerOptions.md)
 - [ResourceType](ResourceType.md)

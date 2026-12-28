@@ -695,3 +695,320 @@ ObstacleReplacementPlan ObstacleReplacementPlacer::plan(const CMap & map, IGameI
 	result.kept.assign(keptTiles.begin(), keptTiles.end());
 	return result;
 }
+
+namespace
+{
+
+/// Whether removing the obstacle and putting it back by its animation name restores its blocked tiles
+bool isRestorable(MapObjectID type, MapObjectSubID subtype, const ObjectTemplate & templ)
+{
+	const auto found = ObstacleReplacementPlacer::findObstacleTemplate(type, subtype, templ.animationFile.getName());
+	return found && found->getBlockedOffsets() == templ.getBlockedOffsets();
+}
+
+/// Moves the boundary between blocked and free land one tile at a time, so that free tiles are never cut apart or joined
+class ObstacleShapeShifter
+{
+public:
+	ObstacleShapeShifter(const CMap & map, const IGameInfoCallback & cb, const std::set<int3> & area, std::set<int3> & blocked, vstd::RNG & rand)
+		: map(map), cb(cb), area(area), blocked(blocked), initial(blocked), rand(rand)
+	{
+	}
+
+	void run()
+	{
+		const int target = static_cast<int>(initial.size());
+
+		int eroded = 0;
+		const int toErode = target * rand.nextInt(50, 80) / 100;
+		while(eroded < toErode)
+		{
+			const int changed = changeClump(rand.nextInt(4, 24), false);
+			if(changed == 0)
+				break;
+			eroded += changed;
+		}
+
+		int grown = 0;
+		const int toGrow = eroded * rand.nextInt(85, 115) / 100;
+		while(grown < toGrow)
+		{
+			const int changed = changeClump(std::min(rand.nextInt(6, 30), toGrow - grown), true);
+			if(changed == 0)
+				break;
+			grown += changed;
+		}
+	}
+
+private:
+	/// Land that a hero can walk on once no obstacle covers it
+	bool isWalkable(const int3 & t) const
+	{
+		if(!map.isInTheMap(t))
+			return false;
+		const TerrainTile & tile = map.getTile(t);
+		return tile.isLand() && tile.getTerrain()->isPassable();
+	}
+
+	bool isFree(const int3 & t) const
+	{
+		if(!isWalkable(t) || blocked.count(t))
+			return false;
+		const TerrainTile & tile = map.getTile(t);
+		// tiles of the shifted obstacles are free once they leave the blocked set
+		return initial.count(t) || tile.visitable() || !tile.blocked();
+	}
+
+	bool isGuarded(const int3 & t) const
+	{
+		return map.isInTheMap(t) && !cb.getGuardingCreatures(t).empty();
+	}
+
+	/// Visitable objects and the tiles they are approached from keep their surroundings
+	bool isNearVisitable(const int3 & t) const
+	{
+		for(int dx = -1; dx <= 1; ++dx)
+			for(int dy = -1; dy <= 1; ++dy)
+			{
+				const int3 other = t + int3(dx, dy, 0);
+				if(map.isInTheMap(other) && map.getTile(other).visitable())
+					return true;
+			}
+		return false;
+	}
+
+	/// Whether the free tiles around \p t are connected to each other without it
+	bool hasOneNeighbourGroup(const int3 & t, bool guardsBlock) const
+	{
+		std::vector<int3> ring;
+		for(int dx = -1; dx <= 1; ++dx)
+			for(int dy = -1; dy <= 1; ++dy)
+			{
+				const int3 other = t + int3(dx, dy, 0);
+				if(other != t && isFree(other) && !(guardsBlock && isGuarded(other)))
+					ring.push_back(other);
+			}
+
+		if(ring.empty())
+			return false;
+
+		std::vector<int3> connected{ring.back()};
+		ring.pop_back();
+		for(size_t i = 0; i < connected.size(); ++i)
+		{
+			std::erase_if(ring, [&](const int3 & other)
+			{
+				if(std::abs(other.x - connected[i].x) > 1 || std::abs(other.y - connected[i].y) > 1)
+					return false;
+				connected.push_back(other);
+				return true;
+			});
+		}
+		return ring.empty();
+	}
+
+	bool canChange(const int3 & t, bool block) const
+	{
+		if(block)
+		{
+			if(blocked.count(t) || eroded.count(t) || !isWalkable(t) || t == map.grailPos)
+				return false;
+			const TerrainTile & tile = map.getTile(t);
+			if((!initial.count(t) && tile.blocked()) || tile.hasRoad() || tile.hasRiver())
+				return false;
+		}
+		else if(!blocked.count(t) || !isWalkable(t))
+			return false;
+
+		if(isNearVisitable(t) || !hasOneNeighbourGroup(t, false))
+			return false;
+
+		// a second partition, in which guarded tiles can not be crossed, must stay too
+		for(int dx = -1; dx <= 1; ++dx)
+			for(int dy = -1; dy <= 1; ++dy)
+				if(isGuarded(t + int3(dx, dy, 0)))
+					return hasOneNeighbourGroup(t, true);
+		return true;
+	}
+
+	void change(const int3 & t, bool block)
+	{
+		if(block)
+			blocked.insert(t);
+		else
+		{
+			blocked.erase(t);
+			eroded.insert(t);
+		}
+	}
+
+	/// Number of blocked tiles around, which growth prefers so that clumps stay compact enough for large obstacles
+	int blockedNeighbours(const int3 & t) const
+	{
+		int count = 0;
+		for(int dx = -1; dx <= 1; ++dx)
+			for(int dy = -1; dy <= 1; ++dy)
+				count += blocked.count(t + int3(dx, dy, 0));
+		return count;
+	}
+
+	int changeClump(int size, bool block)
+	{
+		std::vector<int3> candidates;
+		for(const auto & t : block ? area : blocked)
+			if(canChange(t, block))
+				candidates.push_back(t);
+
+		if(candidates.empty() || size <= 0)
+			return 0;
+
+		const int3 seed = *RandomGeneratorUtil::nextItem(candidates, rand);
+		change(seed, block);
+		std::set<int3> frontier;
+		int changed = 1;
+		int3 last = seed;
+		while(changed < size)
+		{
+			for(const int3 & step : {int3(1, 0, 0), int3(-1, 0, 0), int3(0, 1, 0), int3(0, -1, 0)})
+				if(area.count(last + step))
+					frontier.insert(last + step);
+
+			std::vector<int3> best;
+			int bestWeight = -1;
+			for(const auto & t : frontier)
+			{
+				if(!canChange(t, block))
+					continue;
+				const int weight = block ? blockedNeighbours(t) : 0;
+				if(weight > bestWeight)
+				{
+					bestWeight = weight;
+					best.clear();
+				}
+				if(weight == bestWeight)
+					best.push_back(t);
+			}
+
+			if(best.empty())
+				break;
+
+			last = *RandomGeneratorUtil::nextItem(best, rand);
+			frontier.erase(last);
+			change(last, block);
+			++changed;
+		}
+		return changed;
+	}
+
+	const CMap & map;
+	const IGameInfoCallback & cb;
+	const std::set<int3> & area;
+	std::set<int3> & blocked;
+	const std::set<int3> initial;
+	std::set<int3> eroded; ///< do not regrow, so that the shapes move
+	vstd::RNG & rand;
+};
+
+}
+
+std::shared_ptr<const ObjectTemplate> ObstacleReplacementPlacer::findObstacleTemplate(MapObjectID type, MapObjectSubID subtype, const std::string & animation)
+{
+	const auto & handler = LIBRARY->objtypeh->getHandlerFor(type, subtype);
+	if(!handler.isStaticObject())
+		return nullptr;
+
+	for(const auto & templ : handler.getTemplates())
+		if(boost::iequals(templ->animationFile.getName(), animation) && !templ->isVisitable())
+			return templ;
+	return nullptr;
+}
+
+void ObstacleReplacementPlacer::keepRestorableTemplates()
+{
+	for(auto & [size, templates] : possibleObstacles)
+		std::erase_if(templates, [](const auto & templ) { return !isRestorable(templ->id, templ->subid, *templ); });
+}
+
+ObstacleLayout ObstacleReplacementPlacer::planRelayout(const CMap & map, IGameInfoCallback * cb, const std::vector<int3> & tiles, vstd::RNG & rand)
+{
+	const std::set<int3> area(tiles.begin(), tiles.end());
+
+	std::set<ObjectInstanceID> selected;
+	for(const auto & tile : area)
+	{
+		for(const auto & id : map.getTile(tile).blockingObjects)
+		{
+			const auto * obj = map.getObject(id);
+			if(!obj || !obj->getObjectHandler().isStaticObject() || obj->isVisitable())
+				continue;
+
+			const auto blocked = obj->getBlockedPos();
+			const bool inside = std::ranges::all_of(blocked, [&](const int3 & t) { return area.count(t) > 0 && !map.getTile(t).visitable(); });
+			// obstacles over water stay, their tiles are not land to shift
+			const bool onLand = std::ranges::all_of(blocked, [&](const int3 & t) { return map.isInTheMap(t) && map.getTile(t).isLand(); });
+			if(inside && onLand && isRestorable(obj->ID, obj->subID, *obj->appearance))
+				selected.insert(id);
+		}
+	}
+
+	ObstacleLayout result;
+	std::set<int3> covered;
+	for(const auto & id : selected)
+	{
+		const auto * obj = map.getObject(id);
+		result.removed.push_back({obj->instanceName, obj->ID, obj->subID, obj->appearance->animationFile.getName(), obj->anchorPos()});
+		const auto blocked = obj->getBlockedPos();
+		covered.insert(blocked.begin(), blocked.end());
+	}
+	std::erase_if(covered, [&](const int3 & t)
+	{
+		return std::ranges::any_of(map.getTile(t).blockingObjects, [&](const ObjectInstanceID & id) { return !selected.count(id); });
+	});
+
+	std::set<int3> shape = covered;
+	ObstacleShapeShifter(map, *cb, area, shape, rand).run();
+
+	std::map<std::pair<TerrainId, int>, rmg::Tileset> groups;
+	for(const auto & tile : shape)
+		groups[{map.getTile(tile).getTerrainID(), tile.z}].insert(tile);
+
+	std::set<std::pair<int3, std::shared_ptr<CGObjectInstance>>> placed;
+	std::set<int3> filled;
+	for(const auto & [key, groupTiles] : groups)
+	{
+		rmg::Area rest;
+		rest.assign(groupTiles);
+
+		// the biome of the terrain first, then one of every template for the gaps it leaves
+		for(const bool useBiome : {true, false})
+		{
+			ObstacleReplacementPlacer placer(map, rest);
+			const ObstacleSetFilter filter(ObstacleSet::EObstacleType::INVALID, key.first, static_cast<EMapLevel>(key.second), FactionID::ANY, EAlignment::ANY);
+			if(!useBiome || !placer.prepareBiome(filter, rand))
+				placer.collectPossibleObstacles(key.first);
+			placer.keepRestorableTemplates();
+
+			for(const auto & obstacle : placer.createObstacles(rand, cb))
+				placed.emplace(obstacle->anchorPos(), obstacle);
+
+			rest = placer.blockedArea;
+		}
+
+		const rmg::Tileset unfilled = rest.getTiles();
+		for(const auto & tile : groupTiles)
+			if(!unfilled.count(tile))
+				filled.insert(tile);
+	}
+
+	for(const auto & [position, obstacle] : placed)
+		result.placed.push_back({"", obstacle->ID, obstacle->subID, obstacle->appearance->animationFile.getName(), position});
+	// pointer order of equal positions differs between runs
+	std::ranges::sort(result.placed, [](const ObstaclePiece & a, const ObstaclePiece & b)
+	{
+		return std::tie(a.position, a.type, a.subtype, a.animation) < std::tie(b.position, b.type, b.subtype, b.animation);
+	});
+
+	std::ranges::set_difference(covered, filled, std::back_inserter(result.opened));
+	std::ranges::set_difference(filled, covered, std::back_inserter(result.closed));
+	return result;
+}

@@ -5177,6 +5177,60 @@ ObstacleReplacementResult CGameHandler::replaceObstacles(const std::vector<int3>
 	return {static_cast<int>(plan.removed.size()), static_cast<int>(plan.placed.size()), plan.kept};
 }
 
+ObstacleLayout CGameHandler::planObstacleRelayout(const std::vector<int3> & tiles)
+{
+	checkSurfaceRequest("planObstacleRelayout", tiles);
+	return ObstacleReplacementPlacer::planRelayout(gameState().getMap(), &gameInfo(), tiles, getRandomGenerator());
+}
+
+std::vector<const CGObjectInstance *> CGameHandler::changeObstacles(const std::vector<std::string> & removed, const std::vector<ObstaclePiece> & placed)
+{
+	const CMap & map = gameState().getMap();
+
+	std::vector<const CGObjectInstance *> old;
+	std::set<std::string> seen;
+	for(const auto & name : removed)
+	{
+		const auto it = map.instanceNames.find(name);
+		if(it == map.instanceNames.end() || !it->second->getObjectHandler().isStaticObject() || it->second->isVisitable() || !seen.insert(name).second)
+			throw std::runtime_error("changeObstacles: '" + name + "' is not a static obstacle on the map, or is named twice");
+		old.push_back(it->second.get());
+	}
+
+	std::vector<std::shared_ptr<const ObjectTemplate>> templates;
+	for(const auto & piece : placed)
+	{
+		const std::string description = "changeObstacles: '" + piece.animation + "' at " + piece.position.toString();
+		const auto templ = ObstacleReplacementPlacer::findObstacleTemplate(piece.type, piece.subtype, piece.animation);
+		if(!templ)
+			throw std::runtime_error(description + " is not a template of a static obstacle of this type");
+		if(!gameState().isInTheMap(piece.position))
+			throw std::runtime_error(description + " is outside the map");
+
+		for(const auto & offset : templ->getBlockedOffsets())
+		{
+			const int3 tile = piece.position + offset;
+			if(!gameState().isInTheMap(tile))
+				throw std::runtime_error(description + " reaches outside the map");
+			if(map.getTile(tile).visitable())
+				throw std::runtime_error(description + " would cover the object on tile " + tile.toString());
+		}
+		templates.push_back(templ);
+	}
+
+	for(const auto * obstacle : old)
+		removeObject(obstacle, PlayerColor::NEUTRAL);
+
+	std::vector<const CGObjectInstance *> result;
+	for(size_t i = 0; i < placed.size(); ++i)
+	{
+		auto obstacle = createNewObject(placed[i].position, placed[i].type, placed[i].subtype, templates[i]);
+		newObject(obstacle, PlayerColor::NEUTRAL);
+		result.push_back(obstacle.get());
+	}
+	return result;
+}
+
 void CGameHandler::setObjectTemplate(const CGObjectInstance * object, const std::string & animation, bool anyTerrain)
 {
 	if(!object || !gameState().getMap().getObject(object->id))
